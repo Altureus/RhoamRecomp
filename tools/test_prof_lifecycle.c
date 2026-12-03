@@ -87,8 +87,8 @@ static void *producer(void *arg) {
 }
 int main(int argc, char **argv) {
     assert(argc == 2);
-    setenv("SAVAGEWIND_PROF_MB", "8", 1);
-    setenv("SAVAGEWIND_PROF_SAMPLE", "0", 1);
+    setenv("RHOAM_PROF_MB", "8", 1);
+    setenv("RHOAM_PROF_SAMPLE", "0", 1);
     if (!strcmp(argv[1], "reaped-snapshot")) {
         pthread_attr_t attr;
         assert(!pthread_attr_init(&attr));
@@ -98,7 +98,7 @@ int main(int argc, char **argv) {
         while (!atomic_load(&victim_ready)) usleep(100);
         sample_main = 1;
         atomic_store(&reap_snapshot, 1);
-        setenv("SAVAGEWIND_PROF_SAMPLE", "1000", 1);
+        setenv("RHOAM_PROF_SAMPLE", "1000", 1);
         assert(prof_start());
         while (!atomic_load(&reaped)) usleep(100);
         prof_stop(); idle();
@@ -111,7 +111,7 @@ int main(int argc, char **argv) {
         pthread_sigmask(SIG_BLOCK, &set, NULL);
         sampled = pthread_self(); sample_main = 1;
         prof_thread_name("main");
-        setenv("SAVAGEWIND_PROF_SAMPLE", "1000", 1);
+        setenv("RHOAM_PROF_SAMPLE", "1000", 1);
         assert(prof_start()); usleep(80000); prof_stop(); idle();
         pthread_sigmask(SIG_UNBLOCK, &set, NULL);
         puts("survived signal shutdown");
@@ -150,13 +150,13 @@ int main(int argc, char **argv) {
         prof_gpu_finish_hook(finish_gpu);
         prof_stop(); idle();
     } else if (!strcmp(argv[1], "cancel-env")) {
-        setenv("SAVAGEWIND_PROF", "100:1000", 1);
+        setenv("RHOAM_PROF", "100:1000", 1);
         prof_frame(100); prof_stop(); idle();
         assert(prof_start()); prof_frame(2000);
         assert(prof_active());
         prof_stop(); idle();
     } else if (!strcmp(argv[1], "one")) {
-        setenv("SAVAGEWIND_PROF", "100:1", 1);
+        setenv("RHOAM_PROF", "100:1", 1);
         prof_frame(100); usleep(10000); prof_frame(101); idle();
     } else if (!strcmp(argv[1], "cross")) {
         assert(prof_start()); prof_frame(1);

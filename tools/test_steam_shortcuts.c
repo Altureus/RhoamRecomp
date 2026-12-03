@@ -9,12 +9,12 @@ static int fails;
 #define CHECK(x) do { if (!(x)) { printf("FAILED line %d: %s\n", __LINE__, #x); fails++; } } while (0)
 
 static const SteamEntry OURS[2] = {
-    {"Savage Wind", "\"/home/u/Games/Savage_Wind.AppImage\"", "\"/home/u/Games/\"", "/home/u/icon.png", "--game"},
-    {"Savage Wind Configuration", "\"/home/u/Games/Savage_Wind.AppImage\"", "\"/home/u/Games/\"", "/home/u/icon.png", "--config"},
+    {"Rhoam", "\"/home/u/Games/Rhoam.AppImage\"", "\"/home/u/Games/\"", "/home/u/icon.png", "--game"},
+    {"Rhoam Configuration", "\"/home/u/Games/Rhoam.AppImage\"", "\"/home/u/Games/\"", "/home/u/icon.png", "--config"},
 };
 static const SteamEntry MOVED[2] = {
-    {"Savage Wind", "\"/mnt/sd/Savage_Wind.AppImage\"", "\"/mnt/sd/\"", "", "--game"},
-    {"Savage Wind Configuration", "\"/mnt/sd/Savage_Wind.AppImage\"", "\"/mnt/sd/\"", "", "--config"},
+    {"Rhoam", "\"/mnt/sd/Rhoam.AppImage\"", "\"/mnt/sd/\"", "", "--game"},
+    {"Rhoam Configuration", "\"/mnt/sd/Rhoam.AppImage\"", "\"/mnt/sd/\"", "", "--config"},
 };
 
 static bool has(const uint8_t *b, size_t n, const char *s) {
@@ -44,7 +44,7 @@ static void with_file(const uint8_t *in, size_t n, const char *what) {
     if (n) CHECK(sn == n && !memcmp(same, in, n));
     CHECK(steam_vdf_upsert(in, n, OURS, 2, &a, &an, why, sizeof why));
     CHECK(steam_vdf_count(a, an) == before + 2 - already);
-    CHECK(has(a, an, "Savage Wind Configuration") && has(a, an, "--config") && has(a, an, "--game"));
+    CHECK(has(a, an, "Rhoam Configuration") && has(a, an, "--config") && has(a, an, "--game"));
     // the original entries are still there, unchanged, at the start
     if (n > 2 && !already) CHECK(an > n && !memcmp(a, in, n - 2));
     // again: nothing added twice
@@ -53,7 +53,7 @@ static void with_file(const uint8_t *in, size_t n, const char *what) {
     // the AppImage moved: the same two entries point at it
     CHECK(steam_vdf_upsert(b, bn, MOVED, 2, &c, &cn, why, sizeof why));
     CHECK(steam_vdf_count(c, cn) == before + 2 - already);
-    CHECK(has(c, cn, "/mnt/sd/Savage_Wind.AppImage") && !has(c, cn, "/home/u/Games/Savage_Wind.AppImage"));
+    CHECK(has(c, cn, "/mnt/sd/Rhoam.AppImage") && !has(c, cn, "/home/u/Games/Rhoam.AppImage"));
     printf("  %s: %d shortcuts, %d of ours already there, then updated in place\n", what, before, already);
     free(same), free(a), free(b), free(c);
 }

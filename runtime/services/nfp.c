@@ -1,5 +1,5 @@
 // nfp:user, the game's amiibo reader, with virtual figures (runtime/amiibo.h). One reader (device handle 0, the first
-// controller). The game starts detection when it wants a figure (the amiibo rune): the figure chosen in Savage Wind's
+// controller). The game starts detection when it wants a figure (the amiibo rune): the figure chosen in Rhoam's
 // options is on the reader then, with no window over the game (none chosen: the game finds no figure, as with an
 // empty reader). Mounting reads its data: the tag information (serial number), the model information (the amiibo
 // ID, all BOTW goes by), and its game data (application area, 0xd8 bytes), kept as a file per figure; with the

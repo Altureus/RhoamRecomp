@@ -1,12 +1,12 @@
 // The sound played when an achievement is unlocked (the overlay calls ach_sound_play when it shows the notice).
 //
 // The game's own: a hidden Korok's "Yahaha!", read from the player's RomFS (extracted/romfs, a voice bank common to every
-// language) and decoded the first time a sound is needed (achievements_bars.c); nothing of the game ships with Savage Wind.
+// language) and decoded the first time a sound is needed (achievements_bars.c); nothing of the game ships with Rhoam.
 // Without it (game files not set up, another game version), a WAV file named achievement.wav (or sounds/achievement.wav)
-// in the data root, next to savagewind.ini; failing that, a short original "ya-ha-ha!" (achievements_synth.c). The last
+// in the data root, next to rhoam.ini; failing that, a short original "ya-ha-ha!" (achievements_synth.c). The last
 // achievement (ACH_META: all the others) has its own: the jingle of a quest completed, from the same RomFS (the usual
-// sound without it). The volume follows the game's master volume. SAVAGEWIND_ACH_SOUND=0 turns the sound off, and so
-// does SAVAGEWIND_NO_AUDIO.
+// sound without it). The volume follows the game's master volume. RHOAM_ACH_SOUND=0 turns the sound off, and so
+// does RHOAM_NO_AUDIO.
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,8 +58,8 @@ static void open_stream(Sound *s, const SDL_AudioSpec *spec) {
 
 static void open_once(void) {
     tried = true;
-    if (off("SAVAGEWIND_ACH_SOUND")) return;
-    if (getenv("SAVAGEWIND_NO_AUDIO") && strcmp(getenv("SAVAGEWIND_NO_AUDIO"), "0")) return;
+    if (off("RHOAM_ACH_SOUND")) return;
+    if (getenv("RHOAM_NO_AUDIO") && strcmp(getenv("RHOAM_NO_AUDIO"), "0")) return;
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) return;
     SDL_AudioSpec spec = {SDL_AUDIO_S16, 1, 48000};
     game_sound(GAME_BANK, GAME_SOUND, &spec, &usual);

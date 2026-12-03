@@ -4,7 +4,7 @@
 
 // Into the current window, below the section heading drawn by the caller. scale: the UI scale.
 void launch_flags_ui(float scale);
-// Developer options (the game files page and Launch options): SAVAGEWIND_DEV in the saved launch options, as
+// Developer options (the game files page and Launch options): RHOAM_DEV in the saved launch options, as
 // starting with -dev: the console's developer commands and cheats, and the Cheats and Teleport tabs. From the next
 // Play (it restarts once with the saved flags).
 bool launch_flags_dev(void);

@@ -3,8 +3,8 @@
 
 A problem report zip (Options > Problem report) carries the player's pipeline list and shader key log
 (pipelines/vk_pipelines.list, pipelines/vk_shader_keys.list): hashes and render state, nothing of the game. This
-turns each into a seed with savagewind --export-pipeline-seed (in a scratch cache folder, SAVAGEWIND_PSO_FOREIGN so a
-list from another GPU is read, SAVAGEWIND_SEED_TRANSLATOR so its ids are worked out as the player's build named them)
+turns each into a seed with rhoam --export-pipeline-seed (in a scratch cache folder, RHOAM_PSO_FOREIGN so a
+list from another GPU is read, RHOAM_SEED_TRANSLATOR so its ids are worked out as the player's build named them)
 and adds the records the seed doesn't have yet.
 
 What it checks: the export keeps only pipelines whose shaders are in the game's own archives with the keys the
@@ -13,7 +13,7 @@ player's key log names, so a damaged or made-up list adds nothing. A list from a
 any seed.
 
     tools/merge_seed_report.py report1.zip [report2.zip ...] [--seed runtime/nvn/vulkan/vk_pipelines.seed]
-        [--exe build/savagewind.exe] [--dry-run]
+        [--exe build/rhoam.exe] [--dry-run]
 
 Run it from the checkout's root (the data root with extracted/, like the test scripts).
 """
@@ -78,8 +78,8 @@ def report_seed(zip_path, exe, work):
     translator = shaders.split(b"\0")[0].decode("ascii", "replace").split("/")[0]
     gpu = f"{VENDORS.get(vendor, hex(vendor))} device {device:#x}"
     out = os.path.join(work, "report.seed")
-    env = dict(os.environ, SAVAGEWIND_CACHE_DIR=cache, SAVAGEWIND_PSO_FOREIGN="1",
-               SAVAGEWIND_SEED_TRANSLATOR=translator, SAVAGEWIND_HIDDEN="1")
+    env = dict(os.environ, RHOAM_CACHE_DIR=cache, RHOAM_PSO_FOREIGN="1",
+               RHOAM_SEED_TRANSLATOR=translator, RHOAM_HIDDEN="1")
     r = subprocess.run([exe, "--export-pipeline-seed", out], env=env, capture_output=True, text=True,
                        errors="replace", timeout=900)
     lines = [l for l in (r.stdout + r.stderr).splitlines() if "pipeline seed" in l or "pipeline list" in l]
@@ -92,7 +92,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("reports", nargs="+", help="problem report zips")
     ap.add_argument("--seed", default="runtime/nvn/vulkan/vk_pipelines.seed")
-    ap.add_argument("--exe", default="build/savagewind.exe" if os.name == "nt" else "build/savagewind")
+    ap.add_argument("--exe", default="build/rhoam.exe" if os.name == "nt" else "build/rhoam")
     ap.add_argument("--dry-run", action="store_true", help="count the new pipelines, don't write the seed")
     a = ap.parse_args()
     layout, recs = read_seed(a.seed)

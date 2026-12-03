@@ -1,7 +1,7 @@
-// Launch options: environment flags (SAVAGEWIND_*) a tester sets from the start screen instead of a shell.
+// Launch options: environment flags (RHOAM_*) a tester sets from the start screen instead of a shell.
 //
-// A developer asks a tester to "try SAVAGEWIND_VK_NO_FEEDBACK_LOOP=1"; most players can't set an environment variable.
-// The start screen keeps a list of NAME=value flags in <data root>/launch-flags.txt (a separate file, not savagewind.ini:
+// A developer asks a tester to "try RHOAM_VK_NO_FEEDBACK_LOOP=1"; most players can't set an environment variable.
+// The start screen keeps a list of NAME=value flags in <data root>/launch-flags.txt (a separate file, not rhoam.ini:
 // they are read before settings_load() and before the data root's other files, by a process that may restart itself,
 // and a file the player can delete is the recovery from a bad entry). They start empty. This file is the part
 // without any UI or platform code: checking, the file, suggestions, and the environment (runtime/launch_flags_boot.c
@@ -10,7 +10,7 @@
 // Flags read once and cached, or read before main() (runtime/sampler.c, runtime/fnprof.c), must be in the environment
 // when the process starts. So the saved flags are applied by restarting the process once with them set (the restart
 // is skipped when nothing is saved, which is the normal case) and the process remembers what it applied in
-// SAVAGEWIND_LAUNCH_FLAGS_APPLIED ("<hash>:<name>,<name>").
+// RHOAM_LAUNCH_FLAGS_APPLIED ("<hash>:<name>,<name>").
 //
 // A flag that is on by being set (getenv() != NULL) can't be turned off by a value: 0 would still turn it on. Such a
 // flag ("switch" kind, found by tools/gen_launch_flags.py) is only ever on or removed, and a hand-written 0 is
@@ -27,7 +27,7 @@ extern "C" {
 #define LF_NAME_MAX 64   // with the terminator
 #define LF_VALUE_MAX 128 // with the terminator
 #define LF_FILE "launch-flags.txt"
-#define LF_APPLIED_ENV "SAVAGEWIND_LAUNCH_FLAGS_APPLIED"
+#define LF_APPLIED_ENV "RHOAM_LAUNCH_FLAGS_APPLIED"
 #define LF_OFF_SWITCH "--no-launch-flags"  // start without the saved flags (recovery)
 
 typedef enum { LF_KIND_SWITCH, LF_KIND_NUMBER, LF_KIND_TEXT } LfKind;
@@ -63,7 +63,7 @@ typedef enum {
     LF_ERR_NAME_LONG,
     LF_ERR_BAD_VALUE,       // a line break or other control character
     LF_ERR_VALUE_LONG,
-    LF_ERR_INTERNAL,        // Savage Wind's own, or needed before the saved flags can be found
+    LF_ERR_INTERNAL,        // Rhoam's own, or needed before the saved flags can be found
     LF_ERR_LAUNCHER,        // would skip or lock the start screen, or hide the window
     LF_ERR_BUILD,           // belongs to the game code build
     LF_ERR_SYSTEM,          // a system variable (PATH, HOME, LD_PRELOAD, ...)
@@ -75,7 +75,7 @@ typedef enum {
 const char *lf_error_text(LfError e);
 
 const LfInfo *lf_find(const char *name);  // exact name, or NULL
-// A typed name tidied up: spaces trimmed, a name that starts like SAVAGEWIND_ in any case upper-cased whole
+// A typed name tidied up: spaces trimmed, a name that starts like RHOAM_ in any case upper-cased whole
 void lf_normalize_name(char *name);
 // A typed value tidied up: spaces trimmed
 void lf_normalize_value(char *value);
@@ -111,7 +111,7 @@ int lf_apply(const LfList *l);
 bool lf_in_effect(const LfList *l);
 
 // Matches for what is being typed, best first: names that start with it, then that contain it (case ignored, with or
-// without the SAVAGEWIND_ prefix); play flags before other ones before developer ones. Nothing for a blocked flag.
+// without the RHOAM_ prefix); play flags before other ones before developer ones. Nothing for a blocked flag.
 // Empty text lists the play flags. Returns how many were written to out.
 int lf_suggest(const char *typed, const LfInfo **out, int max);
 

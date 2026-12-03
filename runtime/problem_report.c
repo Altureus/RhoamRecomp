@@ -165,20 +165,20 @@ const char *problem_report_make(void) {
     if (lp && *lp) {
         snprintf(log, sizeof log, "%s", lp);
         snprintf(prev, sizeof prev, "%s", lp);
-        char *name = strstr(prev, "savagewind.log");
-        if (name) snprintf(name, sizeof prev - (size_t)(name - prev), "savagewind.prev.log");
+        char *name = strstr(prev, "rhoam.log");
+        if (name) snprintf(name, sizeof prev - (size_t)(name - prev), "rhoam.prev.log");
         else prev[0] = 0;
     }
     // The pipeline list and the shader key log (Vulkan, cache/): hashes and render state, nothing of the game or the
     // player. With the same release's build they turn into a pipeline seed (tools/merge_seed_report.py), so the
     // pipelines a player's settings need and the shipped seed lacks go into the next seed.
-    const char *cache = getenv("SAVAGEWIND_CACHE_DIR");
+    const char *cache = getenv("RHOAM_CACHE_DIR");
     if (!cache || !*cache) cache = "cache";
     char list[1100], keys[1100];
     snprintf(list, sizeof list, "%s/vk_pipelines.list", cache);
     snprintf(keys, sizeof keys, "%s/vk_shader_keys.list", cache);
     const char *const from[] = {log, prev, settings_file(), list, keys};
-    static const char *const names[] = {"savagewind.log", "savagewind.prev.log", "savagewind.ini",
+    static const char *const names[] = {"rhoam.log", "rhoam.prev.log", "rhoam.ini",
                                         "pipelines/vk_pipelines.list", "pipelines/vk_shader_keys.list"};
     ZipEntry entries[REPORT_FILES];
     int count = 0;
@@ -196,7 +196,7 @@ const char *problem_report_make(void) {
     char summary[1024], mods[400];
     mods_report_line(mods, sizeof mods);  // (a report with mods: tried without them first)
     int n = snprintf(summary, sizeof summary,
-                     "Savage Wind %s\n"  // (the build it came from: the log's first line)
+                     "Rhoam %s\n"  // (the build it came from: the log's first line)
                      "System: %s, %d logical processors, %d MB of memory\n"
                      "Game code: %s%s\n"
                      "Made: %s\n"

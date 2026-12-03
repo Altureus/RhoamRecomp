@@ -2,7 +2,7 @@
 // into save-backups/auto-<date and time> next to it (sc_backup, the copy the Saves tab's "Back up saves" makes), the
 // newest AUTO_BACKUPS of them kept. Only when something in the save folder changed since the last one (the newest
 // file's time, in save-backups/auto-last.txt; not option.sav, which the game writes at every start), once per run of
-// the program, and not for tests with a scratch save folder (SAVAGEWIND_SAVE_DIR). The player's own backups
+// the program, and not for tests with a scratch save folder (RHOAM_SAVE_DIR). The player's own backups
 // (save-backups/save-*) are never removed. From Slop of the Wild.
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -54,7 +54,7 @@ static int by_name(const void *a, const void *b) { return strcmp(a, b); }  // (d
 // backed up (#1114). Each profile's backups go beside it (save-profiles/<name>/save-backups).
 void save_backup_at_start(void) {
     static bool done;  // (once a run: a reboot starts the game again in the same process)
-    if (done || !g_settings.save_backups || getenv("SAVAGEWIND_SAVE_DIR")) return;
+    if (done || !g_settings.save_backups || getenv("RHOAM_SAVE_DIR")) return;
     done = true;
     const char *save = sp_session_save_dir();
     SDL_Time t = 0, last = 0;

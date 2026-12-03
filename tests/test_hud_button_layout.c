@@ -276,7 +276,7 @@ int main(void) {
 
     // Settings load/save round-trip for button_layout
     const char *tmp = "build/test_hud_button_layout.ini";
-    setenv("SAVAGEWIND_SETTINGS", tmp, 1);
+    setenv("RHOAM_SETTINGS", tmp, 1);
     g_settings.button_layout = BUTTON_LAYOUT_GAMECUBE;
     settings_save();
     FILE *fp = fopen(tmp, "r");

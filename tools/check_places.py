@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live check for `goto <place>` against a running game (developer mode: SAVAGEWIND_CONTROL=7777).
+"""Live check for `goto <place>` against a running game (developer mode: RHOAM_CONTROL=7777).
 
 Goes to a spread of places in the order given (the default starts on the Great Plateau and works outwards), waits, reads `pos` and prints where Link ended up
 compared with the table. It stops when Link falls out of the world. It does not decide for you whether a place is right:
@@ -62,7 +62,7 @@ class Client:
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('places', nargs='*', help='what to give goto, one string each (default: a spread over the map)')
-    ap.add_argument('--port', type=int, default=int(os.environ.get('SAVAGEWIND_CONTROL', '') or 7777))
+    ap.add_argument('--port', type=int, default=int(os.environ.get('RHOAM_CONTROL', '') or 7777))
     ap.add_argument('--host', default='127.0.0.1')
     ap.add_argument('--timeout', type=float, default=15)
     ap.add_argument('--settle', type=float, default=6, help='seconds to wait after each goto (default 6)')
@@ -72,7 +72,7 @@ def main():
     try:
         start = c.pos()
     except (OSError, ValueError, KeyError) as exc:
-        print('No answer from the game on %s:%d (%s). Start it with SAVAGEWIND_CONTROL=%d and load a save.' % (args.host, args.port, exc, args.port))
+        print('No answer from the game on %s:%d (%s). Start it with RHOAM_CONTROL=%d and load a save.' % (args.host, args.port, exc, args.port))
         return 2
     print('start: %.1f %.1f %.1f' % start)
     queries = args.places or DEFAULT

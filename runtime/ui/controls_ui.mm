@@ -16,7 +16,7 @@ extern "C" {
 #include "../nvn/glyphs.h"
 #include "../settings.h"
 }
-extern "C" bool control_enabled(void);  // runtime/control.c: is the test endpoint on (SAVAGEWIND_CONTROL)?
+extern "C" bool control_enabled(void);  // runtime/control.c: is the test endpoint on (RHOAM_CONTROL)?
 
 static void cell(int dev, int slot, int fam, int cap_dev, int cap_slot, int ms_left) {
     char lbl[96], lbl2[96];
@@ -27,7 +27,7 @@ static void cell(int dev, int slot, int fam, int cap_dev, int cap_slot, int ms_l
                           (ms_left + 999) / 1000, dev, slot);
     else snprintf(lbl, sizeof lbl, "%s##%d_%d", tr(dev == BIND_DEV_PAD ? bind_pad_label(g_bind_pad[slot], fam) :
                                                     bind_key_label(g_bind_key[slot])), dev, slot);
-    // changed from the default: gold text; the same button / key on two inputs (a hand-edited savagewind.ini): red
+    // changed from the default: gold text; the same button / key on two inputs (a hand-edited rhoam.ini): red
     const int16_t *t = dev == BIND_DEV_PAD ? g_bind_pad : g_bind_key;
     int pushed = 0;
     bool dup = false;
@@ -184,7 +184,7 @@ static void switch_table(const char *id, const int *order, int rows, int fam, in
         ImGui::AlignTextToFramePadding();
         if (slot == FIXED_ESC || slot == FIXED_F2 || slot == FIXED_F1) {  // hard-wired: shown, never changed
             ImGui::TextUnformatted(tr(slot == FIXED_ESC ? "Pause menu / back" : slot == FIXED_F2 ? "Free mouse cursor" :
-                                                                                                    "Savage Wind menu"));
+                                                                                                    "Rhoam menu"));
             ImGui::TableNextColumn();
             ImGui::TextDisabled("%s", slot == FIXED_F1 ? tr(bind_pad_label(5 /* guide */, fam)) : "-");
             ImGui::TableNextColumn();
@@ -222,7 +222,7 @@ extern "C" void controls_bindings_draw(float scale) {
 
     int cd, cs, ms;
     bind_capture_active(&cd, &cs, &ms);
-    // a finished capture: say what happened, keep savagewind.ini current
+    // a finished capture: say what happened, keep rhoam.ini current
     static int seen_serial = -1;
     static char msg[400];
     int rdev, rslot, rother, serial;

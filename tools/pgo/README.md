@@ -56,12 +56,12 @@ of an old and a new profile was worse than the new one alone: regenerate instead
 ## Making a new profile
 
 ```
-make PGO=gen B=build-gen RELEASE=1 build-gen/savagewind.exe       # (copy swgame.dll, swgame.dll.id and nvngx_dlss.dll next to the exe)
-LLVM_PROFILE_FILE=<dir>/rt-%p.profraw python tools/pgo/train.py --exe build-gen/savagewind.exe --tree . \
-    --data-root <own set-up data root> --save <folder with save_0> --ini <savagewind.ini> --out <runs dir> --profiles <dir> \
-    --env SAVAGEWIND_VK_CPU_OPTS=<the mask the game is played with, if any>
+make PGO=gen B=build-gen RELEASE=1 build-gen/rhoam.exe       # (copy swgame.dll, swgame.dll.id and nvngx_dlss.dll next to the exe)
+LLVM_PROFILE_FILE=<dir>/rt-%p.profraw python tools/pgo/train.py --exe build-gen/rhoam.exe --tree . \
+    --data-root <own set-up data root> --save <folder with save_0> --ini <rhoam.ini> --out <runs dir> --profiles <dir> \
+    --env RHOAM_VK_CPU_OPTS=<the mask the game is played with, if any>
 llvm-profdata merge -o tools/pgo/runtime.profdata <dir>/*.profraw   # skip the near-empty files of a re-exec parent
-make PGO=use B=build-pgo RELEASE=1 build-pgo/savagewind.exe                # read the log for "out of date" warnings
+make PGO=use B=build-pgo RELEASE=1 build-pgo/rhoam.exe                # read the log for "out of date" warnings
 ```
 
 `train.py` boots the instrumented runtime once per place and config, plays a list of scenes over the control socket (day,
@@ -78,5 +78,5 @@ profraw (skip it when merging) and `train.py` retries a boot once. Use a data ro
 first boot compiles shaders for about two minutes, so give `--boot` 420) and a scratch copy of a save, never the player's.
 
 For a quick profile without `train.py`, run `perf_routes.py` over the routes with the same `LLVM_PROFILE_FILE`:
-`python tools/perf_routes.py run --exe build-gen/savagewind.exe --routes kakariko field hateno korok rito ...`. Regenerate
+`python tools/perf_routes.py run --exe build-gen/rhoam.exe --routes kakariko field hateno korok rito ...`. Regenerate
 instead of merging a new profile with an old one: a merge of the two was worse than the new one alone.

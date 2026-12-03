@@ -1,4 +1,4 @@
-# Profiling Savage Wind
+# Profiling Rhoam
 
 SWR has one profiler. It is off until you ask for a capture, costs about one branch per marker while off, and writes
 one file per capture. A tool (`tools/swprof.py`) turns that file into text, JSON or CSV. Nothing is sent anywhere and
@@ -9,10 +9,10 @@ no viewer is needed.
 | How | What it does |
 | --- | --- |
 | `F6` in the game | Starts a capture; `F6` again stops it. After a full buffer stops it automatically, the next press only acknowledges the stop; the press after that starts a new capture. Ignored while a menu captures input or F6 is assigned to a game control. |
-| `SAVAGEWIND_PROF=<first>[:<frames>]` | Starts at frame `<first>`; stops after `<frames>` frames (without a count: stays on until stopped). |
+| `RHOAM_PROF=<first>[:<frames>]` | Starts at frame `<first>`; stops after `<frames>` frames (without a count: stays on until stopped). |
 | `prof start`, `prof stop`, `prof status` | The same, from the command layer (once it is merged). |
 
-A capture also ends by itself when its buffer is full (`SAVAGEWIND_PROF_MB`, default 256, 8 to 4096). The file is
+A capture also ends by itself when its buffer is full (`RHOAM_PROF_MB`, default 256, 8 to 4096). The file is
 written in the background to `profile/swprof-<date>-<time>.swprof`. This logs `[prof] buffer full, stopping capture`;
 there is no on-screen notification. The next F6 press only acknowledges that stop, and the press after that starts
 a new capture once writing is finished. Stopping first closes CPU recording, then drains
@@ -49,7 +49,7 @@ The report has, in this order:
 - **Counters** and the **slowest frames** with the places that took the most time in each (and the sample split).
 
 All times are milliseconds per frame unless a heading says otherwise. The sampler takes one stack per thread per
-millisecond (`SAVAGEWIND_PROF_SAMPLE=<microseconds>`, 100 or more, `0` = off).
+millisecond (`RHOAM_PROF_SAMPLE=<microseconds>`, 100 or more, `0` = off).
 This is a requested interval, not a guaranteed rate. The report shows the observed interval. Linux records one
 interrupted program counter per sample, rather than a stack. Runtime caller/inclusive attribution requires Windows
 stack samples; Linux can classify waits only where a completed wait zone covers the sample.
@@ -108,7 +108,7 @@ prints synthetic marker costs with recording off and on. These numbers are not g
 
 See [profiler internals](profiler-internals.md) for the capture lifecycle, the thread ordering rules and the limits.
 
-The older tools stay: `SAVAGEWIND_VK_PROF`, `SAVAGEWIND_TIMELINE`, `SAVAGEWIND_GPUPROF_AT`, the `sample`, `vkprof`, `gpuprof` and
+The older tools stay: `RHOAM_VK_PROF`, `RHOAM_TIMELINE`, `RHOAM_GPUPROF_AT`, the `sample`, `vkprof`, `gpuprof` and
 `threads` control commands and `tools/profile_samples.py` are unchanged, and `tools/perf_routes.py` still uses them. `prof` is
 separate from them. FNPROF and the F10 player overlay remain separate.
 

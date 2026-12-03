@@ -1,4 +1,4 @@
-// Savage Wind's UI look (ui_theme.h): SWMM+'s colours, fonts and controls, for Configuration and the in-game menu.
+// Rhoam's UI look (ui_theme.h): SWMM+'s colours, fonts and controls, for Configuration and the in-game menu.
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -29,7 +29,7 @@ static ImVec4 col(ImU32 c) { return ImGui::ColorConvertU32ToFloat4(c); }
 bool ui_theme_fonts(ImFontAtlas *atlas, UiFonts *out, const ImWchar *ranges, float unit) {
     *out = UiFonts();
     // the face: SWMM+'s (Segoe UI on Windows; Noto Sans, which it ships, elsewhere when the system has it), else the
-    // Fira Sans Savage Wind ships
+    // Fira Sans Rhoam ships
     char fira_med[1024] = "", fira_semi[1024] = "", fa[1024] = "";
     rt_resource("FiraSans-Medium.ttf", "third_party/fonts/FiraSans/FiraSans-Medium.ttf", fira_med, sizeof fira_med);
     rt_resource("FiraSans-SemiBold.ttf", "third_party/fonts/FiraSans/FiraSans-SemiBold.ttf", fira_semi, sizeof fira_semi);
@@ -46,7 +46,7 @@ bool ui_theme_fonts(ImFontAtlas *atlas, UiFonts *out, const ImWchar *ranges, flo
          "/usr/share/fonts/google-noto/NotoSans-Bold.ttf"},
         {fira_med, fira_semi, fira_semi},
     };
-    const char *test = getenv("SAVAGEWIND_UI_FONT");  // (test) another face for all three
+    const char *test = getenv("RHOAM_UI_FONT");  // (test) another face for all three
     const Face *face = nullptr;
     Face test_face = {test, test, test};
     if (exists(test)) face = &test_face;
@@ -206,8 +206,8 @@ void ui_draw_wordmark(ImDrawList *dl, ImVec2 p, float h, bool shadow) {
     UiImage wm = ui_wordmark();
     if (!wm.tex) {  // (no picture: the name in the bold font)
         ImFont *f = ImGui::GetFont();
-        if (shadow) dl->AddText(f, h, ImVec2(p.x + h * 0.04f, p.y + h * 0.06f), IM_COL32(0, 10, 20, 150), "Savage Wind");
-        dl->AddText(f, h, p, UI_TEXT, "Savage Wind");
+        if (shadow) dl->AddText(f, h, ImVec2(p.x + h * 0.04f, p.y + h * 0.06f), IM_COL32(0, 10, 20, 150), "Rhoam");
+        dl->AddText(f, h, p, UI_TEXT, "Rhoam");
         return;
     }
     float w = h * wm.w / wm.h;

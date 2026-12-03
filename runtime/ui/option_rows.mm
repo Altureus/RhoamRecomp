@@ -292,8 +292,8 @@ static bool list_row(const char *label, int *v, const char *const *names, int n,
     *picked = false;
     ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
     ImGui::PushID(label);
-    static bool test_open;  // (test: SAVAGEWIND_OPT_LIST=<label> opens that list once)
-    const char *t = getenv("SAVAGEWIND_OPT_LIST");
+    static bool test_open;  // (test: RHOAM_OPT_LIST=<label> opens that list once)
+    const char *t = getenv("RHOAM_OPT_LIST");
     if (step == 2 || (t && !test_open && !strcmp(t, label) && (test_open = true))) ImGui::OpenPopup("##list");
     int nv = step == 1 || step == -1 ? (cur + step + n) % n : cur;
     // the list below the row (above it when there's no room), the current value selected and in view
@@ -426,7 +426,7 @@ bool opt_text(const char *label, char *buf, size_t cap, const char *hint, const 
 
 void opt_end(void) {
     ImGui::PopStyleVar();
-    if (const char *t = getenv("SAVAGEWIND_OPT_SCROLL")) ImGui::SetScrollY(ImGui::GetScrollMaxY() * (float)atof(t));  // (test)
+    if (const char *t = getenv("RHOAM_OPT_SCROLL")) ImGui::SetScrollY(ImGui::GetScrollMaxY() * (float)atof(t));  // (test)
     ImGui::EndChild();
     // the description: the hovered row (mouse) wins, else the selected one (controller), else the last shown
     if (!g_desc_hover.empty()) g_desc_shown = g_desc_hover, g_img_shown = g_img_hover;

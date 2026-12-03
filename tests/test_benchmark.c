@@ -90,7 +90,7 @@ static void test_markdown_and_routes(void) {
     char md[4096];
     size_t len = bench_format_markdown(&snap, md, sizeof md);
     assert(len > 0 && len < sizeof md);
-    assert(strstr(md, "## Savage Wind Benchmark") != NULL);
+    assert(strstr(md, "## Rhoam Benchmark") != NULL);
     assert(strstr(md, "NVIDIA GeForce RTX 3050") != NULL);
     assert(strstr(md, "| Great Plateau | 120.0 |") != NULL);
     assert(strstr(md, "| **Overall** | **120.0** |") != NULL);

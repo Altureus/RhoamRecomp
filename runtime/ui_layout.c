@@ -152,7 +152,7 @@ bool rt_ui_layout_pane_draw(Cpu *c, void (*native)(Cpu *)) {
 }
 
 uint32_t rt_cjk_font_scale(void) {
-    const char *env = getenv("SAVAGEWIND_CJK_SCALE");
+    const char *env = getenv("RHOAM_CJK_SCALE");
     if (env && *env) {
         int v = atoi(env);
         if (v >= 1 && v <= 4) return (uint32_t)v;

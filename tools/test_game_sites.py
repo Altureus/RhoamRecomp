@@ -179,7 +179,7 @@ def main():
         gs.for_module(b.nso, BASE)
         check(False, 'an unknown main module is refused')
     except gs.SiteError as e:
-        check('not a version Savage Wind knows' in str(e), str(e))
+        check('not a version Rhoam knows' in str(e), str(e))
     # Entry hooks must retain the original guest stack/register effects on the
     # unhandled path, and refuse a mismatched instruction rather than corrupt it.
     for name, word, stack in [('pc_map_focus', 0xa9be7bfd, 0x20),

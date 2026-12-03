@@ -69,7 +69,7 @@ extern KThread *g_waitlist;
 KObject *handle_get(uint32_t h);
 uint32_t kernel_new_handle(KObject *o);
 void kernel_signal(KObject *o);  // caller holds g_klock
-// (debug) an HLE write of [addr, addr+len) into guest memory: reported when it overlaps SAVAGEWIND_WATCH
+// (debug) an HLE write of [addr, addr+len) into guest memory: reported when it overlaps RHOAM_WATCH
 void kernel_watch_write(const char *what, uint64_t addr, uint64_t len);
 KEvent *kernel_create_event_pair(uint32_t *writable, uint32_t *readable);
 KThread *kernel_current_thread(void);

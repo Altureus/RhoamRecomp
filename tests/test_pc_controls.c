@@ -100,7 +100,7 @@ void watch_arm(void) { abort(); }
 
 static void update(void) { input_mouse_update((SDL_Window *)(uintptr_t)1); }
 int main(void) {
-    unsetenv("SAVAGEWIND_INPUT"); unsetenv("SAVAGEWIND_HOST_INPUT");
+    unsetenv("RHOAM_INPUT"); unsetenv("RHOAM_HOST_INPUT");
     assert(g_bind_key[BIND_RIGHT] == SDL_SCANCODE_1);
     assert(g_bind_key[BIND_LEFT] == SDL_SCANCODE_2);
     assert(g_bind_key[BIND_UP] == SDL_SCANCODE_3);

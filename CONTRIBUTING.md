@@ -1,4 +1,4 @@
-# Contributing to Savage Wind Recomp
+# Contributing to Rhoam Recomp
 
 Thanks for wanting to help! Bug reports, testing on different hardware and code contributions are all welcome.
 
@@ -16,7 +16,7 @@ Nothing owned by Nintendo may ever be committed or attached to an issue or pull 
 - no game assets of any kind: textures, models, shaders, music, text, level files - also not "just one file for
   testing"
 - no links to any of these, and no instructions for dumping or decrypting them
-- no code, headers or documentation copied from decompilation projects (such as ZeldaRET): Savage Wind's code is
+- no code, headers or documentation copied from decompilation projects (such as ZeldaRET): Rhoam's code is
   written from what we find in our own copy of the game, and the game's code itself is only ever recompiled on the
   player's machine
 
@@ -26,7 +26,7 @@ with the game's mechanics can often only be followed from the save. Saves are fo
 
 ## Moderation
 
-Savage Wind has no public Discord or other community channels: bugs, requests and code all go through GitHub. If you
+Rhoam has no public Discord or other community channels: bugs, requests and code all go through GitHub. If you
 want to contribute and coordinate with the rest of the contributors, you can contact the maintainer on Discord
 (`@ReviveDx`) or through [revi.contact](https://revi.contact). It's one person's project with the help of
 contributors, and every contribution is reviewed and tested by the maintainer before it goes into `test`.
@@ -64,14 +64,14 @@ covers is closed right away, with a comment that says why and links the entry:
 - **A request the FAQ has already answered**, such as other platforms, other versions of the game or multiplayer.
 
 If you tried what the FAQ says and the problem is still there on the latest release, say so in your report and attach
-`savagewind.log`, and it stays open. If yours was closed and that is the case, comment with the log and it is reopened.
+`rhoam.log`, and it stays open. If yours was closed and that is the case, comment with the log and it is reopened.
 
 ## Reporting bugs
 
 Open a GitHub issue with:
 
 - your platform (Windows / Linux), hardware (CPU, GPU) and window size
-- the Savage Wind version: a release (e.g. 0.2.0-alpha.2), or the `test` commit you built
+- the Rhoam version: a release (e.g. 0.2.0-alpha.2), or the `test` commit you built
 - the game version (the `main` build id that `python tools/sw_probe.py` prints; 1.9.0 is the only one supported)
 - what you did, what happened, and what you expected
 - a screenshot or short clip if it's visual
@@ -94,14 +94,14 @@ recompile the game code from them, then `make -j`.
     (`vulkan/`), the Maxwell shader translator (`maxwell/translate.c`); `metal.m` / `renderer.m` are LAS Recomp's
     macOS backend, kept but not maintained here (Windows and Linux are the targets)
   - `ui/` - the ImGui overlay menu and the start screen
-- `docs/SAVAGE-WIND.md` - developer notes (in Spanish): what changed from LAS Recomp, the boot so far, debugging
-  switches (`SAVAGEWIND_*` environment variables).
+- `docs/RHOAM.md` - developer notes (in Spanish): what changed from LAS Recomp, the boot so far, debugging
+  switches (`RHOAM_*` environment variables).
 
 ## Testing your change
 
 - Build cleanly (`make -j`). If you touch rendering, say which GPU and driver you tested on.
-- Test in game, and look at the result: a fix isn't verified until you've seen it work. `SAVAGEWIND_SHOT_AT=<frame>`
-  saves screenshots; many more debug hooks are documented where they're defined (grep for `getenv("SAVAGEWIND_`).
+- Test in game, and look at the result: a fix isn't verified until you've seen it work. `RHOAM_SHOT_AT=<frame>`
+  saves screenshots; many more debug hooks are documented where they're defined (grep for `getenv("RHOAM_`).
 - State that belongs to one boot must be reset when the game reboots in place: use an `RT_ON_RESET` hook (see
   `runtime/hle.h`).
 

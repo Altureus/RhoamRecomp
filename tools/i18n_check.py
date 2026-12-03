@@ -25,7 +25,7 @@ SOURCES = sorted(p for p in glob.glob(os.path.join(ROOT, 'runtime/ui/*.mm')) if 
 ]
 SKIP_LINE = re.compile(r'\b(said|LOG|_Static_assert|static_assert|fprintf|printf|getenv|strcmp|strncmp|memcmp|strstr|fopen|file_exists|mkdir|unlink|rt_resource|rt_remove_game_file|'
                        r'PushID|BeginChild|BeginTable|BeginPopup|OpenPopup|IsPopupOpen|InvisibleButton|GetID|Begin)\s*\(|'
-                       r'#include|#define|SAVAGEWIND_|//')
+                       r'#include|#define|RHOAM_|//')
 
 
 def literals(text):
@@ -90,7 +90,7 @@ def looks_like_text(s, in_tr=False):
         return False
     if re.fullmatch(r'[A-Z]{2}[a-z]{2}', s):  # region languages (USen)
         return False
-    if s.startswith(('/', 'C:', 'file:')) or 'SAVAGEWIND' in s:
+    if s.startswith(('/', 'C:', 'file:')) or 'RHOAM' in s:
         return False
     return True
 

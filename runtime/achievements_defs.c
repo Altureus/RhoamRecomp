@@ -1,7 +1,7 @@
 // The achievements. Flag names are the game's own GameData names (the save stores their crc32).
 //
 // Confirmed against this repo: IsGet_PlayerStole2 (the paraglider, runtime/services/test_warp.c) and MaxHartValue (4
-// per heart: 120 = 30 hearts, docs/SAVAGE-WIND.md). The other names come from how BOTW names its save flags and
+// per heart: 120 = 30 hearts, docs/RHOAM.md). The other names come from how BOTW names its save flags and
 // still need checking against a real save: `tools/ach_tool verify <game_data.sav>` lists each one found / not found.
 // The Korok seed counter is HiddenKorok_Number (crc32 8a94e07a, found with `ach_tool counter` on saves with 2, 3 and 4 seeds).
 // The table is in order of difficulty, easiest first (a rough guess of the effort in a normal playthrough): it is also the order
@@ -31,13 +31,13 @@ const AchDef g_ach_defs[] = {
 
     // ---- the first hours of the open world ----
     // A Flurry Rush (a perfect dodge: time slows down): once the Actions list has one of its dodges, or the first
-    // Flurry Rush (GuideSPlus_KaihiJust, kaihi: dodge, seen with SAVAGEWIND_LOG_FLAGS while doing one): L_flurry
+    // Flurry Rush (GuideSPlus_KaihiJust, kaihi: dodge, seen with RHOAM_LOG_FLAGS while doing one): L_flurry
     {"flurry_rush", "Bullet Time", "Dodge an attack at the last moment and slow down time.", ACH_ANY, "", 0, 0, 0,
      L_flurry, ACH_N(L_flurry)},
     // ... and a Perfect Guard (a parry with the shield): GuideSPlus_GurdJust, its twin (set with Guide_GurdJust, the
     // Perfect Guard hint, as an enemy attacks with the shield up: no flag records the parry itself)
     {"perfect_guard", "Not Today, Thanks", "Parry an attack with your shield.", ACH_FLAG, "GuideSPlus_GurdJust", 0, 0, 1},
-    // Shield surfing: GuideSPlus_Surfing, set with Guide_Surfing the first time (seen with SAVAGEWIND_LOG_FLAGS)
+    // Shield surfing: GuideSPlus_Surfing, set with Guide_Surfing the first time (seen with RHOAM_LOG_FLAGS)
     {"shield_surf", "Just Like the Beach", "Surf down a slope on your shield.", ACH_FLAG, "GuideSPlus_Surfing", 0, 0, 1},
     {"korok_1", "Is That Its Poop?", "Find your first Korok seed.", ACH_FLAG, "HiddenKorok_Number", 0, 0, 1},
     // Horse names: the save keeps 6 names of 64 characters (16 entries each) under crc32 0x7b74e117 (zeldamods.org, Save Files).

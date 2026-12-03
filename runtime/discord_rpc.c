@@ -66,10 +66,10 @@ static char want_details[128], want_state[128];
 static unsigned want_serial;
 static bool want_on;
 // The project's Discord application (a public id, not a secret). Empty keeps the feature
-// off. A build can set it with -DSAVAGEWIND_DISCORD_DEFAULT_APP_ID=\"123...\"; the environment's
-// SAVAGEWIND_DISCORD_APP_ID overrides it.
-#ifndef SAVAGEWIND_DISCORD_DEFAULT_APP_ID
-#define SAVAGEWIND_DISCORD_DEFAULT_APP_ID "1571656894538326026"  // Savage Wind (Discord Developer Portal)
+// off. A build can set it with -DRHOAM_DISCORD_DEFAULT_APP_ID=\"123...\"; the environment's
+// RHOAM_DISCORD_APP_ID overrides it.
+#ifndef RHOAM_DISCORD_DEFAULT_APP_ID
+#define RHOAM_DISCORD_DEFAULT_APP_ID ""  // none yet: Savage Wind's app would show its name in Discord
 #endif
 static char app_id[32];  // the id in use ("" none: the feature stays off)
 
@@ -205,10 +205,10 @@ static void *discord_thread(void *arg) {
 void discord_rpc_set(const char *details, const char *state) {
     static bool up;  // the thread exists and an application id is set (else nothing runs, whatever the switch says)
     if (!up) {
-        const char *id = getenv("SAVAGEWIND_DISCORD_APP_ID");
-        if (!id || !*id) id = SAVAGEWIND_DISCORD_DEFAULT_APP_ID;
+        const char *id = getenv("RHOAM_DISCORD_APP_ID");
+        if (!id || !*id) id = RHOAM_DISCORD_DEFAULT_APP_ID;
         snprintf(app_id, sizeof app_id, "%s", id);
-        if (!app_id[0]) LOG("[discord] off: no Discord application id (built-in default or SAVAGEWIND_DISCORD_APP_ID)\n");
+        if (!app_id[0]) LOG("[discord] off: no Discord application id (built-in default or RHOAM_DISCORD_APP_ID)\n");
         else if (!discord_app_id_valid(app_id)) {
             LOG("[discord] off: the application id is not valid\n");
             app_id[0] = 0;
@@ -219,8 +219,8 @@ void discord_rpc_set(const char *details, const char *state) {
         }
         up = app_id[0] != 0;
     }
-    // On by the switch (Options > Gameplay), unless the environment forces it either way (SAVAGEWIND_DISCORD=0|1)
-    const char *env = getenv("SAVAGEWIND_DISCORD");
+    // On by the switch (Options > Gameplay), unless the environment forces it either way (RHOAM_DISCORD=0|1)
+    const char *env = getenv("RHOAM_DISCORD");
     bool on = env && *env ? atoi(env) != 0 : g_settings.discord_rpc;
     pthread_mutex_lock(&lock);
     want_on = on;

@@ -1,5 +1,5 @@
 // Control remapping: tables runtime/hle/input.c reads on every input event (so a change applies at once), the
-// capture used by the "click a binding, then press" UI, and their savagewind.ini lines. See runtime/input_bind.h.
+// capture used by the "click a binding, then press" UI, and their rhoam.ini lines. See runtime/input_bind.h.
 #include <SDL3/SDL.h>
 #include <ctype.h>
 #include <stdatomic.h>
@@ -67,7 +67,7 @@ static const char *const k_names[BIND_KEY_COUNT] = {
     "Fly mode (test builds)",
     "Console",
 };
-// controller buttons by position (savagewind.ini)
+// controller buttons by position (rhoam.ini)
 static const char *const k_pad_ini[PADB_HOST_COUNT] = {
     "south", "east", "west", "north", "back", "guide", "start", "lstick", "rstick", "lshoulder", "rshoulder",
     "dpad_up", "dpad_down", "dpad_left", "dpad_right", "misc1", "rpaddle1", "lpaddle1", "rpaddle2", "lpaddle2",
@@ -170,7 +170,7 @@ int bind_pad_family(int type, int vendor, int product, const char *name, bool fi
 }
 
 int bind_label_family(void) {
-    extern int input_pad_family(void);  // runtime/hle/input.c (the game's open pad, or SAVAGEWIND_PAD_TYPE)
+    extern int input_pad_family(void);  // runtime/hle/input.c (the game's open pad, or RHOAM_PAD_TYPE)
     int f = input_pad_family();
     if (f) return f;
     int n = 0;  // start screen: input.c hasn't opened a pad yet
@@ -442,7 +442,7 @@ bool bind_capture_event(const SDL_Event *e) {
     }
 }
 
-// ------------------------------------------------------------------ savagewind.ini
+// ------------------------------------------------------------------ rhoam.ini
 static bool act_settings_load(const char *key, const char *val);
 static void act_migrate(int dev, int slot);
 bool bind_settings_load(const char *key, const char *val) {
@@ -517,7 +517,7 @@ static _Atomic uint64_t a_keys, a_pads;  // held now, by the keyboard side / the
 static _Atomic uint64_t a_hold, a_trig;  // frozen at the last poll: what the game's queries see
 static _Atomic bool a_live;
 
-// What the game calls them. NULL until a run with the logging build (SAVAGEWIND_ACTLOG) has seen what an action does;
+// What the game calls them. NULL until a run with the logging build (RHOAM_ACTLOG) has seen what an action does;
 // only the ones whose use is certain are named.
 static const char *const k_act_names[ACT_COUNT] = {
     [0] = "Interact", [2] = "Jump", [3] = "Attack", [5] = "Shield bash", [9] = "Lower shield", [10] = "Crouch step", [11] = "Dodge",
@@ -749,12 +749,12 @@ void act_publish(uint64_t keys, uint64_t pads) {
     if (pads != ~0ull) a_pads = pads;
 }
 
-// ---- logging build: SAVAGEWIND_ACTLOG=1 prints which actions the game asks about, from where, and which of them its
+// ---- logging build: RHOAM_ACTLOG=1 prints which actions the game asks about, from where, and which of them its
 // own pad object answers yes to (the unswapped mask test), once per change, so a scripted run that presses one Switch
 // button at a time shows what each action is.
 static int act_log_on(void) {
     static int on = -1;
-    if (on < 0) on = getenv("SAVAGEWIND_ACTLOG") != NULL;
+    if (on < 0) on = getenv("RHOAM_ACTLOG") != NULL;
     return on;
 }
 static _Atomic uint64_t l_seen[2], l_true[2], l_last[2];
@@ -1027,7 +1027,7 @@ int rt_act_query(int kind, uint64_t pad, uint64_t id, uint64_t lr, uint64_t mask
     return r;
 }
 
-// ---- savagewind.ini: act_key_<id> / act_pad_<id> = <key | button | none>, written only when not the default
+// ---- rhoam.ini: act_key_<id> / act_pad_<id> = <key | button | none>, written only when not the default
 static bool act_settings_load(const char *key, const char *val) {
     if (!strcmp(key, "act_schema")) {
         a_schema = atoi(val) >= 2;

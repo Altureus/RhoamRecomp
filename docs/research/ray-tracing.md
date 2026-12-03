@@ -1,7 +1,7 @@
-# Ray tracing y path tracing en Savage Wind: viabilidad y plan (2026-11-24; fases 0 y 1 y primeros cortes de las fases 2 y 3 el 2026-11-26)
+# Ray tracing y path tracing en Rhoam: viabilidad y plan (2026-11-24; fases 0 y 1 y primeros cortes de las fases 2 y 3 el 2026-11-26)
 
 Documento de diseño. De RT existen la fase 1 casi entera y un primer corte de la fase 2, en una rama local (ver sus secciones). El plan sale de leer el renderer actual
-(`runtime/nvn/`, `docs/SAVAGE-WIND.md`, `docs/motion-vectors-spike.md`). La geometría de la escena está **medida**
+(`runtime/nvn/`, `docs/RHOAM.md`, `docs/motion-vectors-spike.md`). La geometría de la escena está **medida**
 (sección "Fase 0: medidas"); los tiempos de GPU y los bytes por triángulo de un BLAS siguen siendo **estimaciones**
 hasta que la fase 1 construya estructuras de verdad.
 
@@ -22,7 +22,7 @@ que vean los jugadores.
 ## Fase 0: medidas (2026-11-26)
 
 Instrumentación desechable en la rama local `rt-phase0` (`runtime/nvn/vulkan/rt_spike.c` y un gancho en `exec.c`
-`draw_`, `SAVAGEWIND_RT_SPIKE=1`): cada 240 frames registra dos frames seguidos de los draws de escena (profundidad
+`draw_`, `RHOAM_RT_SPIKE=1`): cada 240 frames registra dos frames seguidos de los draws de escena (profundidad
 `RS_SCENE` con test de profundidad) y de mapas de sombra (`RS_SHADOW`), y los compara. Corridas ocultas con guion
 (Continue, quieto, andar, girar la cámara), runtime de `main` d2b4c0c6, juego 1.9.0, 1600x900 interno, 60 fps,
 RTX 3080 Ti, en Meseta, Kakariko y Bosque Kolog. Solo cuenta geometría: no mide tiempos.
@@ -62,7 +62,7 @@ Todos los draws son listas de triángulos. Casi nada va instanciado en el G-buff
 5. **El alfa-test pesa.** Entre un quinto y la mitad de los triángulos del G-buffer descartan píxeles (follaje). O van
    con any-hit (caro), o se quedan con las cascadas. Decisión para la fase 2, con medida de coste.
 
-**G-buffer y puntos de inyección** (formatos del registro; shaders leídos con `SAVAGEWIND_SAVE_MSL=1`):
+**G-buffer y puntos de inyección** (formatos del registro; shaders leídos con `RHOAM_SAVE_MSL=1`):
 
 - Targets a 1600x900: 0 RGBA8 (bits de material; el terreno lo lee y escribe), 1 y 2 RGBA8 sRGB (albedo en el 1),
   3 y 4 RGBA8, 5 R11G11B10F (el buffer de luz), profundidad 0x34; un segundo subpase añade un target 7 R32F.
@@ -83,7 +83,7 @@ dirección y color del sol y lista de luces locales en las constantes, y la esce
 
 ## Fase 1, primera parte: captura y estructura por frame (2026-11-26)
 
-Rama local `rt-phase0`, detrás de `SAVAGEWIND_RT=1` (sin ella nada cambia: ni extensiones ni programas nuevos).
+Rama local `rt-phase0`, detrás de `RHOAM_RT=1` (sin ella nada cambia: ni extensiones ni programas nuevos).
 Hecho a lo bruto a propósito, para contestar antes de escribir la caché si la captura es correcta y cuánto cuesta
 reconstruirlo todo:
 
@@ -98,7 +98,7 @@ reconstruirlo todo:
 - **Estructura** (`vulkan/raytrace.c`): cada frame, un BLAS con todas las listas de triángulos del pase G-buffer
   (una geometría por draw, las de alfa-test marcadas no opacas) y un TLAS de una instancia.
 - **Comprobación:** un pase compute traza dos rayos por píxel desde la cámara (todo, y solo lo opaco) y compara el
-  punto de impacto con el que da la profundidad del juego. `SAVAGEWIND_RT_SHOT=<n>` guarda la imagen cada n frames.
+  punto de impacto con el que da la profundidad del juego. `RHOAM_RT_SHOT=<n>` guarda la imagen cada n frames.
 
 **Medidas** (corridas ocultas con guion, runtime de `main` d2b4c0c6 más la rama, 1.9.0, 1280x720 interno, 60 fps,
 RTX 3080 Ti; tiempos de GPU por timestamps alrededor de cada paso):
@@ -141,14 +141,14 @@ RTX 3080 Ti; tiempos de GPU por timestamps alrededor de cada paso):
 
 **Falta de la fase 1:** caché de BLAS (estático por posiciones de muestra, rígido por transformación, deformable con
 refit), hilo propio, liberación diferida y presupuesto de VRAM (ahora son reservas fijas: 64 MB de vértices y 3 x 48 MB
-de índices), claves nuevas en `precompile.c`, captura de los pases de sombra (`SAVAGEWIND_RT_SHADOW=1`, escrita y sin
+de índices), claves nuevas en `precompile.c`, captura de los pases de sombra (`RHOAM_RT_SHADOW=1`, escrita y sin
 probar), el agua de Vah Ruta, un santuario de verdad, medir el coste en fps con y sin, y la vista en pantalla (hoy es
 un PNG). Con TAA activo la variante de captura convive con la de vectores (comparten push constants) pero no se ha
 probado.
 
 ## Fase 1, segunda parte: estructuras por malla con refit (2026-11-26)
 
-Misma rama, mismo equipo y resolución que la primera parte. `SAVAGEWIND_RT_MODE` elige: 1 (por defecto) lo de esta
+Misma rama, mismo equipo y resolución que la primera parte. `RHOAM_RT_MODE` elige: 1 (por defecto) lo de esta
 sección, 2 lo mismo reconstruyendo cada malla cada frame, 0 la primera versión (un solo BLAS).
 
 **Correcciones a la primera parte:**
@@ -227,7 +227,7 @@ pases de sombra (sin probar), un santuario de verdad, fps con y sin, TAA activo,
 (cada proyector entra hasta cuatro veces: escena y tres cascadas; trazar la comprobación sube de 5 a 10-14 ms) y los
 ~185 draws del pase de escena que llegan después de construir la estructura.
 
-**Fase 2, primer corte** (`SAVAGEWIND_RT_SHADOWS`):
+**Fase 2, primer corte** (`RHOAM_RT_SHADOWS`):
 
 - **Dirección del sol:** de la cámara del mapa de sombras, ya capturada (su eje +z en ejes de mundo). No hizo falta
   descifrar constantes de luz.
@@ -253,12 +253,12 @@ probar en más sitios que la Meseta y Kakariko.
 
 ## Fase 2, segundo corte: híbrido con el follaje y penumbra (2026-11-26)
 
-- **Modo 4 (`SAVAGEWIND_RT_SHADOWS=4`), el que resuelve el follaje sin alfa-test en el rayo.** Lo opaco proyecta por
+- **Modo 4 (`RHOAM_RT_SHADOWS=4`), el que resuelve el follaje sin alfa-test en el rayo.** Lo opaco proyecta por
   rayos. Un rayo que encuentra una malla con alfa-test termina ahí y deja la decisión a las cascadas del juego, que
   tienen todos los proyectores y el recorte de la textura. Donde no hay follaje en el camino, las cascadas no se usan:
   ni su acné ni su corte entre niveles. La máscara lleva en `.b` qué parte de los rayos pasó por follaje.
-- **Penumbra:** `SAVAGEWIND_RT_SHADOW_RAYS` rayos por píxel (4 por defecto) repartidos en un cono del tamaño del sol
-  (`SAVAGEWIND_RT_SUN_SIZE`, 0,008 rad), girados por píxel, y el shader del juego lee la máscara con un filtro 3x3.
+- **Penumbra:** `RHOAM_RT_SHADOW_RAYS` rayos por píxel (4 por defecto) repartidos en un cono del tamaño del sol
+  (`RHOAM_RT_SUN_SIZE`, 0,008 rad), girados por píxel, y el shader del juego lee la máscara con un filtro 3x3.
   Sin acumulación temporal todavía.
 
 **Coste del pase de sombra** (640x360, 4 rayos, RTX 3080 Ti): Meseta 1,9 ms, Kakariko 2,2 ms, Hateno 1,8 ms, Bosque
@@ -280,9 +280,9 @@ hierba, que el juego deja fuera de sus mapas de sombra; cada brizna sombreaba a 
 y con ruido. Dos cambios:
 
 - **Solo proyecta lo que el juego dibuja en sus mapas de sombra** (máscara de instancia 2; las mallas de la escena, 1,
-  quedan para la comprobación). Es la elección de proyectores del propio juego. `SAVAGEWIND_RT_CASTERS=3` vuelve a
+  quedan para la comprobación). Es la elección de proyectores del propio juego. `RHOAM_RT_CASTERS=3` vuelve a
   incluir la escena. De paso el pase baja de 1,9 a 1,0-1,4 ms en la Meseta.
-- **Distancia mínima del proyector** (`SAVAGEWIND_RT_TMIN=<cm>:<por mil de la distancia>`, por defecto 50:10). Los
+- **Distancia mínima del proyector** (`RHOAM_RT_TMIN=<cm>:<por mil de la distancia>`, por defecto 50:10). Los
   mapas de sombra usan a veces otra malla que la de pantalla (otro nivel de detalle), y una superficie que queda justo
   debajo de la versión de sombra se sombreaba a sí misma: las paredes de roca salían oscuras. Con 50 cm más el 1 % de
   la distancia la Meseta queda como el original. Coste: se pierden las sombras de contacto más cortas que eso, que
@@ -304,7 +304,7 @@ las sombras trazadas sean más suaves, que se fundan.
 - **Margen de distancia mínima, corregido otra vez:** el 50:10 de antes borraba la sombra de Link sobre la hierba a
   sus pies. Queda en 15 cm más el 0,4 % de la distancia.
 - **Cómo comparar:** dos corridas distintas no sirven a 1440p (cargan a ritmos distintos y la luz del amanecer cae en
-  frames distintos; las primeras comparaciones de esta sesión mezclaron estados y no valen). `SAVAGEWIND_RT_AB=<n>`
+  frames distintos; las primeras comparaciones de esta sesión mezclaron estados y no valen). `RHOAM_RT_AB=<n>`
   alterna trazado y sombras del juego cada n frames dentro de una corrida y lo anota en el log.
 
 **Visto** (`player-testst-phase0\cam\pl-ab-0_0\` y `pl-ab-15_4\`, frames 5010 sin trazado y 5070 con él, misma
@@ -319,7 +319,7 @@ corridas, con tramos a 56-58 durante cargas. No es barato: a 120 fps serían uno
 ## Fase 3, primer corte: reflejos trazados (2026-11-26)
 
 Pedido del usuario: que el agua refleje el mundo, y también las superficies y armas metálicas.
-`SAVAGEWIND_RT_REFLECT=1`.
+`RHOAM_RT_REFLECT=1`.
 
 **Cómo dibuja el juego el agua.** No es un pase forward transparente: la superficie va al G-buffer (por eso ya estaba
 en la profundidad y en la estructura) y la ilumina uno de los nueve shaders de composición por clase de material.
@@ -371,7 +371,7 @@ Pedido del usuario: probar en el Dominio Zora, cuyo suelo es piedra reluciente.
 - **Consecuencia para metal y armas:** reflejarán solo si su material cae en una de las clases con cubemap. Para las
   demás habría que **añadir** el reflejo, y eso exige saber qué canal del G-buffer guarda el brillo o la rugosidad de
   cada píxel (targets 0, 2 y 4 sin descifrar). Sin hacer.
-- `SAVAGEWIND_RT_REFLECT=2` (diagnóstico): el color trazado entero, sea cual sea el nivel de detalle que pedía la
+- `RHOAM_RT_REFLECT=2` (diagnóstico): el color trazado entero, sea cual sea el nivel de detalle que pedía la
   lectura del cubemap.
 
 ## Fase 3, brillo del material y reflejo añadido (2026-11-26)
@@ -379,11 +379,11 @@ Pedido del usuario: probar en el Dominio Zora, cuyo suelo es piedra reluciente.
 **G-buffer descifrado en lo que hace falta.** Los shaders de composición leen del G-buffer solo las normales (target
 3), el albedo (target 1) y la profundidad. El alfa del albedo, por 255, lleva en sus **3 bits altos el nivel de brillo
 del material** (0 a 7): el shader lo convierte en su exponente especular, 2 elevado a (nivel - 2). Los 5 bits bajos,
-sin descifrar. Vista de depuración: `SAVAGEWIND_RT_REFL_DEBUG=4`. En el Dominio Zora: suelo y roca nivel 0, Link
+sin descifrar. Vista de depuración: `RHOAM_RT_REFL_DEBUG=4`. En el Dominio Zora: suelo y roca nivel 0, Link
 nivel medio, la forja ornamental zora nivel alto. El target 0 son bits de material (Link aparte); el 4, otro vector
 tipo normal.
 
-**Reflejo añadido** (`SAVAGEWIND_RT_REFL_ADD=<fuerza>`, 0,5 por defecto, 0 lo quita): cinco de las seis clases sin
+**Reflejo añadido** (`RHOAM_RT_REFL_ADD=<fuerza>`, 0,5 por defecto, 0 lo quita): cinco de las seis clases sin
 reflejo de entorno (`ec9c39a52f0aac1e`, `885045460b17b7fb`, `966dae9aeabc743a`, `513a7bc28dd8faf8`,
 `93be9efe796c375b`) suman al final el color trazado, pesado por el brillo del píxel (nada por debajo del nivel 3,5,
 todo desde 6,5). La sexta (`e107910420e44c9f`) no lee el brillo y se deja.
@@ -413,7 +413,7 @@ reconocible.** El pelo entra en la máscara y recibe reflejo sin deber; no se ha
 ## Fase 3, agua de cerca y reflejo de Link (2026-11-26)
 
 Pedido del usuario: desenvainar la espada, y ponerse al borde de un lago a ver si se refleja Link. Partida del
-100 %, Establo de la Ribera, mediodía (`SAVAGEWIND_TEST_TIME=12`), Link andando hasta meterse en el río. Comparación
+100 %, Establo de la Ribera, mediodía (`RHOAM_TEST_TIME=12`), Link andando hasta meterse en el río. Comparación
 con dos corridas completas (RT apagado contra reflejos), capturas en `player-tests/rt-phase0/lake/full-off.png` y
 `full-on.png`, y `sword/water-off.png` y `water-on.png`.
 
@@ -456,7 +456,7 @@ reflejo de la hierba. Sin acumulación temporal: no se sabe si tiembla con el ol
 - Cada frame se traza un píxel distinto de cada bloque 2x2 (en cuatro frames, todos), y el resultado se mezcla al
   20 % con el del frame anterior, leído donde ese punto de la superficie estaba en pantalla entonces (misma matriz
   que el color del impacto). Fuera de pantalla no hay historia y se usa el frame tal cual.
-  `SAVAGEWIND_RT_REFL_ACCUM=0` lo quita.
+  `RHOAM_RT_REFL_ACCUM=0` lo quita.
 - **Visto** (`player-tests/rt-phase0/shore/acc-before-after-crop.png`): el patrón de la media resolución desaparece y
   el reflejo queda continuo. `acc-move.png`: Link fuera del agua en la orilla tras girar la cámara 200 frames, sin
   artefactos a la vista en la foto.
@@ -569,7 +569,7 @@ cascadas, dirección y color del sol y lista de luces locales en los buffers de 
 ## Fases
 
 Cada fase termina con números (fps a 60/120/sin límite, ms de GPU, VRAM, antes/después intercalado) y una vista de
-depuración. Todo detrás de `SAVAGEWIND_RT=1` hasta que una fase esté para jugadores.
+depuración. Todo detrás de `RHOAM_RT=1` hasta que una fase esté para jugadores.
 
 **Fase 0 — Medir (spike, sin RT). Hecha el 2026-11-26: ver "Fase 0: medidas".** Instrumentación desechable como la del spike de vectores:
 vértices y triángulos por frame y por clase (estático / rígido / deformable / instanciado), cuántos BLAS únicos, cuánta
@@ -636,7 +636,7 @@ barato, tolera bien geometría incompleta) antes que GI por píxel. Sustituye la
   jugador.
 - Copiar de proyectos de decompilación para entender formatos de escena.
 - Activarlo por defecto o cambiar la imagen de quien no lo encienda.
-- Poner las opciones en los menús del juego: van en Video del menú de Savage Wind.
+- Poner las opciones en los menús del juego: van en Video del menú de Rhoam.
 
 ## Fase 2/3, prueba del usuario jugando (2026-11-26)
 
@@ -647,21 +647,21 @@ desde arriba. Causa: en el modo híbrido los rayos que cruzan una malla con text
 cascadas del juego. Link tiene piezas sólidas (sombra de los rayos, suave) y piezas recortadas (pelo, bordes de tela:
 sombra de las cascadas, nítida), así que proyectaba las dos. Arreglo: una malla recortada de las pasadas de sombra
 cuyo vertex shader lee una paleta de huesos (constant buffer 5 de un kilobyte o más) proyecta entera en los rayos. Las
-hojas de los árboles, que no tienen huesos, siguen en las cascadas. `SAVAGEWIND_RT_NO_SKIN_CUT=1` vuelve a lo anterior.
-Los shaders de fragmento de las pasadas de sombra se listan con `SAVAGEWIND_RT_SHADOW_FS=1`.
+hojas de los árboles, que no tienen huesos, siguen en las cascadas. `RHOAM_RT_NO_SKIN_CUT=1` vuelve a lo anterior.
+Los shaders de fragmento de las pasadas de sombra se listan con `RHOAM_RT_SHADOW_FS=1`.
 
 **Rayas / puntos en las sombras.** Las bandas de puntos de la captura del usuario (sombra del establo sobre el suelo
 y el carro) no se han reproducido. Sí se vio un patrón regular en la penumbra, y se añadió acumulación temporal al
 filtro de la máscara: el patrón de los rayos gira cada frame y el filtro mezcla un quinto del frame actual con lo que
 ese punto de la superficie tenía en el anterior (reproyectado con la cámara anterior, rechazado si la profundidad no
-coincide). La máscara filtrada pasa a RGBA16F y guarda la profundidad en `.a`. `SAVAGEWIND_RT_SHADOW_ACCUM=0` lo
+coincide). La máscara filtrada pasa a RGBA16F y guarda la profundidad en `.a`. `RHOAM_RT_SHADOW_ACCUM=0` lo
 quita. Queda un serrado de 2 píxeles en los bordes que no es ruido: el juego calcula su sombra a 1280x720 y la amplía
 sin filtrar; con su sombra dura no se nota y con una penumbra suave sí. Arreglarlo pide encontrar la pasada que lee
 ese buffer y darle la máscara filtrada a resolución completa.
 
 **"No hay reflejos en el agua".** La captura es cenital: el rayo reflejado sube al cielo y no toca nada, así que ahí
 se ve el cubo del juego, como sin ray tracing. En ángulo rasante sí hay reflejo (las rocas de la orilla y el propio
-Link en la charca del rancho, comparado en una misma corrida con `SAVAGEWIND_RT_AB`). El peso del reflejo sigue la
+Link en la charca del rancho, comparado en una misma corrida con `RHOAM_RT_AB`). El peso del reflejo sigue la
 reflectancia que el juego da al agua, baja al mirar hacia abajo.
 
 Con el sol bajo los rayos sombrean más terreno que las cascadas (laderas enteras a lo lejos), porque alcanzan 4 km
@@ -674,8 +674,8 @@ pasadas de composición toman, para cada píxel, la luz de uno de los cuatro tex
 profundidad. Con su sombra dura eso no se ve; con la penumbra trazada salían dientes de dos píxeles. Las doce pasadas
 de composición (`maxwell_rt_comp_pass`) pasan ahora sus lecturas de texturas del tamaño de la máscara por `rt_lb`:
 donde los cuatro texels están a la misma profundidad (la `.a` de la máscara) se interpolan, y donde no, vale la
-elección del juego. Solo con sombras trazadas; `SAVAGEWIND_RT_LIGHT_SMOOTH=0` lo quita. Las pasadas que leen el
-objetivo de la sombra diferida se listan con `SAVAGEWIND_RT_MASK_READERS=1`. Visto en el Rancho del Río: la sombra de
+elección del juego. Solo con sombras trazadas; `RHOAM_RT_LIGHT_SMOOTH=0` lo quita. Las pasadas que leen el
+objetivo de la sombra diferida se listan con `RHOAM_RT_MASK_READERS=1`. Visto en el Rancho del Río: la sombra de
 Link y la de la valla salen sin dientes. Coste sin medir por separado.
 
 **Reflejos.** Tres cambios:
@@ -685,7 +685,7 @@ Link y la de la valla salen sin dientes. Coste sin medir por separado.
   rayo no cuenta y vale el cubo del juego.
 - El alcance pasa de apagarse entre 40 y 160 m a hacerlo entre 1500 y 3000 m. El límite corto se puso por las manchas
   oscuras de laderas lejanas, que venían del punto anterior.
-- La parte del reflejo nítido que toma el color trazado sube de 0,70 a 0,95 (`SAVAGEWIND_RT_REFL_MAX`).
+- La parte del reflejo nítido que toma el color trazado sube de 0,70 a 0,95 (`RHOAM_RT_REFL_MAX`).
 
 El agua refleja como espejo donde está quieta (la charca del rancho: banderas, valla y poste invertidos). En el lago
 el agua tiene oleaje en sus normales y el reflejo sale roto y estirado, como corresponde. Lo que no se ve en pantalla
@@ -701,11 +701,11 @@ frame) cae antes de tiempo; la segunda corrida con la caché caliente es la que 
 ## Agua sin reflejo y estela de la sombra (2026-11-26, tercera ronda)
 
 Posición del usuario: `swr:1 x=-854.37 y=205.85 z=1901.39 yaw=-75.1 pitch=-44.3 hour=15.20` (estanque junto al Templo
-del Tiempo). Las pruebas pasan a hacerse con el punto de control (`SAVAGEWIND_CONTROL`, `tools/swctl.py`: `goto`,
+del Tiempo). Las pruebas pasan a hacerse con el punto de control (`RHOAM_CONTROL`, `tools/swctl.py`: `goto`,
 `look`, `shot`), que coloca a Link y la cámara exactamente; el guion por número de frame no era repetible.
 
-**El agua no reflejaba el mundo.** Dos causas, vistas con vistas de depuración nuevas (`SAVAGEWIND_RT_REFLECT=3`: solo
-el color trazado, magenta donde no hay; `SAVAGEWIND_RT_REFL_DEBUG=6`: hasta dónde llega cada rayo; 7 y 8: la normal y
+**El agua no reflejaba el mundo.** Dos causas, vistas con vistas de depuración nuevas (`RHOAM_RT_REFLECT=3`: solo
+el color trazado, magenta donde no hay; `RHOAM_RT_REFL_DEBUG=6`: hasta dónde llega cada rayo; 7 y 8: la normal y
 la dirección de vista usadas):
 
 - El juego dibuja el agua en el G-buffer después de las primeras pasadas diferidas, que es donde se construye la
@@ -713,16 +713,16 @@ la dirección de vista usadas):
   Ahora los reflejos se trazan en el volcado y otra vez justo después de esos dibujos tardíos (`rtr_reflect_late`,
   antes del primer dibujo a pantalla completa que sigue); la copia a la historia se hace una vez, antes de la primera
   pasada de composición (`rtr_reflect_done`). No sirve trazar en la composición: para entonces el juego ha reutilizado
-  la textura de normales (media pantalla con otra cosa). `SAVAGEWIND_RT_REFL_LATE=0` vuelve a trazar solo en el volcado.
+  la textura de normales (media pantalla con otra cosa). `RHOAM_RT_REFL_LATE=0` vuelve a trazar solo en el volcado.
 - Las normales del agua son un mapa de ondas de pocos grados; un rayo por cada una dispersaba el reflejo en vetas.
   Las superficies casi horizontales (normal.y > 0,94) llevan su normal 56/64 hacia la vertical antes de reflejar
-  (`SAVAGEWIND_RT_REFL_FLAT=<0..63>`).
+  (`RHOAM_RT_REFL_FLAT=<0..63>`).
 
 Resultado en esa posición: el acantilado, el islote y las rocas se ven invertidos en el agua. Límites: lo que no está
 en pantalla no se refleja (mirando hacia abajo desde la orilla, el mundo reflejado queda fuera del encuadre, y la cara
 de Link, que mira a la cámara, tampoco se ve desde el agua); el cielo sigue viniendo del cubo del juego.
 
-Se probó leer las normales como espacio de vista (`SAVAGEWIND_RT_NORMAL_VIEW=1`, ahora por defecto) con las dos
+Se probó leer las normales como espacio de vista (`RHOAM_RT_NORMAL_VIEW=1`, ahora por defecto) con las dos
 orientaciones del eje vertical; la buena es derecha x adelante. `=2` fuerza la normal vertical, `=0` las lee tal cual.
 
 **Estela de la sombra al moverse.** La acumulación de la máscara mezclaba un quinto por frame sin más, y al andar
@@ -750,7 +750,7 @@ shader. En su lugar hay una **caché de color**, independiente del material:
 - Solo en superficies casi horizontales (el agua). En roca y hierba el reflejo propio es un desenfoque del cubo, y
   lo que añadiera la caché volvería a entrar en ella frame tras frame.
 
-`SAVAGEWIND_RT_REFL_CACHE=0` la quita; `SAVAGEWIND_RT_REFL_DEBUG=9` muestra solo la caché.
+`RHOAM_RT_REFL_CACHE=0` la quita; `RHOAM_RT_REFL_DEBUG=9` muestra solo la caché.
 
 Comprobado en `swr:1 x=-854.37 y=205.85 z=1901.39 yaw=-75.1 pitch=-44.3 hour=15.20` (1440p, RTX 3060, ejecución
 oculta): tras mirar una vez hacia arriba, con pitch -44 el agua refleja el acantilado que queda fuera del encuadre,
@@ -780,11 +780,11 @@ reajusta sus mallas, las añade a las instancias del frame, rehace el nivel supe
 de color se rellena en ese segundo pase cuando lo hubo en el frame anterior (así ve también a Link y al agua), y en
 el primero si no. `rtr_pending()` ya no cuenta esas capturas tardías, para que no disparen otro flush.
 
-En superficies horizontales el rayo sale 12 cm por encima (`SAVAGEWIND_RT_REFL_LIFT`: 1 nada, 2 30 cm): el agua está
+En superficies horizontales el rayo sale 12 cm por encima (`RHOAM_RT_REFL_LIFT`: 1 nada, 2 30 cm): el agua está
 ahora en la estructura. En la prueba no cambió nada entre 0, 12 y 30 cm.
 
 Comprobado con una cámara fija baja sobre el lago mirando a Link metido hasta la cintura
-(`SAVAGEWIND_TEST_CAM="ex,ey,ez,ax,ay,az"`, gancho de prueba en `hle/freecam.c`): cara, pelo y túnica salen
+(`RHOAM_TEST_CAM="ex,ey,ez,ax,ay,az"`, gancho de prueba en `hle/freecam.c`): cara, pelo y túnica salen
 invertidos en el agua junto a las ruinas (`player-tests/rt-phase0/lago/l8_crop.png`). Con la cámara normal del juego,
 mirando hacia abajo, el reflejo casi no se ve: a ese ángulo el agua del juego apenas refleja (Fresnel), y es correcto.
 
@@ -800,7 +800,7 @@ Decisión del usuario, tomando como referencia el menú de Control:
 - **Calidad:** resolución del trazado (mitad o completa), muestras por píxel (1, 2, 4, 8), distancia de trazado, y reflejo de lo que está fuera de pantalla (Off/On, la caché de color de 170 MB).
 - **Sin soporte:** las filas se muestran en gris con el texto "Tu gráfica no soporta ray tracing".
 
-Todo va en el menú de Savage Wind, apagado por defecto.
+Todo va en el menú de Rhoam, apagado por defecto.
 
 ## Menú de ray tracing: primera versión (2026-11-27)
 
@@ -808,9 +808,9 @@ Las filas están en Opciones avanzadas de Vídeo (pantalla de opciones del juego
 
 **Qué pide reinicio.** El interruptor general y los dos efectos se aplican desde el próximo inicio. Los efectos van dentro de los shaders del juego (variantes de las pasadas de sombra y de composición), que se traducen al arrancar, igual que "Corrección de hierba mojada" y "Estrellas"; no hay mecanismo para retraducirlos en marcha. Muestras y distancia se aplican al momento. "Fuera de pantalla" se apaga al momento, pero encenderlo pide reinicio porque su memoria (170 MB) se reserva al arrancar.
 
-**Sin soporte.** `device.c` mira siempre si la gráfica puede (antes solo con `SAVAGEWIND_RT`), y las filas salen en gris con "Tu gráfica no soporta ray tracing". Las extensiones solo se piden si el ajuste está encendido.
+**Sin soporte.** `device.c` mira siempre si la gráfica puede (antes solo con `RHOAM_RT`), y las filas salen en gris con "Tu gráfica no soporta ray tracing". Las extensiones solo se piden si el ajuste está encendido.
 
-**Variables de entorno.** Con `SAVAGEWIND_RT` definida mandan las variables, como antes, y los ajustes no cuentan: las pruebas automáticas no cambian. La pasada de diagnóstico (`SAVAGEWIND_RT_CHECK`) queda apagada cuando se enciende desde el menú.
+**Variables de entorno.** Con `RHOAM_RT` definida mandan las variables, como antes, y los ajustes no cuentan: las pruebas automáticas no cambian. La pasada de diagnóstico (`RHOAM_RT_CHECK`) queda apagada cuando se enciende desde el menú.
 
 **Medido** (corrida oculta, 1440p, Meseta, hora fija y cielo despejado, `gpuprof`, alternando valores en la misma corrida):
 
@@ -837,7 +837,7 @@ Todo lo anterior está en `main` local y en `test` como un solo commit, "Ray tra
 
 ### Comprobado: con ray tracing apagado no cambia nada
 
-**Por código.** Con el ajuste apagado (y sin `SAVAGEWIND_RT`) no se piden las extensiones, `rtr_device_ready` sale sin cargar nada y `rtr_on()` es falso, así que:
+**Por código.** Con el ajuste apagado (y sin `RHOAM_RT`) no se piden las extensiones, `rtr_device_ready` sale sin cargar nada y `rtr_on()` es falso, así que:
 
 - Las variantes de shader (`maxwell_rt_shadow`, `maxwell_rt_lb`, `maxwell_rt_refl`, `maxwell_rt_radd`) quedan a 0: las pasadas de sombra y de composición del juego se traducen igual que antes y con la misma identidad en la caché. `ShaderKey` (56 bytes) y `ShaderInfo` (2248 bytes) miden lo mismo que en `main`; el campo nuevo `rt_cap` va en el relleno y vale 0.
 - En `exec.c` cada enganche está tras `rtr_on()`, `rtr_reflections()`, `rtr_pending()`, `rtr_reflect_waiting()` o `rtr_reflect_open()`, todos falsos. No se captura geometría, no se crea ninguna imagen ni buffer del trazado y no se añade ninguna pasada.
@@ -866,13 +866,13 @@ Por orden:
 5. **Luz indirecta**.
 6. Ver el menú en pantalla y juzgar a ojo muestras y distancia; medir el coste de la segunda construcción del nivel superior por frame; mirar la mancha pálida sobre la roca lejana en el lago; comprobar la sombra en movimiento.
 
-Pruebas: `SAVAGEWIND_RT=1` con `SAVAGEWIND_RT_SHADOWS=4` y `SAVAGEWIND_RT_REFLECT=1` siguen mandando sobre los ajustes; `SAVAGEWIND_TEST_CAM="ex,ey,ez,ax,ay,az"` fija la cámara.
+Pruebas: `RHOAM_RT=1` con `RHOAM_RT_SHADOWS=4` y `RHOAM_RT_REFLECT=1` siguen mandando sobre los ajustes; `RHOAM_TEST_CAM="ex,ey,ez,ax,ay,az"` fija la cámara.
 
 ## Cierre del trabajo en curso: distancia, muestras, resolución, reflejos opacos y luz indirecta (2026-11-27)
 
 Los cinco puntos de "Para seguir", hechos sobre `main` local con el lote de PRs del 27 (216738d3). Pruebas: corridas
 ocultas en `player-tests/rt-final` (`rtrun.py`: Ray tracing encendido desde los ajustes, como lo hace un jugador, no
-con `SAVAGEWIND_RT`; `rtsum.py` resume los tiempos entre marcas), RTX 3060, 1440p, partida del 100 %, lago de
+con `RHOAM_RT`; `rtsum.py` resume los tiempos entre marcas), RTX 3060, 1440p, partida del 100 %, lago de
 `swr:1 x=-854.37 y=205.85 z=1901.39` mirando al horizonte con la hora congelada, y lo alto de la Torre de la Meseta.
 Los valores de una misma tabla se alternan dentro de una corrida.
 
@@ -921,12 +921,12 @@ doce pasadas de composición suman al final (`maxwell_rt_gi`, enlace 98). Se acu
 
 - **Solo en la sombra.** Sin más, aclaraba también la roca al sol y la imagen quedaba lavada. Ahora se pesa por la luz
   que el punto ya recibe: su color del frame anterior entre su albedo. Medido con la vista de depuración 11
-  (`SAVAGEWIND_RT_REFL_DEBUG=11`, `SAVAGEWIND_RT_SHOT`), en el lago: sombra ~2, roca al sol ~4,5, hierba al sol ~8.
-  Rebote entero hasta 2, nada desde 5 (`SAVAGEWIND_RT_GI_SHADE=<lo>:<hi>`).
+  (`RHOAM_RT_REFL_DEBUG=11`, `RHOAM_RT_SHOT`), en el lago: sombra ~2, roca al sol ~4,5, hierba al sol ~8.
+  Rebote entero hasta 2, nada desde 5 (`RHOAM_RT_GI_SHADE=<lo>:<hi>`).
 - **Visto:** sutil. En el lago aclara la cara en sombra de las rocas junto a las soleadas; en Kakariko tiñe algo los
   farolillos con el rojo de las telas. Con fuerza 0,5 y sin el peso de sombra, una losa en sombra frente a una roca al
   sol quedaba casi tan clara como la roca (`g1/tri.png`): el valor de ahora es prudente y está puesto a ojo
-  (`SAVAGEWIND_RT_GI_STRENGTH`, `SAVAGEWIND_RT_GI_RANGE`). La vista 10 muestra lo que se suma, por cuatro.
+  (`RHOAM_RT_GI_STRENGTH`, `RHOAM_RT_GI_RANGE`). La vista 10 muestra lo que se suma, por cuatro.
 - **Coste:** +2,4 ms el frame (22,6 frente a 25,1 ms, alternando en la misma corrida, sin límite de fps). Con 4 rayos
   por píxel eran +4,5 ms.
 
@@ -937,8 +937,8 @@ por defecto (sombras, reflejos, opacos, luz indirecta, fuera de pantalla, 4 mues
 
 **Con ray tracing apagado no cambia nada:** con `rt = 0` no hay líneas `[rt]` y el mundo carga igual; las variantes
 nuevas de las pasadas del juego (resolución completa, luz indirecta) solo existen con el ajuste encendido y entran en
-su identidad. `SAVAGEWIND_RT=1` sigue mandando sobre los ajustes (comprobado en el lago); la luz indirecta, en ese modo,
-con `SAVAGEWIND_RT_GI=1`.
+su identidad. `RHOAM_RT=1` sigue mandando sobre los ajustes (comprobado en el lago); la luz indirecta, en ese modo,
+con `RHOAM_RT_GI=1`.
 
 **Menú.** Filas nuevas en Vídeo > Opciones avanzadas (pantalla de opciones y F1): Reflejos en superficies opacas, Luz
 indirecta con trazado de rayos y Resolución del trazado (Mitad / Completa); textos nuevos de Muestras y Distancia;

@@ -1,12 +1,12 @@
 // Start screen, shown before the game boots, in two modes (runtime/main.c picks):
 // - setup: a plain start whose game files aren't set up yet (or whose game code was built for another version of
-//   Savage Wind). Only the game files page: nothing of the game ships with Savage Wind, so the user picks the folder
+//   Rhoam). Only the game files page: nothing of the game ships with Rhoam, so the user picks the folder
 //   with their own extracted game files (exefs/ and romfs/), we check the main module is an NSO of a supported version,
 //   copy the files, build the game's data image and recompile the game code - then the game starts.
-// - configuration ("Savage Wind Configuration", --config): PLAY, SETTINGS, GAME FILES (set up, set up again,
+// - configuration ("Rhoam Configuration", --config): PLAY, SETTINGS, GAME FILES (set up, set up again,
 //   delete), QUIT, the game-files status at the lower left.
 // Once the game files are ready a plain start goes straight into the game. Skipped with --play,
-// SAVAGEWIND_NO_LAUNCHER=1, or any scripted test run (SAVAGEWIND_INPUT): tests boot straight in. Quit to Start Screen
+// RHOAM_NO_LAUNCHER=1, or any scripted test run (RHOAM_INPUT): tests boot straight in. Quit to Start Screen
 // in game comes back here, to the configuration screen, without leaving the process (runtime/main.c reboots the game).
 // The background: runtime/ui/splash.mm.
 #ifdef __APPLE__
@@ -119,8 +119,8 @@ static void save_png(id<MTLTexture> tex, const char *path) {
 #endif
 
 // The version this build is (also names the release files; Makefile / tools/bundle_macos.sh / make_dmg.sh read it).
-#define SAVAGEWIND_VERSION "0.7.0-beta.1"
-extern "C" const char *rt_version(void) { return SAVAGEWIND_VERSION; }  // (the title screen's version line: fs.c)
+#define RHOAM_VERSION "0.1.0-alpha.1"
+extern "C" const char *rt_version(void) { return RHOAM_VERSION; }  // (the title screen's version line: fs.c)
 
 // ------------------------------------------------------------------ game files
 static std::string g_root;  // extracted game: <root>/exefs, <root>/romfs
@@ -291,14 +291,14 @@ static void remove_old_image(const std::string &root) {
 
 // A RomFS with the DLC merged into it (#188, #242, #1070): some guides copy the DLC's RomFS over the game's. The game
 // then finds the DLC's versions of the main map and the events where it expects its own, with no DLC unlocked: the
-// Divine Beasts' loading screens never end. Savage Wind doesn't build the game code from such a copy and says why.
+// Divine Beasts' loading screens never end. Rhoam doesn't build the game code from such a copy and says why.
 static const char *const DLC_MERGED = "The DLC is merged into romfs";
 
 // "" = ready to play, else what is wrong
 static std::string check_game_files(const std::string &root) {
     std::string why = check_copied_files(root);
     if (why.empty() && rt_romfs_dlc_merged((root + "/romfs").c_str())) return DLC_MERGED;
-    if (why.empty() && !gamelib_present(root.c_str())) {  // (a library with another id: an update of Savage Wind, or
+    if (why.empty() && !gamelib_present(root.c_str())) {  // (a library with another id: an update of Rhoam, or
         if (!file_exists(root + "/" GAMELIB_NAME)) return "Game code not built yet";  // a PC with another kind of CPU)
         if (gamelib_damaged(root.c_str())) return "Game code damaged";  // (#1084: error 193 at Play)
         return gamelib_other_cpu(root.c_str()) ? "Game code built for another CPU" : "Game code built for another version";
@@ -313,7 +313,7 @@ extern "C" bool launcher_game_ready(const char *root) {
 }
 
 #ifdef __APPLE__
-// (runtime/main.c) macOS: Option held while the app opens asks for the configuration screen - what "Savage Wind
+// (runtime/main.c) macOS: Option held while the app opens asks for the configuration screen - what "Rhoam
 // Configuration.exe" is on Windows and the desktop entry's action on Linux. The Mac way (as Photos or Steam ask for
 // their library with it), and no second app to install.
 extern "C" bool launcher_config_key_held(void) { return (NSEvent.modifierFlags & NSEventModifierFlagOption) != 0; }
@@ -342,12 +342,12 @@ static void set_job(const std::string &s, bool failed = false, const std::string
 // (check_game_files' DLC_MERGED: what to do about it)
 static void set_dlc_merged_failure(void) {
     set_job("The game files are set up wrong", true,
-            "The DLC is merged into the game's romfs folder, so Savage Wind doesn't build the game code from it: with "
+            "The DLC is merged into the game's romfs folder, so Rhoam doesn't build the game code from it: with "
             "the DLC merged, the Divine Beasts' loading screens never end and the DLC isn't unlocked. Extract the base "
             "game + update RomFS and the two DLC into separate folders, then choose Set up game files with them.");
 }
 
-// Setup failures: a short headline and what to do next (also SAVAGEWIND_LAUNCHER_SHOT=<f>:fail<1-9>, screenshots)
+// Setup failures: a short headline and what to do next (also RHOAM_LAUNCHER_SHOT=<f>:fail<1-9>, screenshots)
 enum {
     FAIL_NOT_FOUND = 1, FAIL_UNUSABLE, FAIL_COPY, FAIL_VERSION, FAIL_MISSING, FAIL_BUILD, FAIL_NOT_SUPPORTED,
     FAIL_NOT_YET, FAIL_ROMFS
@@ -365,9 +365,9 @@ static void set_failure(int k) {
         "exefs/main must be the decrypted, extracted main module (an NSO file).",
         "Some files are missing. Choose the folder again; if it happens again, extract the game again.",
         "Make sure there's enough free space and try again. The log has the details.",
-        "Savage Wind needs the game updated to version %s: the %s ExeFS and the RomFS with the update merged "
+        "Rhoam needs the game updated to version %s: the %s ExeFS and the RomFS with the update merged "
         "in. Update the game on your console, extract it again and choose that folder.",
-        "Savage Wind plays version %s for now. If you kept a copy of the game at that version, choose its folder."};
+        "Rhoam plays version %s for now. If you kept a copy of the game at that version, choose its folder."};
     if (k >= 1 && k <= 8) set_job(head[k], true, hint[k]);
     if (k == FAIL_ROMFS) {  // (screenshots: a cartridge's RomFS)
         char found[200];
@@ -381,7 +381,7 @@ static void set_failure(int k) {
 static void set_romfs_failure(const GameVersion &v, const std::string &found) {
     char head[200], hint[700];
     snprintf(head, sizeof head, tr("The RomFS isn't version %s with the update applied"), v.name);
-    snprintf(hint, sizeof hint, tr("Savage Wind needs the RomFS of version %s with the update applied over the base "
+    snprintf(hint, sizeof hint, tr("Rhoam needs the RomFS of version %s with the update applied over the base "
                                    "game. Extract the RomFS again that way and choose that folder."), v.name);
     set_job(head, true, found + " " + hint);
 }
@@ -398,8 +398,8 @@ static void explain_status(const std::string &st) {
     if (st == DLC_MERGED)
         set_dlc_merged_failure();
     else if (st == "Game code built for another version")
-        set_job("The game code was built for another version of Savage Wind", true,
-                "Savage Wind was updated: choose Set up game files to build the game code again from your copy of the "
+        set_job("The game code was built for another version of Rhoam", true,
+                "Rhoam was updated: choose Set up game files to build the game code again from your copy of the "
                 "game. This takes a few minutes.");
     else if (st == "Game code built for another CPU")  // (runtime/gamelib.h: the game folder came from another PC)
         set_job("The game code was built for another kind of CPU", true,
@@ -486,13 +486,13 @@ static void set_build_failure(const char *why) {
     else if (said(low, {"out of memory", "outofmemory", "cannot allocate", "bad_alloc", "not enough memory", "memoryerror"}))
         head = "This PC ran out of memory", hint = "Building the game code needs a lot of RAM. Close your browser and other programs and choose Set up game files.";
     else if (said(low, {"missing from this copy", "didn't start"}))
-        head = "A part of Savage Wind is missing", hint = "The compiler or the code generator (the zig and swgen folders) is missing or was blocked. An antivirus is the usual cause: add this folder as an exclusion, then get the release again.";
+        head = "A part of Rhoam is missing", hint = "The compiler or the code generator (the zig and swgen folders) is missing or was blocked. An antivirus is the usual cause: add this folder as an exclusion, then get the release again.";
     else if (said(low, {"access is denied", "accessdenied", "permission denied", "being used by another"}))
         head = "A file was blocked", hint = "Windows or an antivirus blocked a file while building. Add this folder as an exclusion in your antivirus and choose Set up game files.";
     else if (said(low, {"code modules can't be loaded"}))
         head = "The game files can't be read", hint = "exefs/ in your copy of the game looks damaged. Extract the game again (version %s) and choose that folder.";
     else
-        hint = "Something unexpected stopped the build. Choose Set up game files to try again. If it happens again, report it with savagewind.log.";
+        hint = "Something unexpected stopped the build. Choose Set up game files to try again. If it happens again, report it with rhoam.log.";
     set_job(head, true, trv(hint) + "\n\n" + tr("Details:") + " " + detail);
 }
 
@@ -501,7 +501,7 @@ static bool room_for_build(void) {
     static const unsigned long long NEED = 5ull << 30;  // (measured: 1.5 GB at the peak, shaders included)
     std::error_code ec;
     std::filesystem::space_info si = std::filesystem::space(rt_data_root(), ec);
-    if (const char *t = getenv("SAVAGEWIND_TEST_FREE_GB")) si.available = strtoull(t, NULL, 10) << 30;
+    if (const char *t = getenv("RHOAM_TEST_FREE_GB")) si.available = strtoull(t, NULL, 10) << 30;
     if (ec || si.available >= NEED) return true;
     char hint[400];
     snprintf(hint, sizeof hint, tr("Building the game code needs about %.0f GB free on this disk and there are %.1f GB. Free some space and choose Set up game files."),
@@ -587,7 +587,7 @@ static std::atomic<bool> g_stay_on_setup{false}, g_dlc_checking{false};
 static const char k_dlss_text[] = "For NVIDIA DLSS in Video > Upscaler and Video > Frame generation, on NVIDIA RTX "
                                    "graphics cards: downloads NVIDIA's DLSS libraries (66 MB) from NVIDIA's own "
                                    "repository on GitHub. They are NVIDIA's, under NVIDIA's licence, and not part of "
-                                   "Savage Wind.";
+                                   "Rhoam.";
 static std::atomic<bool> g_dlss_fetching{false};
 static std::atomic<float> g_dlss_frac{0};
 static void dlss_progress(uint64_t done, uint64_t total) { g_dlss_frac = total ? (float)((double)done / (double)total) : 0; }
@@ -606,7 +606,7 @@ static bool run_dlss_fetch(void) {
 // graphics card is.
 static const char k_xess_text[] = "For Intel XeSS in Video > Upscaler, on Intel graphics cards: downloads "
                                    "Intel's XeSS library (78 MB) from Intel's own repository on GitHub. It is Intel's, "
-                                   "under Intel's licence, and not part of Savage Wind.";
+                                   "under Intel's licence, and not part of Rhoam.";
 static std::atomic<bool> g_xess_fetching{false};
 static std::atomic<float> g_xess_frac{0};
 static void xess_progress(uint64_t done, uint64_t total) { g_xess_frac = total ? (float)((double)done / (double)total) : 0; }
@@ -646,11 +646,11 @@ static void *dlss_fetch_thread(void *) {
 static std::atomic<bool> g_steam_busy{false};
 static void *steam_thread(void *) {
     char why[700] = "";
-    bool ok = steam_add_savage_wind(why, sizeof why);
+    bool ok = steam_add_rhoam(why, sizeof why);
     for (char *c = why; *c; c++)
         if (*c == '%') *c = ' ';  // (shown as text: trv fills % in)
-    if (ok) set_job(tr("Added to Steam: Savage Wind (straight into the game) and Savage Wind Configuration."));
-    else set_job(tr("Couldn't add Savage Wind to Steam"), true, why);
+    if (ok) set_job(tr("Added to Steam: Rhoam (straight into the game) and Rhoam Configuration."));
+    else set_job(tr("Couldn't add Rhoam to Steam"), true, why);
     g_steam_busy = false;
     return NULL;
 }
@@ -737,7 +737,7 @@ static void dlc_problem_text(const RtDlcCheck &c, std::string *head, std::string
     case RT_DLC_WRONG_VERSION:
         *head = tr("The DLC isn't version 3.0");
         snprintf(b, sizeof b,
-                 tr("Its System/AocVersion.txt says %s. Savage Wind needs Switch DLC version 3.0, updated on your "
+                 tr("Its System/AocVersion.txt says %s. Rhoam needs Switch DLC version 3.0, updated on your "
                     "console and extracted again."),
                  c.version[0] ? c.version : "?");
         *hint = b;
@@ -873,7 +873,7 @@ static void *extract_thread(void *) {
     std::vector<std::string> dlc;
     bool unusable = false;  // (game packages rather than its files)
     bool dlc_only = false;  // (the shaders precompiled are the game's: nothing new to precompile)
-    bool new_version = post_update_pending(SAVAGEWIND_VERSION);  // (runtime/post_update.h: a release's first start)
+    bool new_version = post_update_pending(RHOAM_VERSION);  // (runtime/post_update.h: a release's first start)
     if (src.empty() && check_copied_files(g_root).empty()) {  // copied already (an update needs new game code)
         g_copy_skipped = true;
         if (new_version) {  // what a wrong copy of the game would only show as a crash later (the RomFS of another version)
@@ -929,14 +929,14 @@ static void *extract_thread(void *) {
         }
     }
     {
-        // (the picked folder can't be inside Savage Wind's own copy: setting up again deletes that first)
+        // (the picked folder can't be inside Rhoam's own copy: setting up again deletes that first)
         mkdir(g_root.c_str(), 0755);
         if (path_inside(exefs, g_root) || path_inside(romfs, g_root)) {
             // Choosing the copy itself (a portable folder whose extracted/ is the player's own, #590): nothing to copy,
             // only the game code to build, as Set up does with no folder chosen.
             if (!path_inside(exefs, g_root + "/exefs") || !path_inside(romfs, g_root + "/romfs") ||
                 !check_copied_files(g_root).empty()) {
-                set_job("That folder is inside Savage Wind's game files", true,
+                set_job("That folder is inside Rhoam's game files", true,
                         "Setting up again replaces those files. Move the folder you extracted the game to out of there, "
                         "or choose another copy.");
                 goto done;
@@ -975,7 +975,7 @@ check:
         if (why.empty() && !dlc_only && (g_settings.precompile_shaders || new_version) && shader_precompile_available())
             run_precompile();  // (a new version: always, the caches were emptied at its start)
 #endif
-        if (why.empty()) post_update_finish(SAVAGEWIND_VERSION);
+        if (why.empty()) post_update_finish(RHOAM_VERSION);
         if (why.empty() && g_settings.dlss_download && dlss_fetch_offered() && !dlss_fetch_present())
             run_dlss_fetch();  // (not needed to play: the game files are ready either way)
         if (why.empty() && g_settings.xess_download && xess_fetch_offered() && !xess_fetch_present())
@@ -999,14 +999,14 @@ done:
     pthread_mutex_lock(&g_lock);
     if (g_job_failed) {
         g_stay_on_setup = true;
-        if (new_version) post_update_mark_failed(SAVAGEWIND_VERSION);
+        if (new_version) post_update_mark_failed(RHOAM_VERSION);
     }
     g_busy = false;
     pthread_mutex_unlock(&g_lock);
     return NULL;
 }
 
-// ------------------------------------------------------------------ command line (runtime/cli.h: savagewind <command>)
+// ------------------------------------------------------------------ command line (runtime/cli.h: rhoam <command>)
 // What the start screen does, without a window, for scripts and other launchers. json: one JSON object per line on
 // stdout (progress, then the result); otherwise lines on stdout in the menu language. The exit status says whether it
 // worked.
@@ -1020,7 +1020,7 @@ static const char *setup_stage(void) {
     return g_build_frac >= 0 ? "build" : "copy";
 }
 
-// savagewind setup [<folder>]: sets the game files up from that folder (no folder: builds the game code again from
+// rhoam setup [<folder>]: sets the game files up from that folder (no folder: builds the game code again from
 // the copy already set up), as Set up game files does. 0: the game files are ready; 130: stopped (Ctrl+C). Stopping
 // leaves an unfinished copy that status reports and the next setup replaces; quitting ends the compilers (gamebuild.c).
 extern "C" int launcher_setup_cli(const char *root, const char *src, bool json) {
@@ -1085,7 +1085,7 @@ extern "C" int launcher_setup_cli(const char *root, const char *src, bool json) 
     return ok ? 0 : 1;
 }
 
-// savagewind verify: every check there is, in full - the files and their version, every RomFS file and byte, the
+// rhoam verify: every check there is, in full - the files and their version, every RomFS file and byte, the
 // movies, the game code and the DLC read through. 0: all fine.
 extern "C" int launcher_verify_cli(const char *root, bool json) {
     g_root = root;
@@ -1120,14 +1120,14 @@ extern "C" int launcher_verify_cli(const char *root, bool json) {
             fprintf(cli_out, "%-12s %s%s%s\n", "RomFS", romfs.empty() ? "ok" : "PROBLEM", romfs.empty() ? "" : ": ", romfs.c_str());
             fprintf(cli_out, "%-12s %s\n", "Movies", movies ? "ok" : "PROBLEM: some are missing");
         }
-        fprintf(cli_out, "%-12s %s\n", "Game code", code ? "ok" : "PROBLEM: not built for this version (savagewind setup)");
+        fprintf(cli_out, "%-12s %s\n", "Game code", code ? "ok" : "PROBLEM: not built for this version (rhoam setup)");
         fprintf(cli_out, "%-12s %s: %s\n", "DLC", dlc_ok ? "ok" : "PROBLEM", dlc.c_str());
     }
     fflush(cli_out);
     return ok ? 0 : 1;
 }
 
-// savagewind status: whether the game files are set up and the game code built, their version and the DLC.
+// rhoam status: whether the game files are set up and the game code built, their version and the DLC.
 // 0: ready to play.
 extern "C" int launcher_status_cli(const char *root, bool json) {
     g_root = root;
@@ -1147,11 +1147,11 @@ extern "C" int launcher_status_cli(const char *root, bool json) {
         cli_str(id);
         fprintf(cli_out, ",\"dlc\":");
         cli_str(dlc_state);
-        fprintf(cli_out, ",\"savage_wind\":");
+        fprintf(cli_out, ",\"savage_wind\":");  // (the key other tools read, kept from Savage Wind)
         cli_str(rt_version());
         fprintf(cli_out, "}\n");
     } else {
-        fprintf(cli_out, "Savage Wind %s\n", rt_version());
+        fprintf(cli_out, "Rhoam %s\n", rt_version());
         fprintf(cli_out, "Game files:  %s\n", root);
         fprintf(cli_out, "Version:     %s\n", version.empty() ? "-" : version.c_str());
         fprintf(cli_out, "DLC:         %s\n", dlc_state);
@@ -1160,7 +1160,7 @@ extern "C" int launcher_status_cli(const char *root, bool json) {
     return why.empty() ? 0 : 1;
 }
 
-// savagewind delete --yes: what Delete game files does (the copy and the game code built from it; never the saves).
+// rhoam delete --yes: what Delete game files does (the copy and the game code built from it; never the saves).
 extern "C" int launcher_delete_cli(const char *root) {
     struct stat st;
     if (stat(root, &st) != 0) {
@@ -1285,7 +1285,7 @@ void menu_page_draw(int id, float scale, ImFont *font, ImFont *font_big, ImFont 
 void menu_tabs_focus(bool first_tab);
 
 // SWMM+, the mod manager: found where its installers put it (an SWMM+ folder in the data folder or beside it - a portable copy;
-// Programs\SWMM for the user; Program Files\SWMM), or SAVAGEWIND_SWMM (test). Not found: Home offers its download page.
+// Programs\SWMM for the user; Program Files\SWMM), or RHOAM_SWMM (test). Not found: Home offers its download page.
 #define SWMM_RELEASES_URL "https://github.com/Revivedx/SWMMPlus/releases"
 static std::string swmm_find(bool now_ = false) {
     static uint64_t next;
@@ -1295,9 +1295,9 @@ static std::string swmm_find(bool now_ = false) {
     next = now + 3000;
     found.clear();
     std::vector<std::string> c;
-    if (const char *e = getenv("SAVAGEWIND_SWMM")) c.push_back(e);
+    if (const char *e = getenv("RHOAM_SWMM")) c.push_back(e);
     std::string root = rt_data_root();
-    // (a portable copy beside Savage Wind's own folder: <parent>/SWMM+ next to <parent>/Savage Wind)
+    // (a portable copy beside Rhoam's own folder: <parent>/SWMM+ next to <parent>/Rhoam)
     std::string parent = root.substr(0, root.find_last_of("/\\") == std::string::npos ? 0 : root.find_last_of("/\\"));
 #ifdef _WIN32
     c.push_back(root + "/SWMM+/swmm.exe");
@@ -1316,7 +1316,7 @@ static std::string swmm_find(bool now_ = false) {
     return found;
 }
 
-// Opens SWMM+ on its own (its Launch starts Savage Wind with the mods, straight into the game: runtime/main.c
+// Opens SWMM+ on its own (its Launch starts Rhoam with the mods, straight into the game: runtime/main.c
 // SWMM_LAUNCHED): a program of its own that stays when Configuration closes (platform.h plat_start_program); a portable
 // copy (its config folder beside it) keeps its settings there. True when it started.
 static bool swmm_start(const std::string &exe) {
@@ -1355,7 +1355,7 @@ static void swmm_question(float s) {
     ImGui::Dummy(ImVec2(0, 4 * u));
     ImGui::PushTextWrapPos(0);
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_TEXT_DIM), "%s",
-                       tr("Savage Wind Configuration will close and SWMM+ will open. Add or change your mods there; Play "
+                       tr("Rhoam Configuration will close and SWMM+ will open. Add or change your mods there; Play "
                           "here loads them."));
     if (!g_swmm_error.empty()) ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_RED), "%s", g_swmm_error.c_str());
     ImGui::PopTextWrapPos();
@@ -1366,7 +1366,7 @@ static void swmm_question(float s) {
     bool cancel = ui_button(no, UI_BTN_SECONDARY, u, NULL, ImVec2(bw_no, 32 * u));
     ImGui::SameLine(0, 8 * u);
     if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
-    bool go = ui_button(yes, UI_BTN_PRIMARY, u, ICON_EXTERNAL, ImVec2(bw_yes, 32 * u)) || getenv("SAVAGEWIND_LAUNCHER_SWMM_GO");
+    bool go = ui_button(yes, UI_BTN_PRIMARY, u, ICON_EXTERNAL, ImVec2(bw_yes, 32 * u)) || getenv("RHOAM_LAUNCHER_SWMM_GO");
     if (ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) cancel = true;
     if (go && !cancel) {
         settings_save();
@@ -1381,11 +1381,11 @@ static void swmm_question(float s) {
     ImGui::EndPopup();
 }
 
-// Install SWMM+ (Home, the Mods page): a question first - SWMM+ is a program of its own, by Savage Wind's creator, and
+// Install SWMM+ (Home, the Mods page): a question first - SWMM+ is a program of its own, by Rhoam's creator, and
 // mods can break the game - then SWMM+'s own installer from its latest release (install.ps1: the user's Programs\SWMM;
 // install.sh: ~/.local/share/swmm, ~/.local/bin/swmm), run hidden while a dialog waits for it. Installed, SWMM+ is set up
-// for this folder - its settings.yml names this savagewind.exe, written only when it has none - and Configuration starts
-// again, which then finds it. macOS: its download page (the installer covers Windows and Linux). SAVAGEWIND_SWMM_INSTALL
+// for this folder - its settings.yml names this rhoam.exe, written only when it has none - and Configuration starts
+// again, which then finds it. macOS: its download page (the installer covers Windows and Linux). RHOAM_SWMM_INSTALL
 // (test): the installer's command line instead.
 #define SWMM_LATEST "https://github.com/Revivedx/SWMMPlus/releases/latest/download/"  // (i18n-skip: a URL)
 enum { SWMM_INSTALL_NONE, SWMM_INSTALL_ASK, SWMM_INSTALL_RUNNING, SWMM_INSTALL_FAILED };
@@ -1395,8 +1395,8 @@ static uint64_t g_swmm_started;
 
 // ---- SWMM+'s mods with Play
 // SWMM+ deploys the mods turned on in it into one merged folder (switch_config: deploy_config: output in its
-// settings.yml, laid out for Savage Wind) and names them in savagewind-mods.txt there (runtime/mods.c). Its Launch
-// starts Savage Wind with that folder as SAVAGEWIND_ROMFS_OVERLAY; Play does the same, so SWMM+ is opened only to add
+// settings.yml, laid out for Rhoam) and names them in savagewind-mods.txt there (runtime/mods.c). Its Launch
+// starts Rhoam with that folder as RHOAM_ROMFS_OVERLAY; Play does the same, so SWMM+ is opened only to add
 // or change mods. Mods turned off in SWMM+: its list names none, and Play loads none.
 static std::string swmm_settings_path(const std::string &exe) {
     std::string dir = exe.substr(0, exe.find_last_of("/\\"));
@@ -1490,19 +1490,19 @@ extern "C" const char *launcher_swmm_mods_dir(void) { return swmm_mods().dir.c_s
 // (runtime/main.c, before each boot) the mods SWMM+ deployed, for this run, as its Launch gives them. A run SWMM+
 // started has them already, and an overlay set by hand stays.
 extern "C" void launcher_swmm_mods_apply(void) {
-    static bool ours;  // SAVAGEWIND_ROMFS_OVERLAY was set here, at an earlier boot of this process
-    const char *cur = getenv("SAVAGEWIND_ROMFS_OVERLAY");
+    static bool ours;  // RHOAM_ROMFS_OVERLAY was set here, at an earlier boot of this process
+    const char *cur = getenv("RHOAM_ROMFS_OVERLAY");
     if (cur && *cur && !ours) return;
     SwmmMods m = g_settings.swmm_mods ? swmm_mods_read(swmm_find(true)) : SwmmMods();  // (off on the Mods page: none)
     if (m.dir.empty()) {
-        if (ours) unsetenv("SAVAGEWIND_ROMFS_OVERLAY"), ours = false;
+        if (ours) unsetenv("RHOAM_ROMFS_OVERLAY"), ours = false;
         return;
     }
-    ours = setenv("SAVAGEWIND_ROMFS_OVERLAY", m.dir.c_str(), 1) == 0;
+    ours = setenv("RHOAM_ROMFS_OVERLAY", m.dir.c_str(), 1) == 0;
     fprintf(stderr, "[launcher] SWMM+'s mods with this run: %d (%s)\n", (int)m.names.size(), m.dir.c_str());
 }
 
-// This Savage Wind's program, as SWMM+ is to start it (a Linux AppImage: the AppImage, not its mounted inside)
+// This Rhoam's program, as SWMM+ is to start it (a Linux AppImage: the AppImage, not its mounted inside)
 static std::string swmm_game_exe(void) {
     if (const char *ai = getenv("APPIMAGE"); ai && *ai) return ai;
     char exe[4096];
@@ -1510,11 +1510,11 @@ static std::string swmm_game_exe(void) {
 }
 
 // SWMM+'s settings (file: swmm_settings_path - its config folder, %APPDATA%\SWMM on Windows, $XDG_CONFIG_HOME/SWMM or
-// ~/.config/SWMM elsewhere) name this Savage Wind (savage_wind.executable; SWMM+ fills in the rest itself when it
+// ~/.config/SWMM elsewhere) name this Rhoam (savage_wind.executable, the section SWMM+ knows; SWMM+ fills in the rest itself when it
 // starts, from the game files beside it): a new file with that alone, or, in one SWMM+ already wrote, its empty
 // "executable: null" filled in (or the entry or the section added when there is none). take_over (SWMM+ opened from
-// this Configuration): another Savage Wind it names becomes this one, so SWMM+ manages the folder it was opened from
-// (a folder moved or deleted showed "Savage Wind isn't set up", another one got the mods); installing keeps it.
+// this Configuration): another Rhoam it names becomes this one, so SWMM+ manages the folder it was opened from
+// (a folder moved or deleted showed "Rhoam isn't set up", another one got the mods); installing keeps it.
 static bool swmm_same_exe(std::string v, const std::string &exe) {
     if (v.size() >= 2 && v.front() == '\'' && v.back() == '\'') {  // (YAML single quotes: a quote doubled)
         std::string u;
@@ -1563,10 +1563,10 @@ static void swmm_setup_folder(const std::string &file, bool take_over) {
             if (swmm_same_exe(v, exe)) return;
             bool named = !v.empty() && v != "null" && v != "~";  // (i18n-skip: YAML's empty values)
             if (named && !take_over) {
-                fprintf(stderr, "[launcher] SWMM+ settings kept (they name a Savage Wind already): %s\n", file.c_str());
+                fprintf(stderr, "[launcher] SWMM+ settings kept (they name a Rhoam already): %s\n", file.c_str());
                 return;
             }
-            if (named) fprintf(stderr, "[launcher] SWMM+ named another Savage Wind: %s\n", v.c_str());  // (i18n-skip: a log line)
+            if (named) fprintf(stderr, "[launcher] SWMM+ named another Rhoam: %s\n", v.c_str());  // (i18n-skip: a log line)
             out = text.substr(0, at + 1) + line + (eol == std::string::npos ? "\n" : text.substr(eol));
         }
     }
@@ -1583,7 +1583,7 @@ static bool swmm_install_start(void) {
     return false;
 #else
     std::string log = std::string(rt_data_root()) + "/swmm-install.log";  // (i18n-skip: a file)
-    const char *test = getenv("SAVAGEWIND_SWMM_INSTALL");
+    const char *test = getenv("RHOAM_SWMM_INSTALL");
 #ifdef _WIN32
     const char *sys = getenv("SystemRoot");
     std::string ps = std::string(sys && *sys ? sys : "C:\\Windows") + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe";  // (i18n-skip: a path)
@@ -1649,27 +1649,27 @@ static void swmm_install_dialog(float s) {
     ImVec4 dim = ImGui::ColorConvertU32ToFloat4(UI_TEXT_DIM);
     bool cancel = false, go = false, page = false;
     if (g_swmm_install == SWMM_INSTALL_ASK) {
-        ImGui::TextColored(dim, "%s", tr("SWMM+ (Savage Wind Mod Manager) is a separate program, made by Savage Wind's "
+        ImGui::TextColored(dim, "%s", tr("SWMM+ (Rhoam Mod Manager) is a separate program, made by Rhoam's "
                                          "creator. It installs BNPs and GameBanana mods, converts Wii U mods and mods made "
                                          "for other Switch versions, and starts the game with them."));
         ImGui::Dummy(ImVec2(0, 4 * u));
         ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_YELLOW), "%s",
                            tr("Mods change the game: they can break it, crash it or damage your saves. Back up your saves "
-                              "first. Before you report a bug, turn your mods off: if it still happens, report it to Savage "
-                              "Wind; if a mod causes it, report it on SWMM+'s GitHub page."));
+                              "first. Before you report a bug, turn your mods off: if it still happens, report it to "
+                              "Rhoam; if a mod causes it, report it on SWMM+'s GitHub page."));
         ImGui::Dummy(ImVec2(0, 4 * u));
-        ImGui::TextColored(dim, "%s", tr("Savage Wind Configuration will download the latest SWMM+ from its GitHub page, "
-                                         "install it for your user, set it up for this Savage Wind folder, and then open "
+        ImGui::TextColored(dim, "%s", tr("Rhoam Configuration will download the latest SWMM+ from its GitHub page, "
+                                         "install it for your user, set it up for this Rhoam folder, and then open "
                                          "again."));
     } else if (g_swmm_install == SWMM_INSTALL_RUNNING) {
-        ImGui::TextColored(dim, "%s", tr("Downloading and installing. Savage Wind Configuration opens again when it's done."));
+        ImGui::TextColored(dim, "%s", tr("Downloading and installing. Rhoam Configuration opens again when it's done."));
         ImGui::Dummy(ImVec2(0, 8 * u));
         float t = (float)((SDL_GetTicks() - g_swmm_started) % 1600) / 1600.0f;  // (no size known: a sweep)
         ui_progress(t, ImGui::GetContentRegionAvail().x, u);
     } else {
         ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_RED), "%s",
                            tr("Check your internet connection and try again, or download SWMM+ from its page. "
-                              "swmm-install.log in the Savage Wind folder says what went wrong."));
+                              "swmm-install.log in the Rhoam folder says what went wrong."));
     }
     ImGui::PopTextWrapPos();
     ImGui::Dummy(ImVec2(0, 10 * u));
@@ -1682,7 +1682,7 @@ static void swmm_install_dialog(float s) {
         ImGui::SameLine(0, 8 * u);
         if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
         bool b = ui_button(yes, UI_BTN_PRIMARY, u, ask ? ICON_DOWNLOAD : ICON_EXTERNAL, ImVec2(bw_yes, 32 * u)) ||
-                 (ask && getenv("SAVAGEWIND_LAUNCHER_SWMM_GO"));
+                 (ask && getenv("RHOAM_LAUNCHER_SWMM_GO"));
         (ask ? go : page) = b;
         if (ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) cancel = true;
     }
@@ -1744,7 +1744,7 @@ static void swmm_card(int id, float scale) {
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_TEXT_DIM), "%s",
                        tr(exe.empty() ? "Not needed: you can put mods in the mods folder by hand. Recommended, because it "
                                         "converts Wii U mods and mods made for other Switch versions, and installs BNPs."
-                                      : "Savage Wind Mod Manager: installs BNPs and GameBanana mods, merges them, and starts "
+                                      : "Rhoam Mod Manager: installs BNPs and GameBanana mods, merges them, and starts "
                                         "the game with them."));
     ImGui::PopTextWrapPos();
     ImGui::EndGroup();
@@ -1781,7 +1781,7 @@ static float g_menu_gap = 0.35f;  // space under each item, in line heights
 
 // The first PLAY ever (settings.menu_tip_seen): a note on where the settings are in game (the game's own Options
 // screen, runtime/ui/game_options.mm), OK starts the game. Returns true once OK is pressed.
-static bool g_tip_test;  // (SAVAGEWIND_LAUNCHER_SHOT=<frame>:tip)
+static bool g_tip_test;  // (RHOAM_LAUNCHER_SHOT=<frame>:tip)
 static bool menu_tip(float s) {
     bool go = false;
     ImVec2 ds = ImGui::GetIO().DisplaySize;
@@ -1799,7 +1799,7 @@ static bool menu_tip(float s) {
         bool keys = !ImGui::IsWindowAppearing();
         ImGui::SetWindowFontScale(1.1f);
         ImGui::PushTextWrapPos(0);
-        ImGui::TextUnformatted(tr("Savage Wind's video, audio and controls settings are in the game's own Options."));
+        ImGui::TextUnformatted(tr("Rhoam's video, audio and controls settings are in the game's own Options."));
         ImGui::Spacing();
         ImGui::TextUnformatted(tr(pc_cursor_enabled()
             ? "Open them from the title screen, or pause the game and choose System > Options. Esc opens pause or goes back. F2 frees the mouse cursor."
@@ -1811,7 +1811,7 @@ static bool menu_tip(float s) {
         ImGui::SetItemDefaultFocus();
         if (ui_button(tr("OK"), UI_BTN_PRIMARY, s * 2, NULL, ImVec2(180 * s, 44 * s)) ||
             (keys && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown, false))) ||
-            (keys && getenv("SAVAGEWIND_LAUNCHER_TIP_GO"))) {  // (test: OK)
+            (keys && getenv("RHOAM_LAUNCHER_TIP_GO"))) {  // (test: OK)
             g_settings.menu_tip_seen = true;
             settings_save();
             ImGui::CloseCurrentPopup();
@@ -2031,16 +2031,16 @@ static void prelaunch_tab(float sc) {
     if (ImGui::Button(tr("Show in Finder"))) reveal_folder(g_root);
 #endif
     ImGui::SameLine();
-    static bool shot_del = getenv("SAVAGEWIND_LAUNCHER_SHOT") && strstr(getenv("SAVAGEWIND_LAUNCHER_SHOT"), ":askdelete");
+    static bool shot_del = getenv("RHOAM_LAUNCHER_SHOT") && strstr(getenv("RHOAM_LAUNCHER_SHOT"), ":askdelete");
     if (ImGui::Button(tr("Delete game files")) || shot_del) ImGui::OpenPopup("##delfiles"), shot_del = false;  // (test: :askdelete)
     if (ImGui::BeginPopupModal("##delfiles", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar)) {
         ImGui::PushFont(g_font_menu);
         ImGui::TextColored(ImVec4(1, 0.72f, 0.4f, 1), "%s", tr("Are you sure?"));
         ImGui::PopFont();
         if (size.state == FileSizeCache::State::Ready)
-            ImGui::Text(tr("This deletes Savage Wind's copy of the game files (%.1f GB)."), size.bytes / 1e9);
+            ImGui::Text(tr("This deletes Rhoam's copy of the game files (%.1f GB)."), size.bytes / 1e9);
         else {
-            ImGui::TextUnformatted(tr("This deletes Savage Wind's copy of the game files."));
+            ImGui::TextUnformatted(tr("This deletes Rhoam's copy of the game files."));
             ImGui::TextDisabled("%s", tr(size.state == FileSizeCache::State::Pending ? "Calculating..." : "Unavailable"));
         }
         ImGui::TextDisabled("%s", tr("Saves and settings are kept. Your own game files aren't touched."));
@@ -2053,7 +2053,7 @@ static void prelaunch_tab(float sc) {
         if (ImGui::Button(tr("Delete"), ImVec2(220 * sc, 0))) {
             g_file_size.invalidate();
             bool ok = rt_remove_game_files(g_root.c_str());  // (runtime/paths.c: only what the extraction made)
-            set_job(ok ? "Game files deleted." : "Could not delete the game files (not in Savage Wind's data folder?).", !ok);
+            set_job(ok ? "Game files deleted." : "Could not delete the game files (not in Rhoam's data folder?).", !ok);
             g_files_deleted = true;
             ImGui::CloseCurrentPopup();
         }
@@ -2136,7 +2136,7 @@ static void launcher_fonts(void) {
                                   sizeof semi) ? semi : "";
     std::string own_small = rt_resource("FiraSans-Medium.ttf", "third_party/fonts/FiraSans/FiraSans-Medium.ttf", med,
                                         sizeof med) ? med : own;
-    const char *test = getenv("SAVAGEWIND_LAUNCHER_FONT");  // (test) another typeface, for both
+    const char *test = getenv("RHOAM_LAUNCHER_FONT");  // (test) another typeface, for both
     const char *fonts[] = {test ? test : "", own.c_str(), "fonts/nintendo_udsgr_std_003.ttf",
                            "/System/Library/Fonts/Avenir Next.ttc", "/System/Library/Fonts/Helvetica.ttc",
                            "C:/Windows/Fonts/segoeui.ttf"};
@@ -2187,7 +2187,7 @@ static void left_shade(ImDrawList *bg, ImVec2 ds) {
 #ifndef SW_METAL
 // ---- the boot picture (vulkan/device.c boot_splash_start): the start screen's background, moving as it does there,
 // with the name, from the game's start until its title screen is up. Without it the window is black for ~11 s on a
-// plain start: ~5 s of Savage Wind loading (the game code, the RomFS image) with nothing to draw, then ~6 s of the
+// plain start: ~5 s of Rhoam loading (the game code, the RomFS image) with nothing to draw, then ~6 s of the
 // game's own black frames while it loads the title's world (on the console its startup logo covers those). Its own
 // ImGui context, drawn from whichever thread presents at the time, always with the GPU lock held.
 static ImGuiContext *g_boot_ctx;
@@ -2262,7 +2262,7 @@ extern "C" void boot_splash_draw(void *cmd, uint32_t w, uint32_t h, float alpha)
         float fs = ImGui::GetFontSize();
         ImGui::PopFont();
         text_fx(bg, g_boot_font, fs, ImVec2(90 * s, 120 * s), IM_COL32(255, 232, 120, 255), IM_COL32(255, 138, 48, 255),
-                "Savage Wind", 3 * s);
+                "Rhoam", 3 * s);
     }
     if (alpha < 1) {  // (all of it at once: every vertex's alpha)
         int a = (int)(alpha * 256);
@@ -2297,7 +2297,7 @@ extern "C" int launcher_prepare(const char *root, const char *src) {
     g_root = root;
     g_src = src;
     g_busy = true;
-    if (post_update_pending(SAVAGEWIND_VERSION)) post_update_reset_shaders(SAVAGEWIND_VERSION);  // (as a plain start does)
+    if (post_update_pending(RHOAM_VERSION)) post_update_reset_shaders(RHOAM_VERSION);  // (as a plain start does)
     pthread_t t;
     pthread_create(&t, NULL, extract_thread, NULL);
     std::string last_step;
@@ -2344,7 +2344,7 @@ extern "C" void launcher_run(const char *root, int mode) {
     SDL_Window *win = ui_window();
     g_launcher_win = win;
     if (own_window) winsize_apply(win);  // (a window the game made before - back here from its title screen)
-    SDL_SetWindowTitle(win, g_setup_only ? "Savage Wind" : "Savage Wind Configuration");
+    SDL_SetWindowTitle(win, g_setup_only ? "Rhoam" : "Rhoam Configuration");
 #ifdef SW_METAL
     CAMetalLayer *layer = (__bridge CAMetalLayer *)ui_metal_layer();
     id<MTLDevice> dev = (__bridge id<MTLDevice>)ui_metal_device();
@@ -2389,9 +2389,9 @@ extern "C" void launcher_run(const char *root, int mode) {
     // on its own (two builds at once in the same folder failed each other: a compiler's dependency file read half
     // written).
     bool test_setup =
-        getenv("SAVAGEWIND_LAUNCHER_EXTRACT") || getenv("SAVAGEWIND_SETUP_FROM") || getenv("SAVAGEWIND_LAUNCHER_SETUP");
-    bool auto_setup = post_update_shipped() && !getenv("SAVAGEWIND_LAUNCHER_SHOT") && !test_setup && check_copied_files(g_root).empty() &&
-                      (post_update_pending(SAVAGEWIND_VERSION) || !status.empty()) && !post_update_failed_before(SAVAGEWIND_VERSION) &&
+        getenv("RHOAM_LAUNCHER_EXTRACT") || getenv("RHOAM_SETUP_FROM") || getenv("RHOAM_LAUNCHER_SETUP");
+    bool auto_setup = post_update_shipped() && !getenv("RHOAM_LAUNCHER_SHOT") && !test_setup && check_copied_files(g_root).empty() &&
+                      (post_update_pending(RHOAM_VERSION) || !status.empty()) && !post_update_failed_before(RHOAM_VERSION) &&
                       status != DLC_MERGED;  // (nothing to set up from: the page says why)
     if (!auto_setup) explain_status(status);
     bool play = false;
@@ -2419,14 +2419,14 @@ extern "C" void launcher_run(const char *root, int mode) {
         pthread_detach(t);
     }
 #endif
-    if (g_settings.check_updates && !getenv("SAVAGEWIND_NO_UPDATE_CHECK")) update_check_start();
-    // SAVAGEWIND_LAUNCHER_SHOT=<frame>[:<page>] (test): save build/launcher.png at that frame and exit; page: settings[:<tab>] / askdelete / setup
-    long shot_at = getenv("SAVAGEWIND_LAUNCHER_SHOT") ? atol(getenv("SAVAGEWIND_LAUNCHER_SHOT")) : 0, frame = 0;
+    if (g_settings.check_updates && !getenv("RHOAM_NO_UPDATE_CHECK")) update_check_start();
+    // RHOAM_LAUNCHER_SHOT=<frame>[:<page>] (test): save build/launcher.png at that frame and exit; page: settings[:<tab>] / askdelete / setup
+    long shot_at = getenv("RHOAM_LAUNCHER_SHOT") ? atol(getenv("RHOAM_LAUNCHER_SHOT")) : 0, frame = 0;
     if (shot_at) {
 #ifdef SW_METAL
         layer.framebufferOnly = NO;
 #endif
-        const char *pg = strchr(getenv("SAVAGEWIND_LAUNCHER_SHOT"), ':');
+        const char *pg = strchr(getenv("RHOAM_LAUNCHER_SHOT"), ':');
         if (pg && (!strncmp(pg + 1, "settings", 8) || !strcmp(pg + 1, "askdelete"))) page = SETTINGS, menu_tabs_focus(true);
         if (pg && !strcmp(pg + 1, "askdelete")) g_tab_request_ext = NAV_GENERAL;  // (the General page has its button)
         if (pg && !strcmp(pg + 1, "general")) page = SETTINGS, g_tab_request_ext = NAV_GENERAL;
@@ -2442,8 +2442,8 @@ extern "C" void launcher_run(const char *root, int mode) {
         if (pg && !strcmp(pg + 1, "delete")) page = SETUP, g_confirm_delete = true;
         if (pg && !strcmp(pg + 1, "tip")) g_settings.menu_tip_seen = false, g_tip_test = true;
     }
-    // SAVAGEWIND_SETUP_FROM=<folder> (test): the game files page, set up from that folder at once (as choosing it and Set up)
-    if (const char *from = getenv("SAVAGEWIND_SETUP_FROM")) {
+    // RHOAM_SETUP_FROM=<folder> (test): the game files page, set up from that folder at once (as choosing it and Set up)
+    if (const char *from = getenv("RHOAM_SETUP_FROM")) {
         page = SETUP;
         g_src = from;
         g_busy = true;
@@ -2453,17 +2453,17 @@ extern "C" void launcher_run(const char *root, int mode) {
     }
 
     static int runs;  // (test: =once - only the first time, so a "Title screen" reboot lands on the start screen)
-    const char *ap = getenv("SAVAGEWIND_LAUNCHER_AUTOPLAY");
+    const char *ap = getenv("RHOAM_LAUNCHER_AUTOPLAY");
     if (ap && status.empty() && !(runs && !strcmp(ap, "once"))) play = true;  // (test: PLAY at once)
     runs++;
-    if (const char *t = getenv("SAVAGEWIND_LAUNCHER_EXTRACT")) {  // (test) <folder>: set the game files up, log, exit
+    if (const char *t = getenv("RHOAM_LAUNCHER_EXTRACT")) {  // (test) <folder>: set the game files up, log, exit
         g_src = t;
         g_busy = true;
         extract_thread(NULL);
         fprintf(stderr, "[launcher] setup: %s -> %s\n", g_job.c_str(), check_game_files(g_root).empty() ? "READY" : "NOT READY");
         exit(0);
     }
-    if (const char *t = getenv("SAVAGEWIND_LAUNCHER_SETUP")) {  // (test) <folder>: Set up started on the start screen
+    if (const char *t = getenv("RHOAM_LAUNCHER_SETUP")) {  // (test) <folder>: Set up started on the start screen
         g_src = t;
         g_busy = true;
         page = SETUP;
@@ -2471,7 +2471,7 @@ extern "C" void launcher_run(const char *root, int mode) {
         pthread_create(&th, NULL, extract_thread, NULL);
         pthread_detach(th);
     }
-    if (getenv("SAVAGEWIND_LAUNCHER_DELETE")) {  // (test) what DELETE GAME FILES does, logged; then the start screen
+    if (getenv("RHOAM_LAUNCHER_DELETE")) {  // (test) what DELETE GAME FILES does, logged; then the start screen
         double gb = rt_game_files_size(g_root.c_str()) / 1e9;
         bool ok = rt_remove_game_files(g_root.c_str());
         status = check_game_files(g_root);
@@ -2578,7 +2578,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                 if (page == MAIN) nav = NAV_HOME;
                 else if (page == SETUP) nav = NAV_FILES;
                 else if (nav == NAV_HOME || nav == NAV_FILES || nav == NAV_GENERAL) {
-                    // (settings: SAVAGEWIND_LAUNCHER_SHOT=:settings:<id>, :general)
+                    // (settings: RHOAM_LAUNCHER_SHOT=:settings:<id>, :general)
                     nav = g_tab_request_ext >= 0 || g_tab_request_ext == NAV_GENERAL ? g_tab_request_ext : 8;
                     g_tab_request_ext = -1;
                 }
@@ -2631,7 +2631,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                 float bx = 46 * u;
                 ImGui::SetCursorScreenPos(ImVec2(ds.x - bx - 110 * u, (head - 30 * u) * 0.5f));
                 if (ui_button(tr("Help"), UI_BTN_SECONDARY, u, ICON_QUESTION, ImVec2(100 * u, 30 * u)))
-                    SDL_OpenURL("https://github.com/Revivedx/SavageWindRecomp/blob/main/docs/FAQ.md");  // (i18n-skip)
+                    SDL_OpenURL("https://github.com/Altureus/RhoamRecomp/blob/main/docs/FAQ.md");  // (i18n-skip)
                 ImGui::SetCursorScreenPos(ImVec2(ds.x - bx, 0));
                 ImGui::PushStyleColor(ImGuiCol_NavCursor, ImVec4(0, 0, 0, 0));
                 bool quit = ImGui::InvisibleButton("##quit", ImVec2(bx, head), ImGuiButtonFlags_EnableNav);
@@ -2686,8 +2686,8 @@ extern "C" void launcher_run(const char *root, int mode) {
                 //  d-pad move)
                 if (!play_selected) ImGui::SetKeyboardFocusHere(), ImGui::SetNavCursorVisible(true), play_selected = true;
                 bool pressed = ui_button(tr("Play"), UI_BTN_PRIMARY, u, ICON_PLAY, ImVec2(0, 44 * u), ready);
-                {   // SAVAGEWIND_LAUNCHER_PRESS_PLAY=<frame> (test): Play pressed on that frame of the Home page
-                    static long press_at = getenv("SAVAGEWIND_LAUNCHER_PRESS_PLAY") ? atol(getenv("SAVAGEWIND_LAUNCHER_PRESS_PLAY")) : 0, home_frames;
+                {   // RHOAM_LAUNCHER_PRESS_PLAY=<frame> (test): Play pressed on that frame of the Home page
+                    static long press_at = getenv("RHOAM_LAUNCHER_PRESS_PLAY") ? atol(getenv("RHOAM_LAUNCHER_PRESS_PLAY")) : 0, home_frames;
                     if (press_at && ready && ++home_frames == press_at) pressed = true;
                 }
                 ImGui::SetWindowFontScale(1);
@@ -2805,7 +2805,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                     snprintf(t, sizeof t, tr("Version %s is available."), update_version);
                     if (state_row(ICON_UPDATE, UI_BLUE, t, tr("Downloads, then sets up the new version by itself"), "Update",
                                   UI_BTN_PRIMARY) ||
-                        (!busy && getenv("SAVAGEWIND_LAUNCHER_AUTOUPDATE"))) {  // (test: at once)
+                        (!busy && getenv("RHOAM_LAUNCHER_AUTOUPDATE"))) {  // (test: at once)
                         settings_save();
                         if (update_applies_here()) {
                             nav = NAV_FILES, page = SETUP;
@@ -2841,8 +2841,8 @@ extern "C" void launcher_run(const char *root, int mode) {
                     if (state_row(ICON_PUZZLE, UI_TEXT_DIM, on ? t : tr("No mods on"), sub.c_str(), "Mods", UI_BTN_SECONDARY))
                         nav = 12;
                 }
-                {   // Cheats: the developer launch option (SAVAGEWIND_DEV, as starting with -dev; launch_flags_ui.mm), so
-                    // the console's cheats and the Cheats and Teleport tabs of the Savage Wind menu, from the next Play
+                {   // Cheats: the developer launch option (RHOAM_DEV, as starting with -dev; launch_flags_ui.mm), so
+                    // the console's cheats and the Cheats and Teleport tabs of the Rhoam menu, from the next Play
                     bool cheats = launch_flags_dev();
                     if (state_row(ICON_MAGIC, cheats ? UI_ACCENT_LIGHT : UI_TEXT_DIM, tr(cheats ? "Cheats on" : "Cheats off"),
                                   tr("The console's cheats (give, tp, time, bloodmoon) and the Cheats and Teleport tabs of "
@@ -2863,11 +2863,11 @@ extern "C" void launcher_run(const char *root, int mode) {
                 // ---- Game files: choose the folder with the game files, set up; once set up, delete or set up
                 // again. The first start's is the welcome.
                 bool welcome = g_setup_only && status == "No game files";
-                ui_page_title(tr(welcome ? "Welcome to Savage Wind" : "Game files"),
-                              welcome && !busy ? trv("Savage Wind needs your own copy of the game, version %s. Choose the folder "
+                ui_page_title(tr(welcome ? "Welcome to Rhoam" : "Game files"),
+                              welcome && !busy ? trv("Rhoam needs your own copy of the game, version %s. Choose the folder "
                                                      "with its extracted files and set them up: the game starts when it's done.")
                                                      .c_str()
-                                               : tr("Savage Wind's own copy of the game, made once from your dump"),
+                                               : tr("Rhoam's own copy of the game, made once from your dump"),
                               u, g_ui);
                 bool back = false;
                 pthread_mutex_lock(&g_lock);
@@ -2889,16 +2889,16 @@ extern "C" void launcher_run(const char *root, int mode) {
                     dl->AddLine(ImVec2(x + u * 0.35f, cy + u * 0.35f), ImVec2(x + u, cy - u * 0.4f), g, fs * 0.11f);
                 };
                 std::string src_d = trv("The folder with your own extracted game files: exefs (main, main.npdm, sdk...) and "
-                                        "romfs, version %s with the update merged in. The game isn't included with Savage Wind.");
+                                        "romfs, version %s with the update merged in. The game isn't included with Rhoam.");
                 if (!src.empty()) src_d += std::string("\n\n") + tr("Chosen:") + " " + src;
                 // the step that's running / its result, under the rows and in the Set up row's explanation
                 const std::string &job_line = job;
-                std::string ex_d = tr("Copies the game files Savage Wind needs and recompiles the game from them. This only "
+                std::string ex_d = tr("Copies the game files Rhoam needs and recompiles the game from them. This only "
                                       "needs to be done once and may take a while. Your own files aren't changed.");
                 if (!job.empty())
                     ex_d += std::string("\n\n") + trv(job) + (job_hint.empty() ? "" : std::string(".\n") + trv(job_hint));
-                std::string again_d = tr("Sets the game files up again from the folder chosen above, in place of Savage Wind's "
-                                         "copy. With no folder chosen, builds the game code again from Savage Wind's copy. "
+                std::string again_d = tr("Sets the game files up again from the folder chosen above, in place of Rhoam's "
+                                         "copy. With no folder chosen, builds the game code again from Rhoam's copy. "
                                          "Saves and settings are kept.");
 
                 // the controller's cursor starts on the first row (not the X), a few frames while the window lays out
@@ -2910,7 +2910,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                 };
                 opt_begin("##files", sc);
                 if (ready && !g_setup_only) {
-                    // DELETE: frees Savage Wind's copy (runtime/paths.c removes only what the setup made, only inside
+                    // DELETE: frees Rhoam's copy (runtime/paths.c removes only what the setup made, only inside
                     // the data root). Saves, settings and the user's own files stay.
                     FileSizeCache::Value size = g_file_size.get();
                     char gb[128];
@@ -2918,7 +2918,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                     else snprintf(gb, sizeof gb, "%s", tr(size.state == FileSizeCache::State::Pending ? "Calculating..." : "Unavailable"));
                     opt_section("Game files");
                     if (!g_confirm_delete) {
-                        if (opt_action("Delete game files", gb, "Frees the space Savage Wind's copy of the game files takes. "
+                        if (opt_action("Delete game files", gb, "Frees the space Rhoam's copy of the game files takes. "
                                        "Saves and settings are kept, and your own game files aren't touched: you can "
                                        "set the game files up again from them.", true))
                             g_confirm_delete = true, g_confirm_setup = false;
@@ -2931,7 +2931,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                             refresh_dlc();
                             dlc_st = g_dlc;
                             if (ok) set_job("Game files deleted.");
-                            else set_job("Couldn't delete the game files", true, "They aren't in Savage Wind's data folder, "
+                            else set_job("Couldn't delete the game files", true, "They aren't in Rhoam's data folder, "
                                          "so they were left alone.");
                             g_confirm_delete = false;
                         }
@@ -2989,7 +2989,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                             snprintf(sum, sizeof sum, tr("%d shaders, %s"), nsh, date);
                             pd += std::string("\n\n") + tr("Last time:") + " " + sum;
                         }
-                        if (pst == 2) pd += std::string("\n") + tr("Savage Wind's shader translator or the graphics driver has changed "
+                        if (pst == 2) pd += std::string("\n") + tr("Rhoam's shader translator or the graphics driver has changed "
                                                                        "since: run it again.");
                         opt_section("Shaders");
                         if (opt_action("Precompile shaders", tr(pst == 1 ? "Done" : pst == 2 ? "Run again" : "Not done"), pd.c_str(),
@@ -3062,7 +3062,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                     if (shader_precompile_available()) {
                         if (busy) opt_disable_next();
                         {   // the background (ui/splash.mm), from the next start
-                            static const char *const pics[START_PICTURE_COUNT] = {"Savage Wind", "A screenshot", "Latest save"};
+                            static const char *const pics[START_PICTURE_COUNT] = {"Rhoam", "A screenshot", "Latest save"};
                             if (opt_choice("Background", &g_settings.start_picture, pics, START_PICTURE_COUNT,
                                            START_PICTURE_SCREENSHOT, "The picture behind this screen and while the game loads. A splash.jpg or splash.png of yours in the data folder always comes first."))
                                 settings_save();
@@ -3074,7 +3074,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                                        "driver, another PC), translates and compiles every shader of the game, so that none "
                                        "stutters the first time it is drawn, also in places never visited. A few more "
                                        "minutes and about 1.5 GB of disk. It can be done later too, from the game "
-                                       "files page of Savage Wind Configuration."))
+                                       "files page of Rhoam Configuration."))
                             settings_save();
                     }
 #endif
@@ -3089,7 +3089,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                             settings_save();
                     }
 #ifndef SW_METAL
-                    {   // Savage Wind's own colour look (runtime/color_grade.h): on at the first setup unless the player
+                    {   // Rhoam's own colour look (runtime/color_grade.h): on at the first setup unless the player
                         // chose a LUT before; Options > Colour changes it later. It comes with the Vivid colour preset,
                         // which suits the LUT best (the user's pick); turning the look off puts Natural back from Vivid.
                         const int vivid = 3;  // (color_grade.c g_color_presets)
@@ -3101,8 +3101,8 @@ extern "C" void launcher_run(const char *root, int mode) {
                         }
                         bool look = !strcmp(g_settings.color_lut, COLOR_LUT_RECOMMENDED);
                         if (busy) opt_disable_next();
-                        if (opt_toggle("Savage Wind colour look", &look, true,
-                                       "Recommended. The game's picture with Savage Wind's own colour look. Change it or turn it off any time in the game's Options > "
+                        if (opt_toggle("Rhoam colour look", &look, true,
+                                       "Recommended. The game's picture with Rhoam's own colour look. Change it or turn it off any time in the game's Options > "
                                        "Colour (LUT).")) {
                             snprintf(g_settings.color_lut, sizeof g_settings.color_lut, "%s", look ? COLOR_LUT_RECOMMENDED : "");
                             g_settings.color_lut_strength = look ? COLOR_LUT_RECOMMENDED_STRENGTH : 100;
@@ -3119,28 +3119,28 @@ extern "C" void launcher_run(const char *root, int mode) {
                                    "Lets companion apps on this computer, such as a live map or a checklist, show "
                                    "where Link is while you play. They can only read the game, never change it, and "
                                    "only apps on this computer can connect. Turning it off takes effect the next time "
-                                   "Savage Wind starts.")) {
+                                   "Rhoam starts.")) {
                         if (g_settings.companion_apps) control_companion_start(CONTROL_COMPANION_PORT);
                         settings_save();
                     }
                     if (shipped_release) {  // (runtime/post_update.h)
                         if (const char *by = update_launcher())  // (installed by a launcher, which updates it: a row that
                             opt_action("Check for updates", by,  //  only says so - pressing it does nothing)
-                                       "Updates come from the launcher that installed Savage Wind (named on the right). "
-                                       "After it updates Savage Wind, the next start sets the new version up by itself.");
+                                       "Updates come from the launcher that installed Rhoam (named on the right). "
+                                       "After it updates Rhoam, the next start sets the new version up by itself.");
                         else if (opt_toggle("Check for updates", &g_settings.check_updates, true,
-                                            "When Savage Wind Configuration opens, asks GitHub if there is a new version and "
+                                            "When Rhoam Configuration opens, asks GitHub if there is a new version and "
                                             "offers it. Nothing is installed until you press Update."))
                             settings_save();
                         if (opt_toggle("Open this screen first", &g_settings.start_in_config, true,
-                                       "Starting Savage Wind opens this screen, where updates are offered. Turned off, "
-                                       "savagewind.exe goes straight into the game."))
+                                       "Starting Rhoam opens this screen, where updates are offered. Turned off, "
+                                       "rhoam.exe goes straight into the game."))
                             settings_save();
                     }
                     if (steam_supported()) {
                         bool sb = g_steam_busy;
                         if (sb || busy) opt_disable_next();
-                        if (opt_action("Add to Steam", sb ? tr("Working...") : "", tr("Adds two entries to your Steam library: Savage Wind, which goes straight into the game, and Savage Wind Configuration. Steam closes for a moment and opens again. Do it again if you move this folder."), true)) {
+                        if (opt_action("Add to Steam", sb ? tr("Working...") : "", tr("Adds two entries to your Steam library: Rhoam, which goes straight into the game, and Rhoam Configuration. Steam closes for a moment and opens again. Do it again if you move this folder."), true)) {
                             g_steam_busy = true;
                             set_job(tr("Add to Steam") + std::string("..."));
                             pthread_t st;
@@ -3198,11 +3198,11 @@ extern "C" void launcher_run(const char *root, int mode) {
                     ImGui::Dummy(ImVec2(0, 14 * sc));
                     ImGui::PushTextWrapPos(0);
 #ifdef _WIN32
-                    ImGui::TextDisabled("%s", tr("To change settings or the game files later, open Savage Wind Configuration."));
+                    ImGui::TextDisabled("%s", tr("To change settings or the game files later, open Rhoam Configuration."));
 #elif defined(__APPLE__)
-                    ImGui::TextDisabled("%s", tr("To change settings or the game files later, hold Option while you open Savage Wind."));
+                    ImGui::TextDisabled("%s", tr("To change settings or the game files later, hold Option while you open Rhoam."));
 #else
-                    ImGui::TextDisabled("%s", tr("To change settings or the game files later, start Savage Wind with --config."));
+                    ImGui::TextDisabled("%s", tr("To change settings or the game files later, start Rhoam with --config."));
 #endif
                     ImGui::PopTextWrapPos();
                 }
@@ -3211,7 +3211,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                                                               ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
                     g_confirm_delete = g_confirm_setup = false, back = true;  // (B / Esc: back out of the question first)
                 content_focus = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
-                static bool test_busy = getenv("SAVAGEWIND_LAUNCHER_SHOT") && strstr(getenv("SAVAGEWIND_LAUNCHER_SHOT"), ":extracting");
+                static bool test_busy = getenv("RHOAM_LAUNCHER_SHOT") && strstr(getenv("RHOAM_LAUNCHER_SHOT"), ":extracting");
                 if (busy || test_busy) {  // working: everything dimmed, a card with a progress bar in front (input waits)
                     ImDrawList *fg = ImGui::GetForegroundDrawList();
                     ImVec2 o = ImGui::GetMainViewport()->Pos;
@@ -3226,7 +3226,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                     int nnotes = dlc_check ? 0 : recompiling ? 1 : 0;
                     if (update_apply_progress() >= 0) {
                         f = update_apply_progress();
-                        title = tr("Updating Savage Wind");
+                        title = tr("Updating Rhoam");
                         nnotes = 0;
                     }
 #ifndef SW_METAL
@@ -3309,7 +3309,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                     snprintf(m, sizeof m, tr(on == 1 ? "%d mod" : "%d mods"), on);
                     add(m);
                 }
-                add(std::string("Savage Wind ") + SAVAGEWIND_VERSION);  // (i18n-skip)
+                add(std::string("Rhoam ") + RHOAM_VERSION);  // (i18n-skip)
                 float rw = font->CalcTextSizeA(fs, FLT_MAX, 0, right.c_str()).x;
                 wdl->AddText(font, fs, ImVec2(ds.x - 14 * u - rw, y), UI_TEXT_DIM, right.c_str());
             }
@@ -3343,13 +3343,13 @@ extern "C" void launcher_run(const char *root, int mode) {
             [cb commit];
             if (shot) {
                 [cb waitUntilCompleted];
-                save_png(shot, getenv("SAVAGEWIND_SHOT_PATH") ? getenv("SAVAGEWIND_SHOT_PATH") : "build/launcher.png");
+                save_png(shot, getenv("RHOAM_SHOT_PATH") ? getenv("RHOAM_SHOT_PATH") : "build/launcher.png");
                 exit(0);
             }
 #else
             ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), (VkCommandBuffer)vk_frame_cmd());
             bool shot = shot_at && ++frame == shot_at;
-            vk_frame_end(shot ? getenv("SAVAGEWIND_SHOT_PATH") ? getenv("SAVAGEWIND_SHOT_PATH") : "build/launcher.png" : NULL);
+            vk_frame_end(shot ? getenv("RHOAM_SHOT_PATH") ? getenv("RHOAM_SHOT_PATH") : "build/launcher.png" : NULL);
             if (shot) exit(0);
 #endif
         }
@@ -3368,7 +3368,7 @@ extern "C" void launcher_run(const char *root, int mode) {
     g_file_size.stop();
     if (own_window) winsize_config_mode(false), winsize_apply(win);  // (the game's own Video settings: fullscreen...)
     settings_save();
-    SDL_SetWindowTitle(win, "Savage Wind");
+    SDL_SetWindowTitle(win, "Rhoam");
     splash_unload();
     saves_tab_unload();
     ui_wordmark_free();  // (its texture is this context's renderer's)

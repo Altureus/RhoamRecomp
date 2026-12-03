@@ -124,7 +124,7 @@ class BenchTests(unittest.TestCase):
             sock.bind(('127.0.0.1', 0))
             result = self.invoke(['run', '--port', str(sock.getsockname()[1]), '--wait', '0'])
         self.assertEqual(result[0], 2)
-        self.assertIn('SAVAGEWIND_CONTROL=', result[2])
+        self.assertIn('RHOAM_CONTROL=', result[2])
 
     def test_wait_uses_client(self):
         with mock.patch.object(swbench.swctl, 'connect', side_effect=OSError('refused')) as connect:

@@ -203,7 +203,7 @@ static int run(const std::string &scenario, const std::string &src) {
         check(is_working(), "exit begins during WORKING");
         exit(bad ? 1 : 0);  // (the launcher's Quit and window close use this same path)
     }
-    ScLock *game = NULL;  // (held to the end of the run: the running game of another Savage Wind)
+    ScLock *game = NULL;  // (held to the end of the run: the running game of another Rhoam)
     if (scenario == "locked-import" || scenario == "locked-backup")
         check(sc_lock_take(save_dir().c_str(), &game) == SC_LOCK_OK, "the stand-in game takes the lock");
     if (scenario == "backup" || scenario == "locked-backup") {
@@ -292,10 +292,10 @@ int main(int argc, char **argv) {
         return 2;
     }
 #ifdef _WIN32
-    _putenv_s("SAVAGEWIND_SAVE_DIR", scenario == "profiles" ? "" : save.c_str());
+    _putenv_s("RHOAM_SAVE_DIR", scenario == "profiles" ? "" : save.c_str());
 #else
-    if (scenario == "profiles") unsetenv("SAVAGEWIND_SAVE_DIR");  // (profiles are what is tested)
-    else setenv("SAVAGEWIND_SAVE_DIR", save.c_str(), 1);
+    if (scenario == "profiles") unsetenv("RHOAM_SAVE_DIR");  // (profiles are what is tested)
+    else setenv("RHOAM_SAVE_DIR", save.c_str(), 1);
 #endif
     saves_tab_set_game_files(game.c_str());
     ImGui::CreateContext();

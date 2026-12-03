@@ -1,6 +1,6 @@
 # Ghidra queries
 
-Savage Wind keeps one analyzed Ghidra project of the game's `main` module next to the repository
+Rhoam keeps one analyzed Ghidra project of the game's `main` module next to the repository
 (`../ghidra/`, never inside it) and queries it from the command line with `gq.py`. The analysis runs
 once; every query opens the project read-only, so nothing in it changes.
 

@@ -54,10 +54,10 @@ static bool view_camera(const float *f) {
     return (fabsf(f[0]) + fabsf(f[1]) + fabsf(f[2])) > 1.0f && f[7] > 0.5f;  // eye off the origin, up near +y
 }
 
-// (debugging) SAVAGEWIND_LOG_CAMERAS=<frame>: the cameras updated during that presented frame, with eye and at
+// (debugging) RHOAM_LOG_CAMERAS=<frame>: the cameras updated during that presented frame, with eye and at
 static void log_cameras(uint64_t cam) {
     static long at = -2;
-    if (at == -2) at = getenv("SAVAGEWIND_LOG_CAMERAS") ? atol(getenv("SAVAGEWIND_LOG_CAMERAS")) : -1;
+    if (at == -2) at = getenv("RHOAM_LOG_CAMERAS") ? atol(getenv("RHOAM_LOG_CAMERAS")) : -1;
     if (at < 0) return;
     extern uint64_t renderer_present_count(void);
     if ((long)renderer_present_count() != at) return;
@@ -70,11 +70,11 @@ void rt_lookat(uint64_t cam) {
     log_cameras(cam);
     float *f = (float *)(uintptr_t)(cam + 0x38);
     if (!view_camera(f)) return;
-    {   // (testing) SAVAGEWIND_TEST_CAM="ex,ey,ez,ax,ay,az": the view cameras stand at e and look at a, Link plays on
+    {   // (testing) RHOAM_TEST_CAM="ex,ey,ez,ax,ay,az": the view cameras stand at e and look at a, Link plays on
         static int tc = -1;
         static float tv[6];
         if (tc < 0) {
-            const char *e = getenv("SAVAGEWIND_TEST_CAM");
+            const char *e = getenv("RHOAM_TEST_CAM");
             tc = e && sscanf(e, "%f,%f,%f,%f,%f,%f", &tv[0], &tv[1], &tv[2], &tv[3], &tv[4], &tv[5]) == 6;
         }
         if (tc) { memcpy(f, tv, sizeof tv); f[6] = 0, f[7] = 1, f[8] = 0; return; }
@@ -305,9 +305,9 @@ void freecam_pad_buttons(uint32_t buttons) {
 
 // Each frame (framepace.c rt_vfr_update): moves the eye by the keys held, 8 m/s (x5 with Shift, /5 with Ctrl)
 void freecam_frame(void) {
-    {   // (testing) SAVAGEWIND_FREECAM_TEST=<frame>: at that presented frame it turns on, 30 m higher, turned 90 degrees
+    {   // (testing) RHOAM_FREECAM_TEST=<frame>: at that presented frame it turns on, 30 m higher, turned 90 degrees
         static long at = -2;
-        if (at == -2) at = getenv("SAVAGEWIND_FREECAM_TEST") ? atol(getenv("SAVAGEWIND_FREECAM_TEST")) : -1;
+        if (at == -2) at = getenv("RHOAM_FREECAM_TEST") ? atol(getenv("RHOAM_FREECAM_TEST")) : -1;
         extern uint64_t renderer_present_count(void);
         if (at >= 0 && (long)renderer_present_count() >= at && !active && seen) {
             freecam_toggle();

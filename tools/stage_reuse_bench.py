@@ -84,8 +84,8 @@ def live(args, candidates, exe):
             if routes.others(a.tree):
                 raise RuntimeError('Another game is running')
             proc, log = routes.launch(a, str(folder), '2560x1440', 0,
-                ['SAVAGEWIND_TEST_WARP=' + route[1], 'SAVAGEWIND_VK_CPU_BENCH=1',
-                 'SAVAGEWIND_VK_STAGE_REUSE=0', 'SAVAGEWIND_VK_PROF=2'])
+                ['RHOAM_TEST_WARP=' + route[1], 'RHOAM_VK_CPU_BENCH=1',
+                 'RHOAM_VK_STAGE_REUSE=0', 'RHOAM_VK_PROF=2'])
             game = None
             try:
                 game = routes.Game(a.port)
@@ -136,7 +136,7 @@ def main():
     ap.add_argument('--ini', required=True)
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--baseline-exe', type=Path)
-    ap.add_argument('--exe', type=Path, help='candidate executable; defaults to <tree>/build/savagewind[.exe]')
+    ap.add_argument('--exe', type=Path, help='candidate executable; defaults to <tree>/build/rhoam[.exe]')
     ap.add_argument('--live', action='store_true', help='switch masks in one loaded game per route')
     ap.add_argument('--quick', action='store_true', help='stationary live CPU samples without per-sample camera/GPU profiling')
     ap.add_argument('--rounds', type=int, default=3)
@@ -156,7 +156,7 @@ def main():
             ap.error('--live uses one candidate binary; measure the installed baseline separately')
         candidates.insert(0, ('installed', None))
     args.out.mkdir(parents=True, exist_ok=True)
-    exe = args.exe or args.tree / 'build' / ('savagewind.exe' if sys.platform == 'win32' else 'savagewind')
+    exe = args.exe or args.tree / 'build' / ('rhoam.exe' if sys.platform == 'win32' else 'rhoam')
     manifest = {'args': {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
                 'candidate_sha256': hashlib.sha256(exe.read_bytes()).hexdigest(),
                 'ini_sha256': hashlib.sha256(Path(args.ini).read_bytes()).hexdigest()}
@@ -174,7 +174,7 @@ def main():
                     '--size', '2560x1440', '--runs', '1', '--first-run', str(round_index + 1),
                     '--duration', str(args.duration), '--settle', '8', '--after-boot', '3',
                     '--sample', '0', '--routes', *args.routes, '--env',
-                    'SAVAGEWIND_VK_STAGE_REUSE={}'.format(mask or 0), 'SAVAGEWIND_VK_PROF=2']
+                    'RHOAM_VK_STAGE_REUSE={}'.format(mask or 0), 'RHOAM_VK_PROF=2']
             print('ROUND {} {} mask {}'.format(round_index + 1, label, mask), flush=True)
             subprocess.run(argv, check=True)
             rows = list(csv.DictReader((folder / 'results.csv').open()))

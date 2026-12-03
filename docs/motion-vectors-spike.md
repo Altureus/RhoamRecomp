@@ -3,7 +3,7 @@
 A temporal upscaler (AMD FSR 3.1, NVIDIA DLSS, Intel XeSS) or frame generation needs, per pixel, where that pixel was
 in the previous frame. Vectors from the depth buffer and the camera alone are right only for things that don't move by
 themselves; Link, enemies, horses, NPCs, wind-swept grass, water and particles would smear. This spike measured what
-Savage Wind's renderer sees of BOTW's scene draws, to choose how to make vectors for everything.
+Rhoam's renderer sees of BOTW's scene draws, to choose how to make vectors for everything.
 
 The idea being tested: almost everything that moves in BOTW moves because of the vertex shader's inputs (an object's
 matrix, a bone palette, a time or wind value), not because its vertices are rewritten. If each scene draw can be given
@@ -12,7 +12,7 @@ the motion vector, with no knowledge of what the object is.
 
 ## Method
 
-Instrumentation (`runtime/nvn/vulkan/mv_spike.c` plus one call in `exec.c` `draw_`, `SAVAGEWIND_MV_SPIKE=1`; a throwaway
+Instrumentation (`runtime/nvn/vulkan/mv_spike.c` plus one call in `exec.c` `draw_`, `RHOAM_MV_SPIKE=1`; a throwaway
 commit, see "Reproducing") recorded the **scene draws** (depth or first color target in the RS_SCENE
 scale group: the 3D scene's targets at the internal resolution) of two consecutive frames every 240 presented frames.
 Each draw of the second frame was matched to one of the first by a **key**: vertex and fragment shader code addresses,
@@ -27,7 +27,7 @@ matched draw it compared:
 - whether the vertex shader reads global memory (`uses_gmem`) or textures (`ntex`).
 
 Run: the Alpha 3 build (5173d27) with only the runtime swapped, on the ROG Ally (RADV, Z1 Extreme), 1.8.2,
-the owner's save (a scratch copy, `SAVAGEWIND_SAVE_DIR`), Great Plateau. Scripted input (`SAVAGEWIND_INPUT`): Continue,
+the owner's save (a scratch copy, `RHOAM_SAVE_DIR`), Great Plateau. Scripted input (`RHOAM_INPUT`): Continue,
 then still, walking forward (`STICK_90`), a camera pan (`RSTICK_RIGHT`), walking sideways while panning, still again.
 
 ## Results
@@ -94,7 +94,7 @@ The raw log lines are in the appendix.
 
 - **Draw identity:** key = shaders, non-instanced vertex streams, index range (as measured) + a tie-break for repeated
   keys by the nearest previous per-object constants; unmatched draws fall back to camera reprojection.
-- **Previous inputs:** Savage Wind already copies each draw's constant buffers per submission (`cbuf_info` ->
+- **Previous inputs:** Rhoam already copies each draw's constant buffers per submission (`cbuf_info` ->
   `guest_copy`); keep last frame's copies alive one more frame and remember them by draw identity. Same for instanced
   streams.
 - **Motion vertex shader:** a variant of each scene vertex shader from the translator (`maxwell/translate.c` emits GLSL
@@ -124,7 +124,7 @@ The raw log lines are in the appendix.
 ## Answers from the implementation (TAA, desktop, Great Plateau)
 
 Measured with TAA on (Video > Anti-aliasing), a reprojection error view (the previous frame warped by the vectors,
-minus this one, x4) and the jitter off (`SAVAGEWIND_JITTER=0`), so only vector errors show.
+minus this one, x4) and the jitter off (`RHOAM_JITTER=0`), so only vector errors show.
 
 - **Vectors:** the error is lowest at the vectors' own scale and sign (mean 0.39 against 0.53-0.57 at -1, 0 and 2);
   sky, far terrain, rocks and Link are near zero. What is left is thin grass blades and leaves uncovering what was
@@ -179,13 +179,13 @@ region) against AMD's own FSR 3 at the window's size (the same algorithm in AMD'
 on this, with its `fsr3-native` test mode) in the same run, interleaved: trees 0.23-0.29 against 0.27-0.30, grass
 0.40-0.47 against 0.39-0.48, far field 0.23-0.25 against 0.23-0.25. GPU time 2.0 ms a frame (FSR 3 native: 2.3), plus
 0.09 ms of RCAS; the old TAA was 0.6.
-`SAVAGEWIND_TAA_VIEW=<frame>:<1-7>` shows its masks (disocclusion, accumulation, shading change, instability, locks,
-motion divergence, no vector); `SAVAGEWIND_MIP_BIAS=<levels>` replaces the bias.
+`RHOAM_TAA_VIEW=<frame>:<1-7>` shows its masks (disocclusion, accumulation, shading change, instability, locks,
+motion divergence, no vector); `RHOAM_MIP_BIAS=<levels>` replaces the bias.
 
 ## Reproducing
 
-The instrumentation (`SAVAGEWIND_MV_SPIKE=1`, `[mv]` log lines) was a throwaway commit, not part of this branch: the
-runtime built in the Linux container (`make B=build/linux/x86_64/game DEPS=... build/linux/x86_64/game/savagewind`), run
+The instrumentation (`RHOAM_MV_SPIKE=1`, `[mv]` log lines) was a throwaway commit, not part of this branch: the
+runtime built in the Linux container (`make B=build/linux/x86_64/game DEPS=... build/linux/x86_64/game/rhoam`), run
 with a scripted input such as
 `900:A:8,1400:A:8,1900:A:8,3500:STICK_90:900,4500:RSTICK_RIGHT:600,5200:STICK_0:700,5200:RSTICK_LEFT:700`.
 

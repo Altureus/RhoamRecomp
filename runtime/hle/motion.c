@@ -36,7 +36,7 @@
 // radians per second. SDL's axes for a device's own sensors: X right, Y to the top of its screen, Z out of it (the
 // Switch's, with the screen as the face).
 //
-// SAVAGEWIND_MOTION_LOG=1 logs the orientation the game gets about once a second, with the sensor stream's health
+// RHOAM_MOTION_LOG=1 logs the orientation the game gets about once a second, with the sensor stream's health
 // (readings per second, readings whose sensor time was unusable, the longest gap) and how often the game read it.
 // Always logged (a few dozen lines at most): what the motion comes from whenever it changes, gaps in the sensor
 // stream when they end, a sensor clock that stops or jumps.
@@ -201,7 +201,7 @@ static struct {
     unsigned epoch, dsu_generation;
     bool steam_pad;          // the controller in use is Steam Input's (Valve's vendor ID) and has no sensors
     char in_use[96];         // the controller in use (the status, when it has no sensors)
-    bool dsu_on;             // the DSU client started (SAVAGEWIND_DSU, the endpoint)
+    bool dsu_on;             // the DSU client started (RHOAM_DSU, the endpoint)
     DsuClient dsu;
 #ifdef __linux__
     DeckImu deck;
@@ -257,14 +257,14 @@ bool motion_has_sensors(void) {
 // those. Valve's own stay hidden: SDL's Steam Controller and Deck drivers reset the controller's settings, which Steam
 // is using (the Deck's sensors are read from its HID node instead). Nintendo's too: SDL's Switch driver starts a Pro
 // Controller or a Joy-Con with its own commands, and about 20 s later Steam's reads of it failed, Steam closed it and
-// opened it again, and its virtual pad no longer reached the game at all (#136). SAVAGEWIND_STEAM_SENSORS=0: leave
+// opened it again, and its virtual pad no longer reached the game at all (#136). RHOAM_STEAM_SENSORS=0: leave
 // them all hidden.
 static struct { uint16_t vendor, product; } hidden[16];
 static int nhidden;
 
 void motion_before_sdl_init(void) {
     const char *list = SDL_GetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES);
-    const char *env = getenv("SAVAGEWIND_STEAM_SENSORS");
+    const char *env = getenv("RHOAM_STEAM_SENSORS");
     if (!list || !*list || (env && !atoi(env)) || g_settings.motion_source == MOTION_SOURCE_OFF ||
         g_settings.motion_source == MOTION_SOURCE_DSU)
         return;
@@ -294,7 +294,7 @@ void motion_before_sdl_init(void) {
     if (!nhidden) return;
     SDL_SetHintWithPriority(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, keep, SDL_HINT_OVERRIDE);
     LOG("[motion] Steam Input hides %d controller%s from the game: opened for their motion sensors only "
-        "(SAVAGEWIND_STEAM_SENSORS=0: leave them hidden)\n", nhidden, nhidden == 1 ? "" : "s");
+        "(RHOAM_STEAM_SENSORS=0: leave them hidden)\n", nhidden, nhidden == 1 ? "" : "s");
 }
 
 bool motion_pad_sensor_only(SDL_Gamepad *p) {
@@ -706,13 +706,13 @@ void motion_sensor_event(const SDL_Event *e) {
 }
 
 // ---- DSU (all systems) and the Steam Deck's HID node (Linux)
-// Controls' motion_dsu_axes (or SAVAGEWIND_DSU_AXES): the server's three turns as the game should take them, pitch,
+// Controls' motion_dsu_axes (or RHOAM_DSU_AXES): the server's three turns as the game should take them, pitch,
 // yaw and roll; a server that packs them in another order or sign ("pitch roll -yaw") is set right here (#136: a
 // relay on a Legion Go sent roll in yaw's place).
 static int dsu_axis[3] = {0, 1, 2}, dsu_sign[3] = {1, 1, 1};
 
 static void dsu_axes_parse(void) {
-    const char *s = getenv("SAVAGEWIND_DSU_AXES");
+    const char *s = getenv("RHOAM_DSU_AXES");
     if (!s || !*s) s = g_settings.motion_dsu_axes;
     if (!s || !*s) return;
     static const char *const names[3] = {"pitch", "yaw", "roll"};
@@ -762,11 +762,11 @@ static void deck_sample(const DsuPacket *p, uint32_t generation, void *user) {
 #endif
 
 // ---- a PC handheld's own sensors (SDL's sensor API; Windows: the system's sensor framework)
-// Opened once, the first time a handheld has nothing better (SAVAGEWIND_DEVICE_SENSORS=0: never). Called under g_lock.
+// Opened once, the first time a handheld has nothing better (RHOAM_DEVICE_SENSORS=0: never). Called under g_lock.
 static void device_open(void) {
     if (backend.dev_tried) return;
     backend.dev_tried = true;
-    const char *env = getenv("SAVAGEWIND_DEVICE_SENSORS");
+    const char *env = getenv("RHOAM_DEVICE_SENSORS");
     if (env && !atoi(env)) return;
     if (!SDL_InitSubSystem(SDL_INIT_SENSOR)) {
         LOG("[motion] the handheld's own sensors: SDL's sensors unavailable (%s)\n", SDL_GetError());
@@ -821,17 +821,17 @@ void motion_poll(void) {
     if (!initialized) {
         initialized = true;
 #ifdef __linux__
-        // SAVAGEWIND_DECK_IMU=0: not the Steam Deck's own sensors
-        deck_on = !getenv("SAVAGEWIND_DECK_IMU") || atoi(getenv("SAVAGEWIND_DECK_IMU"));
+        // RHOAM_DECK_IMU=0: not the Steam Deck's own sensors
+        deck_on = !getenv("RHOAM_DECK_IMU") || atoi(getenv("RHOAM_DECK_IMU"));
         deck_imu_init(&backend.deck);
 #endif
-        const char *mode = getenv("SAVAGEWIND_DSU");
+        const char *mode = getenv("RHOAM_DSU");
         bool enabled = !mode || strcmp(mode, "off");
         dsu_force = mode && !strcmp(mode, "on");
         if (mode && strcmp(mode, "auto") && strcmp(mode, "off") && strcmp(mode, "on"))
-            LOG("[dsu] unknown SAVAGEWIND_DSU=%s; using auto\n", mode);
-        if (enabled) backend.dsu_on = dsu_init(&backend.dsu, getenv("SAVAGEWIND_DSU_ENDPOINT"), (uint32_t)plat_now_ns());
-        else LOG("[dsu] disabled (SAVAGEWIND_DSU=off)\n");
+            LOG("[dsu] unknown RHOAM_DSU=%s; using auto\n", mode);
+        if (enabled) backend.dsu_on = dsu_init(&backend.dsu, getenv("RHOAM_DSU_ENDPOINT"), (uint32_t)plat_now_ns());
+        else LOG("[dsu] disabled (RHOAM_DSU=off)\n");
         dsu_axes_parse();
     }
     int setting = g_settings.motion_source;
@@ -853,7 +853,7 @@ void motion_poll(void) {
     }
     bool deck_fresh = false;
 #ifdef __linux__
-    // With Steam Input's gamepad (no sensors), the Deck's own sensors, unless DSU is asked for (SAVAGEWIND_DSU=on)
+    // With Steam Input's gamepad (no sensors), the Deck's own sensors, unless DSU is asked for (RHOAM_DSU=on)
     bool deck = deck_on && !native && !force && backend.steam_pad && setting == MOTION_SOURCE_AUTO;
     if (deck) deck_imu_poll(&backend.deck, now, deck_sample, NULL);
     else if (backend.deck.fd >= 0) deck_imu_close(&backend.deck);
@@ -1204,7 +1204,7 @@ static void update(uint64_t now) {
     }
     s.yaw = virtual_now[0], s.pitch = virtual_now[1], s.roll = virtual_now[2];
 motion_log:
-    if (ENV("SAVAGEWIND_MOTION_LOG") && now - s.logged > 1000000000ull) {
+    if (ENV("RHOAM_MOTION_LOG") && now - s.logged > 1000000000ull) {
         s.logged = now;
         const SixAxisState *st = &s.ring[s.head];
         LOG("[motion] %s: yaw %.1f pitch %.1f roll %.1f deg | gyro %.3f %.3f %.3f turns/s | acc %.2f %.2f %.2f G | "

@@ -1,5 +1,8 @@
 # Changelog
 
+Rhoam is a fork of [Savage Wind Recomp](https://github.com/Revivedx/SavageWindRecomp). Rhoam has no release of its
+own yet; everything below is Savage Wind's history up to the fork (0.7.0-beta.1), kept as it was written.
+
 What changed in each Savage Wind release. The `test` branch holds what the next one will contain.
 
 ## Beta 1 (0.7.0-beta.1) - 2026-11-27

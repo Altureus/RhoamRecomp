@@ -260,7 +260,7 @@ static void cmd_threads(int argc, char **argv, ControlReply *r) {
     }
 }
 
-// SAVAGEWIND_GPUPROF_AT's capture of one frame, asked for now (vulkan/device.c takes it on the next present):
+// RHOAM_GPUPROF_AT's capture of one frame, asked for now (vulkan/device.c takes it on the next present):
 // "[gpuprof]" lines in the log
 volatile int g_gpuprof_request;
 
@@ -268,7 +268,7 @@ static void cmd_vkprof(int argc, char **argv, ControlReply *r) {
     if (argc > 2 || (argc == 2 && strcmp(argv[1], "0") && strcmp(argv[1], "1") && strcmp(argv[1], "2"))) {
         control_fail(r, "Usage: vkprof [0|1|2]"); return;
     }
-    control_fail(r, "Set at startup with SAVAGEWIND_VK_PROF (1 detailed, 2 coarse)");
+    control_fail(r, "Set at startup with RHOAM_VK_PROF (1 detailed, 2 coarse)");
 }
 static void cmd_gpuprof(int argc, char **argv, ControlReply *r) {
     (void)argv;
@@ -278,7 +278,7 @@ static void cmd_gpuprof(int argc, char **argv, ControlReply *r) {
     control_field_str(r, "status", "requested: GPU time per pass of the next frame, as [gpuprof] lines in the log");
     control_field_int(r, "presents", (int64_t)renderer_present_count());
 }
-// skipfs <hash>[,<hash>...] | off: the fragment shaders the renderer skips (as SAVAGEWIND_SKIP_FSHASH), from the next
+// skipfs <hash>[,<hash>...] | off: the fragment shaders the renderer skips (as RHOAM_SKIP_FSHASH), from the next
 // command list on; for telling which draws make an effect without a restart
 char g_skip_fs_live[256];
 volatile int g_skip_fs_gen;

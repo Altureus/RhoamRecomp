@@ -1,7 +1,7 @@
 # CPU option mask for the render thread's draw preparation
 
-`SAVAGEWIND_VK_CPU_OPTS` is one mask of switches for the work the render thread does before each draw. With no
-variable the mask is 3312 (`CPU_OPTS_DEFAULT`: every bit but 512, the material cache off); `SAVAGEWIND_VK_CPU_OPTS=0`
+`RHOAM_VK_CPU_OPTS` is one mask of switches for the work the render thread does before each draw. With no
+variable the mask is 3312 (`CPU_OPTS_DEFAULT`: every bit but 512, the material cache off); `RHOAM_VK_CPU_OPTS=0`
 runs the code as it was before the mask. The bits are independent of each other.
 
 Measured on Beta 1 (5600X + RTX 3060, 1920x1080, Original preset, the same build with 0 and 3312 interleaved over two
@@ -11,7 +11,7 @@ rounds): Plateau 143.4 -> 152.0 fps (+6.0%), Castle 136.4 -> 142.8 (+4.7%), Hate
 ## The mask
 
 The low two bits are the fragment material cache mode (0 off, 1 on, 2 on with the cross-program sharing, see
-`docs/PERF-FRAGMENT-MATERIAL-CACHE.md`). They are also set by `SAVAGEWIND_VK_STAGE_REUSE=0..2`, which wins over the
+`docs/PERF-FRAGMENT-MATERIAL-CACHE.md`). They are also set by `RHOAM_VK_STAGE_REUSE=0..2`, which wins over the
 mask's low bits. The mode 3 is treated as 0.
 
 | bit | what |
@@ -26,7 +26,7 @@ mask's low bits. The mode 3 is treated as 0.
 
 Every bit except 512 plus the cache mode 2 is `3314`. (With 512 it would be `3826`.) `CPU_OPTS_VALID` is `3 | 3824`.
 
-The live command `cpuopts [mask]` (needs `SAVAGEWIND_CONTROL` and `SAVAGEWIND_VK_CPU_BENCH=1`) reports and changes the
+The live command `cpuopts [mask]` (needs `RHOAM_CONTROL` and `RHOAM_VK_CPU_BENCH=1`) reports and changes the
 mask; `tools/swr_ab.py` uses it to A/B the bits inside one process. It keeps the cache mode the game started with in
 every window, so the cache is not a factor in its numbers.
 

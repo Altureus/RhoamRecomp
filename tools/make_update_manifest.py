@@ -13,7 +13,7 @@ import sys
 
 def main():
     folder, version = sys.argv[1], sys.argv[2]
-    lines = ['savagewind-update-manifest 1', f'version {version}']
+    lines = ['rhoam-update-manifest 1', f'version {version}']
     count = 0
     for base, dirs, files in os.walk(folder):
         dirs.sort()

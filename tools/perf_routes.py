@@ -8,8 +8,8 @@ Docs: docs/PERF-ROUTES.md.
   perf_routes.py table <dir> [<dir>...]       markdown table (median and spread over runs) from results.csv files
 
 Every boot plays the same routes in the same order: fly mode on, teleport, camera, fixed hour (frozen), settle,
-sample. The game runs hidden (SAVAGEWIND_HIDDEN=1), uncapped, vsync off, frame generation off, perf overlay off; the
-other settings are the player's savagewind.ini (--ini).
+sample. The game runs hidden (RHOAM_HIDDEN=1), uncapped, vsync off, frame generation off, perf overlay off; the
+other settings are the player's rhoam.ini (--ini).
 
 Linux (the Steam Deck): run it on the machine itself, as a user systemd unit so it outlives the SSH session, with --exe
 <AppImage> --data-root <its own data root>; the thread shares then come from CPU time (no stack sampler there).
@@ -36,7 +36,7 @@ except ImportError:
     import profile_samples
     import swctl
 
-# name, warp place (SAVAGEWIND_TEST_WARP: the game's own start position there, runtime/services/test_warp.c), camera
+# name, warp place (RHOAM_TEST_WARP: the game's own start position there, runtime/services/test_warp.c), camera
 # yaw and pitch (degrees; yaw 0 looks along +z, south; 90 along +x, east; pitch negative looks down), hour. Each route
 # is its own boot: Continue loads straight into the place, so no long teleport has to stream a far area in (a far
 # `teleport` leaves the game waiting on its loading spinner). hop: a short teleport from there (the area is loaded)
@@ -51,7 +51,7 @@ ROUTES = [
     ('korok',    '462.6,249.6,-2110.1', 0.0, -8.0, 10.0, None),
 ]
 
-CONTINUE = '150:A:2,170:A:2,190:A:2,210:A:2'  # (SAVAGEWIND_SCRIPT_CLOCK=1: 30ths of a second) title, Continue
+CONTINUE = '150:A:2,170:A:2,190:A:2,210:A:2'  # (RHOAM_SCRIPT_CLOCK=1: 30ths of a second) title, Continue
 
 VK_LINE = re.compile(r'^\[vk\] t=([\d.]+) frame (\d+) ([\d.]+) fps max (\d+)ms \((.*)\)\s*$')
 
@@ -137,14 +137,14 @@ def gpu_sampler(stop, out):
 
 
 def linux_games():
-    """(pid, session id) of every running savagewind process (the AppImage's game binary or a plain build)."""
+    """(pid, session id) of every running rhoam process (the AppImage's game binary or a plain build)."""
     found = []
     for pid in os.listdir('/proc'):
         if not pid.isdigit():
             continue
         try:
             with open('/proc/{}/comm'.format(pid)) as f:
-                if f.read().strip() != 'savagewind':
+                if f.read().strip() != 'rhoam':
                     continue
             found.append((int(pid), os.getsid(int(pid))))
         except OSError:
@@ -161,12 +161,12 @@ def powershell():
 
 
 def others(tree):
-    """savagewind.exe processes not started from this tree (another session's run shares the GPU). Linux: savagewind
+    """rhoam.exe processes not started from this tree (another session's run shares the GPU). Linux: rhoam
     processes this script did not start (the player's game)."""
     if os.name != 'nt':
         return ['{} (session {})'.format(p, s) for p, s in linux_games() if s not in MY_SESSIONS]
     ps = subprocess.run([powershell(), '-NoProfile', '-Command',
-                         "Get-CimInstance Win32_Process -Filter \"Name='savagewind.exe'\" | "
+                         "Get-CimInstance Win32_Process -Filter \"Name='rhoam.exe'\" | "
                          "ForEach-Object { \"$($_.ProcessId) $($_.ExecutablePath)\" }"], capture_output=True, text=True)
     if ps.returncode:
         raise RuntimeError("Could not enumerate Windows game processes")
@@ -182,9 +182,9 @@ def game_cwd(args):
 
 def game_log(args, run_dir):
     """The game's log: its stdout (log.txt in the run's folder), or with a data root of its own on Linux, where the
-    game sends stdout and stderr to savagewind.log there when they are not a terminal (runtime/platform/linux.c)."""
+    game sends stdout and stderr to rhoam.log there when they are not a terminal (runtime/platform/linux.c)."""
     if args.data_root and os.name != 'nt':
-        return os.path.join(args.data_root, 'savagewind.log')
+        return os.path.join(args.data_root, 'rhoam.log')
     return os.path.join(run_dir, 'log.txt')
 
 
@@ -243,24 +243,24 @@ def launch(args, run_dir, size, affinity, extra_env):
     ini_path = os.path.join(run_dir, 'settings.ini')
     with open(ini_path, 'w', encoding='utf-8') as f:
         f.writelines(ini)
-    env = dict(os.environ, SAVAGEWIND_NO_LAUNCHER='1', SAVAGEWIND_SAVE_DIR=save,
-               SAVAGEWIND_SETTINGS=ini_path, SAVAGEWIND_CONTROL=str(args.port), SAVAGEWIND_VK_PROF='2',
-               SAVAGEWIND_FPS_INTERVAL='1', SAVAGEWIND_MAX_INTERVAL='2', SAVAGEWIND_SCRIPT_CLOCK='1',
-               SAVAGEWIND_INPUT=CONTINUE, SAVAGEWIND_TEST_WEATHER='0', SAVAGEWIND_PLACE_LOG='0', SAVAGEWIND_HITCH_MS='34')
+    env = dict(os.environ, RHOAM_NO_LAUNCHER='1', RHOAM_SAVE_DIR=save,
+               RHOAM_SETTINGS=ini_path, RHOAM_CONTROL=str(args.port), RHOAM_VK_PROF='2',
+               RHOAM_FPS_INTERVAL='1', RHOAM_MAX_INTERVAL='2', RHOAM_SCRIPT_CLOCK='1',
+               RHOAM_INPUT=CONTINUE, RHOAM_TEST_WEATHER='0', RHOAM_PLACE_LOG='0', RHOAM_HITCH_MS='34')
     if not args.visible:
-        env['SAVAGEWIND_HIDDEN'] = '1'
+        env['RHOAM_HIDDEN'] = '1'
     if args.data_root:
-        env['SAVAGEWIND_DATA_ROOT'] = args.data_root
+        env['RHOAM_DATA_ROOT'] = args.data_root
         os.makedirs(os.path.join(args.data_root, 'build'), exist_ok=True)
     env.update(reset_cache(args, run_dir))
     for kv in extra_env:
         k, v = kv.split('=', 1)
         env[k] = v
-    exe = args.exe or os.path.join(args.tree, 'build', 'savagewind.exe' if os.name == 'nt' else 'savagewind')
+    exe = args.exe or os.path.join(args.tree, 'build', 'rhoam.exe' if os.name == 'nt' else 'rhoam')
     log = open(os.path.join(run_dir, 'log.txt'), 'wb')
     if args.vram_mb:
-        env['SAVAGEWIND_VRAM_BUDGET_MB'] = str(args.vram_mb)  # (the budget the trim and the logs see)
-        env.setdefault('SAVAGEWIND_VK_HEAP_COPY_BUDGET_MB', str(args.vram_mb))  # (the heap copy plans for that card too)
+        env['RHOAM_VRAM_BUDGET_MB'] = str(args.vram_mb)  # (the budget the trim and the logs see)
+        env.setdefault('RHOAM_VK_HEAP_COPY_BUDGET_MB', str(args.vram_mb))  # (the heap copy plans for that card too)
     # CREATE_SUSPENDED: the mask and the memory cap are in place before any thread runs
     flags = 0x4 if (os.name == 'nt' and (affinity or args.ram_mb)) else 0
     argv = [exe] if args.data_root else [exe, 'extracted']  # (a data root of its own: its extracted/, as a player's)
@@ -590,7 +590,7 @@ def measure(game, args, log_path, route, run_dir, tag):
         game.cmd('sample', 'start', args.sample, args.sample_us)
         time.sleep(args.sample)
         if game.poll(['sample', 'status'], ('done',), 120) == 'done':
-            exe = args.exe or os.path.join(args.tree, 'build', 'savagewind.exe')
+            exe = args.exe or os.path.join(args.tree, 'build', 'rhoam.exe')
             shares = sample_shares(exe, os.path.join(game_cwd(args), 'build', 'samples.txt'))
 
     presents = th_b['presents'] - th_a['presents']
@@ -694,10 +694,10 @@ def run_route(args, w, f, size, i, route, attempt):
     shutil.rmtree(run_dir, ignore_errors=True)
     os.makedirs(run_dir)
     while os.name != 'nt' and others(args.tree):  # (Linux: the player is playing; wait)
-        print('{:34} waiting: savagewind running ({})'.format(tag, ', '.join(others(args.tree))), flush=True)
+        print('{:34} waiting: rhoam running ({})'.format(tag, ', '.join(others(args.tree))), flush=True)
         time.sleep(30)
     busy = others(args.tree)
-    proc, log = launch(args, run_dir, size, args.affinity, args.env + ['SAVAGEWIND_TEST_WARP=' + route[1]])
+    proc, log = launch(args, run_dir, size, args.affinity, args.env + ['RHOAM_TEST_WARP=' + route[1]])
     game = None
     try:
         game = Game(args.port)
@@ -752,7 +752,7 @@ def boot(args):
     run_dir = os.path.join(args.out, 'boot')
     shutil.rmtree(run_dir, ignore_errors=True)
     os.makedirs(run_dir)
-    proc, log = launch(args, run_dir, args.size[0], args.affinity, args.env + ['SAVAGEWIND_TEST_WARP=' + args.place])
+    proc, log = launch(args, run_dir, args.size[0], args.affinity, args.env + ['RHOAM_TEST_WARP=' + args.place])
     game = Game(args.port)
     wait_world(game, proc, args.boot)
     game.close()
@@ -844,7 +844,7 @@ def main(argv=None):
     bp = sub.add_parser('boot')
     rp.add_argument('--tree', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     rp.add_argument('--save', required=True, help='save folder to copy for each boot (holds save_0)')
-    rp.add_argument('--ini', help='settings to start from (default: <tree>/savagewind.ini)')
+    rp.add_argument('--ini', help='settings to start from (default: <tree>/rhoam.ini)')
     rp.add_argument('--out', required=True)
     rp.add_argument('--config', default='base', help='label for this configuration (CSV column)')
     rp.add_argument('--size', nargs='+', default=['2560x1440'])
@@ -859,24 +859,24 @@ def main(argv=None):
     rp.add_argument('--affinity', type=lambda s: int(s, 0), default=0, help='CPU mask, e.g. 0xff (logical processors 0-7)')
     rp.add_argument('--env', nargs='*', default=[], help='extra VAR=value for the game')
     rp.add_argument('--ram-mb', type=int, default=0, help='Windows: hard working-set cap of the game process (MB)')
-    rp.add_argument('--vram-mb', type=int, default=0, help='video memory budget the game sees (SAVAGEWIND_VRAM_BUDGET_MB)')
+    rp.add_argument('--vram-mb', type=int, default=0, help='video memory budget the game sees (RHOAM_VRAM_BUDGET_MB)')
     rp.add_argument('--potato', action='store_true', help='a weak PC: 4 cores without SMT, 1280x720, 4 GB of RAM for '
                     'the game, a 2 GB card (unless --affinity / --size / --ram-mb / --vram-mb say otherwise), the '
                     "console's shadow resolution")
     rp.add_argument('--top', type=int, default=3)
     rp.add_argument('--sample', type=float, default=5, help='seconds of stack samples for the thread shares (0: none)')
     rp.add_argument('--sample-us', type=int, default=2000, help='stack sample interval (us)')
-    rp.add_argument('--exe', help='game executable (default: <tree>/build/savagewind[.exe]; Linux: an AppImage)')
-    rp.add_argument('--data-root', help='SAVAGEWIND_DATA_ROOT for the game (a set-up data root of its own)')
+    rp.add_argument('--exe', help='game executable (default: <tree>/build/rhoam[.exe]; Linux: an AppImage)')
+    rp.add_argument('--data-root', help='RHOAM_DATA_ROOT for the game (a set-up data root of its own)')
     rp.add_argument('--cache-reset', help='before each boot, the data root\'s cache/ replaced by a copy of <dir>/cache '
                     'and the Mesa shader cache started from <dir>/mesa (or empty): a first boot after setup')
     rp.add_argument('--look-wait', type=float, default=30, help='seconds to wait for a camera after a boot or hop')
     rp.add_argument('--trace-from-boot', action='store_true', help='frame trace from the first world frames to the end '
                     'of the window (the hitches of a first boot), not just the window')
     rp.add_argument('--no-trace', action='store_true', help='no memstats / frametrace (to measure their own cost)')
-    rp.add_argument('--visible', action='store_true', help='a visible window (default: SAVAGEWIND_HIDDEN=1)')
+    rp.add_argument('--visible', action='store_true', help='a visible window (default: RHOAM_HIDDEN=1)')
     rp.add_argument('--fullscreen', action='store_true', help='fullscreen (default: a window of --size)')
-    bp.add_argument('--place', default='plateau', help='SAVAGEWIND_TEST_WARP place')
+    bp.add_argument('--place', default='plateau', help='RHOAM_TEST_WARP place')
     for a in rp._actions[1:]:
         if a.dest not in ('runs', 'routes', 'duration', 'settle', 'after_boot', 'top', 'config', 'sample', 'sample_us', 'first_run'):
             bp._add_action(a)
@@ -888,7 +888,7 @@ def main(argv=None):
     if os.name == 'nt':  # (nm for the stack samples' symbols; the game's runtime DLLs)
         os.environ['PATH'] = r'C:\msys64\ucrt64\bin;' + os.environ.get('PATH', '')
     if args.action in ('run', 'boot'):
-        args.ini = args.ini or os.path.join(args.tree, 'savagewind.ini')
+        args.ini = args.ini or os.path.join(args.tree, 'rhoam.ini')
         if args.potato:
             args.affinity = args.affinity or one_per_core(4)
             args.size = args.size if '--size' in (argv or sys.argv) else ['1280x720']

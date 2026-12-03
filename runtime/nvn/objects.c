@@ -46,10 +46,10 @@ static uint32_t device_integer(uint32_t which) {
         [98] = 0x20,                               // (per device)
         [99] = 0x100, [100] = 0x10, [101] = 0xffff, [102] = 0xffff, [103] = 0x100, [104] = 0x3fff,
     };
-    if (which < 128) {  // SAVAGEWIND_NVN_LOG: which device integers the game reads
+    if (which < 128) {  // RHOAM_NVN_LOG: which device integers the game reads
         static uint8_t seen[128];
         static int log = -1;
-        if (log < 0) log = getenv("SAVAGEWIND_NVN_LOG") != NULL;
+        if (log < 0) log = getenv("RHOAM_NVN_LOG") != NULL;
         if (log && !seen[which]) { seen[which] = 1; LOG("[nvn] device integer %u\n", which); }
     }
     return which < sizeof v / sizeof *v ? v[which] : 0;
@@ -135,13 +135,13 @@ NVN(nvnQueueGetTotalControlMemoryUsed) { RET(0); }
 NVN(nvnQueueGetTotalComputeMemoryUsed) { RET(0); }
 NVN(nvnQueueResetMemoryUsageCounts) { (void)c; }
 // The backend's work (submits, presents, GPU waits) lets the thread's core go (kernel_host_work_begin).
-// SAVAGEWIND_HOST_WORK_CORE=1: keep holding it (as before).
+// RHOAM_HOST_WORK_CORE=1: keep holding it (as before).
 static bool host_work(void) {
     static int on = -1;
-    if (on < 0) on = !getenv("SAVAGEWIND_HOST_WORK_CORE");
+    if (on < 0) on = !getenv("RHOAM_HOST_WORK_CORE");
     return on;
 }
-// SAVAGEWIND_TIMELINE=<first frame>:<frames>: "[tl]" lines (ms, guest thread, event) for submits, fences, GPU
+// RHOAM_TIMELINE=<first frame>:<frames>: "[tl]" lines (ms, guest thread, event) for submits, fences, GPU
 // waits and presents of those presented frames: who waits for whom within a frame.
 uint64_t renderer_present_count(void);
 uint64_t vk_completed_seq(void);
@@ -149,7 +149,7 @@ uint64_t renderer_fence_seq(void);
 bool nvn_timeline(void) {
     static int64_t from = -2, count;
     if (from == -2) {
-        const char *e = getenv("SAVAGEWIND_TIMELINE");
+        const char *e = getenv("RHOAM_TIMELINE");
         from = -1;
         if (e) { from = atoll(e); const char *c = strchr(e, ':'); count = c ? atoll(c + 1) : 60; }
     }
@@ -168,8 +168,8 @@ bool nvn_timeline(void) {
 // waits where it would wait for the GPU on the console (nvnSyncWait, nvnQueueFinish): for the queue to get past the
 // fence, then for the GPU. The commands read guest memory when they run, as the GPU reads it when it gets to them: the
 // game fences its CPU writes to memory in use (as it must on the console).
-// At most QUEUE_AHEAD presents wait in the queue (SAVAGEWIND_QUEUE_AHEAD, default 1): a guest further ahead waits.
-// SAVAGEWIND_ASYNC_EXEC=0: everything runs on the calling thread (as before).
+// At most QUEUE_AHEAD presents wait in the queue (RHOAM_QUEUE_AHEAD, default 1): a guest further ahead waits.
+// RHOAM_ASYNC_EXEC=0: everything runs on the calling thread (as before).
 enum { QOP_EXEC, QOP_FENCE, QOP_PRESENT, QOP_TEXTURE_FINALIZE, QOP_SYNC_FREE };
 typedef struct { int op; uint64_t a; void *p; } QOp;
 #define QCAP 4096
@@ -182,21 +182,21 @@ static pthread_cond_t g_q_work = PTHREAD_COND_INITIALIZER, g_q_progress = PTHREA
 static bool async_exec(void) {
     static int on = -1;
     if (on < 0) {
-        const char *e = getenv("SAVAGEWIND_ASYNC_EXEC");
+        const char *e = getenv("RHOAM_ASYNC_EXEC");
         on = !e || atoi(e) != 0;
-        if (getenv("SAVAGEWIND_QUEUE_AHEAD")) g_q_ahead = atoi(getenv("SAVAGEWIND_QUEUE_AHEAD")) > 0 ? atoi(getenv("SAVAGEWIND_QUEUE_AHEAD")) : 1;
+        if (getenv("RHOAM_QUEUE_AHEAD")) g_q_ahead = atoi(getenv("RHOAM_QUEUE_AHEAD")) > 0 ? atoi(getenv("RHOAM_QUEUE_AHEAD")) : 1;
         LOG("[nvn] command lists run %s\n", on ? "on the submission thread" : "on the submitting thread");
     }
     return on;
 }
 
-// SAVAGEWIND_FRAME_LOG=2: an "[fsplit]" line per present with when each step of the frame happened, in ms before the
+// RHOAM_FRAME_LOG=2: an "[fsplit]" line per present with when each step of the frame happened, in ms before the
 // present ends: the main thread's VFR update and its GPU wait (nvnSyncWait), the submit, the list's translation, the
-// present's turn (cheap enough to leave the timing alone, unlike SAVAGEWIND_TIMELINE)
+// present's turn (cheap enough to leave the timing alone, unlike RHOAM_TIMELINE)
 uint64_t g_fs_vfr, g_fs_sync0, g_fs_sync1, g_fs_submit, g_fs_x0, g_fs_x1, g_fs_pace;
 static int frame_split(void) {
     static int on = -1;
-    if (on < 0) on = getenv("SAVAGEWIND_FRAME_LOG") && atoi(getenv("SAVAGEWIND_FRAME_LOG")) == 2;
+    if (on < 0) on = getenv("RHOAM_FRAME_LOG") && atoi(getenv("RHOAM_FRAME_LOG")) == 2;
     return on;
 }
 static void frame_split_log(void) {
@@ -353,10 +353,10 @@ NVN(nvnSyncWait) {  // NVN_SYNC_WAIT_RESULT_ALREADY_SIGNALED
     SW_ZONE("nvnSyncWait");
     static int flush = -1;
     static uint64_t n;
-    if (flush < 0) flush = getenv("SAVAGEWIND_SYNC_FLUSH") ? 1 : 0;
-    if (getenv("SAVAGEWIND_LOG_SYNC") && n++ % 60 == 0) LOG("[nvn] SyncWait #%llu (lr %llx)\n", (unsigned long long)n, c->x[30]);
-    static int whole = -1;  // SAVAGEWIND_SYNC_ALL=1: old behaviour, wait for all submitted work
-    if (whole < 0) whole = getenv("SAVAGEWIND_SYNC_ALL") ? 1 : 0;
+    if (flush < 0) flush = getenv("RHOAM_SYNC_FLUSH") ? 1 : 0;
+    if (getenv("RHOAM_LOG_SYNC") && n++ % 60 == 0) LOG("[nvn] SyncWait #%llu (lr %llx)\n", (unsigned long long)n, c->x[30]);
+    static int whole = -1;  // RHOAM_SYNC_ALL=1: old behaviour, wait for all submitted work
+    if (whole < 0) whole = getenv("RHOAM_SYNC_ALL") ? 1 : 0;
     NvnSync *s = sync_of(A(0));
     TL("syncwait %llx seq %llu ticket %llu (fence seq now %llu, done %llu, lr %llx)", (unsigned long long)A(0),
        (unsigned long long)s->seq, (unsigned long long)s->ticket, (unsigned long long)renderer_fence_seq(),
@@ -568,7 +568,7 @@ static void builder_layout(uint64_t b, TexLayout *t) {
     // from the driver default: NVNpackagedTextureLayout's low word is log2(GOBs per block).
     uint64_t pl = G(uint64_t, b, 0x50);
     if (pl && (uint32_t)pl <= 5) t->block_height_log2 = (uint32_t)pl;
-    if (pl && getenv("SAVAGEWIND_LOG_PACKAGED")) {
+    if (pl && getenv("RHOAM_LOG_PACKAGED")) {
         static int n;
         if (n++ < 4000) LOG("[nvn] packaged layout %016llx fmt %#x %ux%u lv %u -> default bh %u\n", pl, G(uint32_t, b, 0x20), t->width, t->height, t->levels, t->block_height_log2);
     }
@@ -643,7 +643,7 @@ static bool tex_set_has(uintptr_t p) {  // (lock held)
 // held the frame before (the exposure chain, the post-process steps). Each one got a new host object that only a
 // reboot frees: ~20 KB a frame, GBs after hours without a frame-rate limit (#102). One initialized like an existing
 // one is that one: same memory, same shape, so commands recorded with either read the same thing.
-// SAVAGEWIND_NO_TEXTURE_REUSE=1: a new host object every time, as before.
+// RHOAM_NO_TEXTURE_REUSE=1: a new host object every time, as before.
 typedef struct {
     TexLayout layout;
     uint32_t target, format, flags, width, height, depth, levels, samples, ds_mode;
@@ -728,7 +728,7 @@ NVN(nvnTextureInitialize) {
         LOG("[nvn] video texture %p: %ux%u fmt %#x flags %#x target %u addr %llx stride %llu\n", t, t->width, t->height,
             t->format, t->flags, t->target, t->addr, t->stride);
     static int same = -1;
-    if (same < 0) same = getenv("SAVAGEWIND_NO_TEXTURE_REUSE") == NULL;
+    if (same < 0) same = getenv("RHOAM_NO_TEXTURE_REUSE") == NULL;
     pthread_mutex_lock(&g_tex_lock);
     NvnTexture *had = same ? key_find(t) : NULL;
     if (had) {
@@ -857,7 +857,7 @@ NVN(nvnTextureWriteTexels) {
     const NvnTextureView *v = A(1) ? (const NvnTextureView *)AP(1) : NULL;
     const int32_t *r = AP(2);  // xoffset, yoffset, zoffset, width, height, depth
     if (!t || !r || !t->addr || !t->layout.fmt) return;
-    if (getenv("SAVAGEWIND_LOG_COPIES")) {  // (debugging)
+    if (getenv("RHOAM_LOG_COPIES")) {  // (debugging)
         static int n;
         if (n++ < 200)
             LOG("[copy] WriteTexels #%llu %ux%ux%u target %u f%#x region %d,%d,%d %dx%dx%d view set %#x level %u layer %u\n",
@@ -1158,9 +1158,9 @@ NVN(nvnWindowGetPresentInterval) { RET(WIN->interval); }
 // frame_loop_interval_ret, 1.8.2 0x7001012a34; x19 = the framework). It times each frame ([fw+0x250], 19.2 MHz system
 // ticks, from the frame's start to the end of its calc and draw) and goes to interval 3 (20 fps) after three frames in
 // a row over 1.9 vsyncs (31.7 ms), back to 2 after a few fast ones; [fw+0x234] is the highest interval it may pick (3).
-// SAVAGEWIND_LOG_FRAMETIME=<ms>: frames whose game time is over that, and every change of interval (tests).
-// SAVAGEWIND_MAX_INTERVAL=2: the game never picks 3, so its step per frame is fixed and a scripted run takes the same
-// path every time (benchmarks; with 3 allowed, the path depends on the frame times). The default while Savage Wind
+// RHOAM_LOG_FRAMETIME=<ms>: frames whose game time is over that, and every change of interval (tests).
+// RHOAM_MAX_INTERVAL=2: the game never picks 3, so its step per frame is fixed and a scripted run takes the same
+// path every time (benchmarks; with 3 allowed, the path depends on the frame times). The default while Rhoam
 // paces the frames and sets the game's clock (runtime/hle/framepace.c): the interval no longer sets either.
 #define FRAME_LOOP_LR g_site.frame_loop_interval_ret
 NVN(nvnWindowSetPresentInterval) {
@@ -1168,9 +1168,9 @@ NVN(nvnWindowSetPresentInterval) {
     if (c->x[30] == FRAME_LOOP_LR) {
         uint64_t fw = c->x[19];
         static int log_ms = -2, max_iv = -1;
-        if (log_ms == -2) { const char *e = getenv("SAVAGEWIND_LOG_FRAMETIME"); log_ms = e ? atoi(e) : -1; }
+        if (log_ms == -2) { const char *e = getenv("RHOAM_LOG_FRAMETIME"); log_ms = e ? atoi(e) : -1; }
         if (max_iv < 0) {
-            const char *e = getenv("SAVAGEWIND_MAX_INTERVAL");
+            const char *e = getenv("RHOAM_MAX_INTERVAL");
             max_iv = e ? atoi(e) : framepace_on() ? 2 : 0;
         }
         uint32_t *max_field = (uint32_t *)(uintptr_t)(fw + 0x234);
@@ -1208,14 +1208,14 @@ NVN(nvnQueueAcquireTexture) {
 // game ran as fast as the host let it (BOTW's main menu at 130 fps, its animations too fast). A present now waits
 // for its frame's turn on a steady grid: 1 / the frame rate (Video > Frame rate, 30 in the menus; runtime/hle/
 // framepace.c) after the last one, and tells framepace.c when it went out (the game's clock follows it).
-// SAVAGEWIND_FRAMEPACE=0 (the game's own pacing): interval x 1/60 s after the last one, and never sooner than
-// SAVAGEWIND_FPS_CAP allows (default 60; 0 = no cap).
+// RHOAM_FRAMEPACE=0 (the game's own pacing): interval x 1/60 s after the last one, and never sooner than
+// RHOAM_FPS_CAP allows (default 60; 0 = no cap).
 uint64_t g_pace_sleep_ns;  // (VK_PROF hitch lines) time present_pace slept
 static void present_pace(int interval) {
     SW_ZONE("present pace");
     static int cap = -1;
     static uint64_t last;
-    if (cap < 0) cap = getenv("SAVAGEWIND_FPS_CAP") ? atoi(getenv("SAVAGEWIND_FPS_CAP")) : 60;
+    if (cap < 0) cap = getenv("RHOAM_FPS_CAP") ? atoi(getenv("RHOAM_FPS_CAP")) : 60;
     uint64_t period;
     if (framepace_on()) period = framepace_period_ns();
     else {

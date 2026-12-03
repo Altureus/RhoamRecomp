@@ -127,7 +127,7 @@ ImFont *append(ImFontAtlas *atlas, const unsigned char *src, size_t size,
 static unsigned char *font_archive(size_t *size) {
     if (!g_romfs_dir) return nullptr;
     char path[1200];
-    const char *overlay = getenv("SAVAGEWIND_ROMFS_OVERLAY");
+    const char *overlay = getenv("RHOAM_ROMFS_OVERLAY");
     FILE *file = nullptr;
     if (overlay && *overlay) {
         snprintf(path, sizeof path, "%s/Font/Font_EU.sbfarc", overlay);

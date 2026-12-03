@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Launch options: the table of environment flags the start screen suggests (runtime/launch_flags_table.c).
 
-Scans runtime/ for every "SAVAGEWIND_*" name the code passes to getenv() or to a helper such as env_int(), works out
+Scans runtime/ for every "RHOAM_*" name the code passes to getenv() or to a helper such as env_int(), works out
 what kind of value each takes, and joins that with tools/launch_flags_curated.txt (which flags can't be added from the
 start screen, which are suggested first, and what each does in one line).
 
@@ -24,7 +24,7 @@ CURATED = os.path.join(ROOT, 'tools', 'launch_flags_curated.txt')
 SCAN_EXT = ('.c', '.h', '.cpp', '.m', '.mm')
 SKIP = {'launch_flags_table.c'}  # (this table itself)
 
-NAME = r'SAVAGEWIND_[A-Z0-9_]+'
+NAME = r'RHOAM_[A-Z0-9_]+'
 LITERAL = re.compile(r'[(,]\s*"(' + NAME + r')"')
 NUMERIC = re.compile(r'\b(atoi|atol|atoll|atof|strtol|strtoul|strtoll|strtoull|strtod|sscanf|env_int|env_factor|env_float|env_long)\b')
 TEXTUSE = re.compile(r'\b(strcmp|strncmp|strcasecmp|strstr|strchr|strdup|snprintf|sprintf|fopen|open|stat|memcmp)\b')
@@ -90,7 +90,7 @@ def curated():
 def group_of(name, cur):
     if name in cur:
         return cur[name][0]
-    words = set(name[len('SAVAGEWIND_'):].split('_'))
+    words = set(name[len('RHOAM_'):].split('_'))
     return 'dev' if words & DEV_WORDS else 'other'
 
 

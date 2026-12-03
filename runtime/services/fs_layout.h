@@ -1,5 +1,5 @@
-#ifndef SAVAGEWIND_FS_LAYOUT_H
-#define SAVAGEWIND_FS_LAYOUT_H
+#ifndef RHOAM_FS_LAYOUT_H
+#define RHOAM_FS_LAYOUT_H
 
 #include <stdbool.h>
 

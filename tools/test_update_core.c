@@ -12,8 +12,8 @@ static int fails;
 #define RELEASE(tag, draft, assets) \
     "{\"tag_name\":\"" tag "\",\"draft\":" draft ",\"prerelease\":true,\"body\":\"notes \\\"quoted\\\" \\u00e9\"," \
     "\"html_url\":\"https://example.test/" tag "\",\"author\":{\"login\":\"x\",\"n\":[1,2,{\"a\":null}]},\"assets\":[" assets "]}"
-#define ZIP(v) ASSET("SavageWind-" v "-windows.zip", "https://example.test/" v ".zip", 1000)
-#define SIG(v) ASSET("SavageWind-" v "-windows.zip.sig", "https://example.test/" v ".sig", 128)
+#define ZIP(v) ASSET("Rhoam-" v "-windows.zip", "https://example.test/" v ".zip", 1000)
+#define SIG(v) ASSET("Rhoam-" v "-windows.zip.sig", "https://example.test/" v ".sig", 128)
 
 static void versions(void) {
     CHECK(uc_version_valid("0.5.1-alpha.5"));
@@ -47,7 +47,7 @@ static void pick(void) {
     CHECK(uc_pick_release(newest_first, "0.5.0-alpha.5", "-windows.zip", &r, &unsig) == UC_PICK_UPDATE);
     CHECK(!strcmp(r.version, "0.5.2-alpha.5"));
     CHECK(!strcmp(r.tag, "v0.5.2-alpha.5"));
-    CHECK(!strcmp(r.zip_name, "SavageWind-0.5.2-alpha.5-windows.zip"));
+    CHECK(!strcmp(r.zip_name, "Rhoam-0.5.2-alpha.5-windows.zip"));
     CHECK(!strcmp(r.zip_url, "https://example.test/0.5.2-alpha.5.zip"));
     CHECK(!strcmp(r.sig_url, "https://example.test/0.5.2-alpha.5.sig"));
     CHECK(!strcmp(r.digest, H64));
@@ -65,7 +65,7 @@ static void pick(void) {
     static const char passed_over[] =
         "[" RELEASE("v0.9.0-alpha.9", "true", ZIP("0.9.0-alpha.9") "," SIG("0.9.0-alpha.9")) ","
             RELEASE("nightly", "false", ZIP("nightly") "," SIG("nightly")) ","
-            RELEASE("v0.8.0-alpha.8", "false", ASSET("Savage_Wind-0.8.0-alpha.8-x86_64.AppImage", "https://example.test/a", 5)) ","
+            RELEASE("v0.8.0-alpha.8", "false", ASSET("Rhoam-0.8.0-alpha.8-x86_64.AppImage", "https://example.test/a", 5)) ","
             RELEASE("v0.7.0-alpha.7", "false", ZIP("0.7.0-alpha.7")) ","
             RELEASE("v0.5.1-alpha.5", "false", ZIP("0.5.1-alpha.5") "," SIG("0.5.1-alpha.5")) "]";
     CHECK(uc_pick_release(passed_over, "0.5.0-alpha.5", "-windows.zip", &r, &unsig) == UC_PICK_UPDATE);
@@ -84,7 +84,7 @@ static void pick(void) {
 }
 
 static void paths(void) {
-    CHECK(uc_path_safe("savagewind.exe"));
+    CHECK(uc_path_safe("rhoam.exe"));
     CHECK(uc_path_safe("zig/lib/std/os.zig"));
     CHECK(uc_path_safe("SW Update.exe"));
     CHECK(uc_path_safe("colour-luts/a.cube"));
@@ -108,42 +108,42 @@ static void paths(void) {
     CHECK(!uc_path_safe("trailing."));
     CHECK(!uc_path_safe("trailing "));
     CHECK(!uc_path_safe("what?.exe"));
-    CHECK(!strcmp(uc_strip_top("Savage Wind/zig/zig.exe"), "zig/zig.exe"));
-    CHECK(!uc_strip_top("Savage Wind/"));
+    CHECK(!strcmp(uc_strip_top("Rhoam/zig/zig.exe"), "zig/zig.exe"));
+    CHECK(!uc_strip_top("Rhoam/"));
     CHECK(!uc_strip_top("Other/zig.exe"));
-    CHECK(!uc_strip_top("savagewind.exe"));
+    CHECK(!uc_strip_top("rhoam.exe"));
 }
 
 static void manifests(void) {
     UcManifest m;
     char why[120];
     static const char good[] =
-        "savagewind-update-manifest 1\r\nversion 0.5.1-alpha.5\n"
-        "f " H64 " 12 savagewind.exe\nf " H64 " 0 zig/lib/empty file.txt\n";
+        "rhoam-update-manifest 1\r\nversion 0.5.1-alpha.5\n"
+        "f " H64 " 12 rhoam.exe\nf " H64 " 0 zig/lib/empty file.txt\n";
     CHECK(uc_manifest_parse(good, &m, why, sizeof why));
     CHECK(m.count == 2);
     CHECK(!strcmp(m.version, "0.5.1-alpha.5"));
     CHECK(m.files[0].size == 12);
     CHECK(!strcmp(m.files[1].path, "zig/lib/empty file.txt"));
-    CHECK(uc_manifest_find(&m, "SAVAGEWIND.EXE") != NULL);
-    CHECK(uc_manifest_find(&m, "savagewind.ex") == NULL);
+    CHECK(uc_manifest_find(&m, "RHOAM.EXE") != NULL);
+    CHECK(uc_manifest_find(&m, "rhoam.ex") == NULL);
     CHECK(uc_manifest_find(&m, "zig/lib/empty") == NULL);
     uc_manifest_free(&m);
 
     static const char *const bad[] = {
         "",
         "hello\n",
-        "savagewind-update-manifest 2\nversion 0.5.1\nf " H64 " 1 a\n",
-        "savagewind-update-manifest 1\nf " H64 " 1 a\n",
-        "savagewind-update-manifest 1\nversion nope\nf " H64 " 1 a\n",
-        "savagewind-update-manifest 1\nversion 0.5.1\n",
-        "savagewind-update-manifest 1\nversion 0.5.1\nf abc 1 a\n",
-        "savagewind-update-manifest 1\nversion 0.5.1\nf " H64 " x a\n",
-        "savagewind-update-manifest 1\nversion 0.5.1\nf " H64 " 1\n",
-        "savagewind-update-manifest 1\nversion 0.5.1\nf " H64 " 1 ../evil.exe\n",
-        "savagewind-update-manifest 1\nversion 0.5.1\nf " H64 " 1 C:/evil.exe\n",
-        "savagewind-update-manifest 1\nversion 0.5.1\nf " H64 " 1 a\nf " H64 " 1 A\n",
-        "savagewind-update-manifest 1\nversion 0.5.1\nwhat is this\n",
+        "rhoam-update-manifest 2\nversion 0.5.1\nf " H64 " 1 a\n",
+        "rhoam-update-manifest 1\nf " H64 " 1 a\n",
+        "rhoam-update-manifest 1\nversion nope\nf " H64 " 1 a\n",
+        "rhoam-update-manifest 1\nversion 0.5.1\n",
+        "rhoam-update-manifest 1\nversion 0.5.1\nf abc 1 a\n",
+        "rhoam-update-manifest 1\nversion 0.5.1\nf " H64 " x a\n",
+        "rhoam-update-manifest 1\nversion 0.5.1\nf " H64 " 1\n",
+        "rhoam-update-manifest 1\nversion 0.5.1\nf " H64 " 1 ../evil.exe\n",
+        "rhoam-update-manifest 1\nversion 0.5.1\nf " H64 " 1 C:/evil.exe\n",
+        "rhoam-update-manifest 1\nversion 0.5.1\nf " H64 " 1 a\nf " H64 " 1 A\n",
+        "rhoam-update-manifest 1\nversion 0.5.1\nwhat is this\n",
     };
     for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) {
         why[0] = 0;
@@ -196,10 +196,10 @@ static void appimage_assets(void) {
     UcRelease r;
     static const char list[] =
         "[" RELEASE("v0.5.2-alpha.5", "false",
-            ASSET("Savage_Wind-0.5.2-alpha.5-x86_64.AppImage", "https://example.test/x", 7) ","
-            ASSET("Savage_Wind-0.5.2-alpha.5-x86_64.AppImage.sig", "https://example.test/x.sig", 1) ","
-            ASSET("Savage_Wind-0.5.2-alpha.5-aarch64.AppImage", "https://example.test/a", 9) ","
-            ASSET("Savage_Wind-0.5.2-alpha.5-aarch64.AppImage.sig", "https://example.test/a.sig", 1) ","
+            ASSET("Rhoam-0.5.2-alpha.5-x86_64.AppImage", "https://example.test/x", 7) ","
+            ASSET("Rhoam-0.5.2-alpha.5-x86_64.AppImage.sig", "https://example.test/x.sig", 1) ","
+            ASSET("Rhoam-0.5.2-alpha.5-aarch64.AppImage", "https://example.test/a", 9) ","
+            ASSET("Rhoam-0.5.2-alpha.5-aarch64.AppImage.sig", "https://example.test/a.sig", 1) ","
             ZIP("0.5.2-alpha.5")) "]";
     CHECK(uc_pick_release(list, "0.5.1-alpha.5", "-x86_64.AppImage", &r, NULL) == UC_PICK_UPDATE);
     CHECK(!strcmp(r.zip_url, "https://example.test/x") && !strcmp(r.sig_url, "https://example.test/x.sig") && r.zip_size == 7);
@@ -222,18 +222,18 @@ static bool has_file(const char *dir, const char *name) {
 #define IS(x, want) CHECK((x) && !strcmp((x), want))
 
 static void launchers(void) {
-    const char *d = "D:\\Games\\Savage Wind", *u = "D:\\Games";
+    const char *d = "D:\\Games\\Rhoam", *u = "D:\\Games";
     FILES("x|y");
     CHECK(!INSTALLED(d, u, NULL));  // a plain folder: SW Update's
     CHECK(!INSTALLED(d, u, ""));
     CHECK(!INSTALLED(d, u, "0"));
     IS(INSTALLED(d, u, "1"), "RecompLauncher");
-    FILES("D:\\Games\\Savage Wind|.quiver-version");
+    FILES("D:\\Games\\Rhoam|.quiver-version");
     IS(INSTALLED(d, u, NULL), "Quiver Launcher");
     FILES("D:\\Games|.quiver-version");  // (the zip's top folder kept)
     IS(INSTALLED(d, u, NULL), "Quiver Launcher");
     CHECK(!INSTALLED(d, "", NULL));  // (no folder above: nothing looked for there)
-    FILES("D:\\Games\\Savage Wind|version.txt");
+    FILES("D:\\Games\\Rhoam|version.txt");
     IS(INSTALLED(d, u, NULL), "GitHub Launcher");
     FILES("D:\\Games|version.txt");  // a lone version.txt above: anyone's
     CHECK(!INSTALLED(d, u, NULL));
@@ -242,20 +242,20 @@ static void launchers(void) {
     FILES("D:\\Games|version.txt", "D:\\Games|selected_executable.txt");
     IS(INSTALLED(d, u, NULL), "GitHub Launcher");
     FILES("x|y");
-    IS(INSTALLED("C:\\Recomp Library\\Savage Wind", "C:\\Recomp Library", NULL), "RecompLauncher");
-    IS(INSTALLED("/home/p/Games/Recomp Library/savage-wind", "/home/p/Games/Recomp Library", NULL), "RecompLauncher");
+    IS(INSTALLED("C:\\Recomp Library\\Rhoam", "C:\\Recomp Library", NULL), "RecompLauncher");
+    IS(INSTALLED("/home/p/Games/Recomp Library/rhoam", "/home/p/Games/Recomp Library", NULL), "RecompLauncher");
     IS(INSTALLED("C:\\RECOMP LIBRARY", "C:", NULL), "RecompLauncher");
-    CHECK(!INSTALLED("C:\\My Recomp Library Backup\\Savage Wind", "C:\\My Recomp Library Backup", NULL));
-    CHECK(!INSTALLED("/home/p/Games/Savage Wind", "/home/p/Games", NULL));
+    CHECK(!INSTALLED("C:\\My Recomp Library Backup\\Rhoam", "C:\\My Recomp Library Backup", NULL));
+    CHECK(!INSTALLED("/home/p/Games/Rhoam", "/home/p/Games", NULL));
 }
 
 static void inside(void) {
-    CHECK(uc_path_inside("/tmp/.mount_SavageAbc/usr/bin/savagewind", "/tmp/.mount_SavageAbc"));
-    CHECK(uc_path_inside("/tmp/.mount_SavageAbc/usr/bin/savagewind", "/tmp/.mount_SavageAbc/"));
-    CHECK(!uc_path_inside("/tmp/.mount_SavageAbcd/usr/bin/savagewind", "/tmp/.mount_SavageAbc"));  // (a longer name)
-    CHECK(!uc_path_inside("/home/p/src/SavageWindRecomp/build/savagewind", "/tmp/.mount_QuiverX"));  // inherited
+    CHECK(uc_path_inside("/tmp/.mount_SavageAbc/usr/bin/rhoam", "/tmp/.mount_SavageAbc"));
+    CHECK(uc_path_inside("/tmp/.mount_SavageAbc/usr/bin/rhoam", "/tmp/.mount_SavageAbc/"));
+    CHECK(!uc_path_inside("/tmp/.mount_SavageAbcd/usr/bin/rhoam", "/tmp/.mount_SavageAbc"));  // (a longer name)
+    CHECK(!uc_path_inside("/home/p/src/RhoamRecomp/build/rhoam", "/tmp/.mount_QuiverX"));  // inherited
     CHECK(!uc_path_inside("/tmp/.mount_SavageAbc", "/tmp/.mount_SavageAbc"));
-    CHECK(!uc_path_inside("/usr/bin/savagewind", ""));
+    CHECK(!uc_path_inside("/usr/bin/rhoam", ""));
 }
 
 int main(void) {

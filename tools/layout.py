@@ -1,7 +1,7 @@
 """Guest addresses of the exefs modules: the one place that decides them.
 
 The Switch loader puts a process's modules back to back in load order (rtld, main, subsdk0..9, sdk), each one as
-big as its image (text, rodata, data + bss) rounded up to a 4 KiB page, from a 2 MiB-aligned start. Savage Wind does
+big as its image (text, rodata, data + bss) rounded up to a 4 KiB page, from a 2 MiB-aligned start. Rhoam does
 the same without rtld, whose work the runtime does itself (runtime/loader.c, runtime/main.c), so main starts the
 module area at MAIN_BASE and the modules may be any size the area holds.
 

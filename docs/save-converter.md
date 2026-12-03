@@ -1,11 +1,11 @@
 # Importing Wii U / Cemu saves
 
-Savage Wind Configuration can import a *Breath of the Wild* save from the Wii U, or one played in Cemu, and turn it into
-a save Savage Wind can load. You do not need Python or a terminal. It reads only your own files and ships no game data.
+Rhoam Configuration can import a *Breath of the Wild* save from the Wii U, or one played in Cemu, and turn it into
+a save Rhoam can load. You do not need Python or a terminal. It reads only your own files and ships no game data.
 
 ## Use it
 
-1. Close the game and open **Savage Wind Configuration**. Go to **Settings > Saves**. The tab is only on the start
+1. Close the game and open **Rhoam Configuration**. Go to **Settings > Saves**. The tab is only on the start
    screen, not in the in-game menu, because the game must not be running while its saves change.
 2. Choose **Import from Wii U / Cemu...** and pick the Wii U profile folder. In Cemu it is
    `mlc01/usr/save/00050000/<title id>/user/80000001`, the folder with the numbered slots `0`, `1`, ... and
@@ -45,7 +45,7 @@ Each of these ends with "Nothing was changed.", and your saves are exactly as th
 - **That is a Switch save already.** Switch saves are used as they are: copy their files into the save folder instead.
 - **A save file is damaged or incomplete.** The message names the file. A half-copied save lands here.
 - **The game files weren't found / can't be read.** Set up the game files on the start screen first.
-- **Savage Wind is running in a game.** Another Savage Wind has the save folder open (see below). Close the game first,
+- **Rhoam is running in a game.** Another Rhoam has the save folder open (see below). Close the game first,
   then try again.
 - **The save folder is a link.** Moving a link would move the link, not the saves, so the importer stops.
 - **Files could not be read or written.** Close anything that has the save folder open (a file manager window, a
@@ -57,11 +57,11 @@ saves back.
 
 A running game holds a lock on its save folder: the empty file `save.lock` next to `save` (not inside it, so the swap
 never moves it). The operating system drops the lock when the game ends, however it ends, so a crash leaves nothing to
-clean up; the file itself stays. While another Savage Wind holds it, the tab refuses to import or to back up, because
+clean up; the file itself stays. While another Rhoam holds it, the tab refuses to import or to back up, because
 the running game could save over an imported slot, or a backup could copy a file that is half written. Choosing a
 folder to import from is refused straight away, before anything is converted. The game does not wait for the lock: a
 second game started on the same save folder still starts, and logs that the lock is taken. The tab also holds the lock
-while it swaps or copies, so two Savage Winds cannot do that at once. If the lock file cannot be made (a read-only
+while it swaps or copies, so two Rhoams cannot do that at once. If the lock file cannot be made (a read-only
 folder), nothing is locked and nothing is refused.
 
 Closing the start screen or quitting waits for its save worker. A conversion can stop between files and removes its
@@ -71,7 +71,7 @@ process termination. A blocked operating-system file read or move can delay quit
 
 When the tab opens, it removes abandoned dated `save-import-*` folders beside `save`, leaving a live or unconfirmed
 stage alone. If `save` is missing, it keeps every import folder and shows a recovery message naming the newest import
-and dated backup folders. Close Savage Wind and rename the desired folder to `save` to recover it. Imports and backups
+and dated backup folders. Close Rhoam and rename the desired folder to `save` to recover it. Imports and backups
 are disabled while this recovery is needed. **Open save folder** opens the preserved import without creating an empty
 `save` folder. Cleanup does not follow symbolic links or Windows junctions.
 

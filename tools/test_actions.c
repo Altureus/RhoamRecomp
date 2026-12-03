@@ -1,6 +1,6 @@
 // Per-action bindings (runtime/hle/bindings.c, docs/ACTIONS.md): which host input drives each of the game's actions,
 // the answers to the game's hold / pressed queries, the menus falling back to the Switch layer, two actions on one key,
-// the capture and savagewind.ini. No window, controller or game files: a made-up mask table stands in for the game's.
+// the capture and rhoam.ini. No window, controller or game files: a made-up mask table stands in for the game's.
 #include <SDL3/SDL.h>
 #include <assert.h>
 #include <stdio.h>
@@ -272,7 +272,7 @@ static void capture_and_settings(void) {
     assert(g_bind_key[BIND_LS_UP] == walk);
     act_set(BIND_DEV_PAD, ATTACK, ACT_NONE);
 
-    // savagewind.ini: only what differs, and back
+    // rhoam.ini: only what differs, and back
     FILE *f = tmpfile();  // not open_memstream: that is POSIX only and this also runs on Windows
     bind_settings_save(f);
     long len = ftell(f);

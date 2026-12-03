@@ -148,7 +148,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     sub = ap.add_subparsers(dest='action', required=True)
     rp = sub.add_parser('run', allow_abbrev=False)
-    env = os.environ.get('SAVAGEWIND_CONTROL', '')
+    env = os.environ.get('RHOAM_CONTROL', '')
     rp.add_argument('--port', type=swctl.port_number, default=env if env.isascii() and env.isdigit() else '7777')
     rp.add_argument('--wait', type=swctl.seconds, default=30.0, metavar='S', help='startup wait (default: 30)')
     rp.add_argument('--hour', type=swctl.seconds)
@@ -173,7 +173,7 @@ def main(argv=None):
         print('error: ' + str(exc), file=sys.stderr)
         return 1
     except (OSError, ValueError, TypeError) as exc:
-        hint = '; start the game with SAVAGEWIND_CONTROL={} and load a world'.format(args.port) if args.action == 'run' else '; use JSON files written by swbench run'
+        hint = '; start the game with RHOAM_CONTROL={} and load a world'.format(args.port) if args.action == 'run' else '; use JSON files written by swbench run'
         print('error: ' + str(exc) + hint, file=sys.stderr)
         return 2
 

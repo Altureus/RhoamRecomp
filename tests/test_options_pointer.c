@@ -585,7 +585,7 @@ int main(void) {
     rt_pc_cursor_manager(&cpu,0x7000f57da8,0x7000123404);assert(activated_node==other);
     g_settings.pc_cursor=false;pc_cursor_frame();assert(!pc_cursor_active());
     g_settings.pc_cursor=true;ST64(sa+8*0x30,0);pc_cursor_frame();assert(!game_over_screen&&!pc_cursor_active());
-    // Savage Wind's quit question over Options is the same window, with Options still shown under it and its input
+    // Rhoam's quit question over Options is the same window, with Options still shown under it and its input
     // off. The question's buttons take the click; Options must not swallow it (#360).
     ST64(sa+8*0x39,modal);ST64(sa+8*0x34,screen);point[1]=-154;
     pc_cursor_frame();assert(!game_over_screen);

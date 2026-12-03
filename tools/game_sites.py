@@ -1,4 +1,4 @@
-"""Places in the game's main module that Savage Wind patches or reads, found by pattern for each game version.
+"""Places in the game's main module that Rhoam patches or reads, found by pattern for each game version.
 
     game_sites.py find <exefs/main>      every site in that main module: what its pattern finds, against the
                                          addresses known for that build (a new version: the table to add)
@@ -27,11 +27,11 @@ One pattern serves every version while the code around a site stays the same. Wh
 takes a list of (pattern, at) instead: the first that finds exactly one place wins (each must find one place, or
 none, in every version).
 
-The versions Savage Wind can set up are VERSIONS (the same list as runtime/game_versions.h, which the configuration
+The versions Rhoam can set up are VERSIONS (the same list as runtime/game_versions.h, which the configuration
 screen checks: tools/test_game_sites.py compares them). The builds in KNOWN also list every site's address: there a
 pattern has to find exactly that place (the self-check), and a pattern that no longer finds exactly one place falls
 back to the listed address with a warning. A build not in KNOWN needs every pattern to find exactly one place.
-docs/SAVAGE-WIND.md ("Versiones del juego") has the steps for a new version.
+docs/RHOAM.md ("Versiones del juego") has the steps for a new version.
 """
 import re
 import struct
@@ -1273,7 +1273,7 @@ def for_module(nso, base, allow_unsupported=False, log=None):
     allow_unsupported (bringing up a new version: its sites must then all be found by pattern)."""
     v = supported_version(nso.build_id)
     if not v or not v.supported:
-        what = f'version {v.name}, not supported yet' if v else 'not a version Savage Wind knows'
+        what = f'version {v.name}, not supported yet' if v else 'not a version Rhoam knows'
         if not allow_unsupported:
             raise SiteError(f'main module build {nso.build_id[:16]}: {what}')
         if log:

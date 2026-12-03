@@ -11,14 +11,14 @@
 #include "language.h"
 #include "handheld.h"
 
-bool fsr3_upscaler_enabled(void);  // (nvn/output_scale.c: SAVAGEWIND_FSR3=0 hides FSR 3 / 4)
+bool fsr3_upscaler_enabled(void);  // (nvn/output_scale.c: RHOAM_FSR3=0 hides FSR 3 / 4)
 
 #define SETTINGS_FILE settings_file()
 
-// SAVAGEWIND_SETTINGS=<path>: another settings file (test runs never touch the player's savagewind.ini)
+// RHOAM_SETTINGS=<path>: another settings file (test runs never touch the player's rhoam.ini)
 const char *settings_file(void) {
-    const char *e = getenv("SAVAGEWIND_SETTINGS");
-    return e && *e ? e : "savagewind.ini";
+    const char *e = getenv("RHOAM_SETTINGS");
+    return e && *e ? e : "rhoam.ini";
 }
 
 Settings g_settings = {
@@ -161,15 +161,15 @@ static const char *const k_text_speed[TEXT_SPEED_COUNT] = {"normal", "fast", "in
 
 // Debug overrides seed this boot's options; the Controls switches can still change them at once.
 static void pc_controls_env(void) {
-    const char *cursor = getenv("SAVAGEWIND_PC_CURSOR");
+    const char *cursor = getenv("RHOAM_PC_CURSOR");
     if (cursor) g_settings.pc_cursor = atoi(cursor) != 0;
 }
 
-// SAVAGEWIND_PC_GYRO / SAVAGEWIND_GYRO_SCENE=0|1: the two shrine apparatus switches at start (Controls changes them)
+// RHOAM_PC_GYRO / RHOAM_GYRO_SCENE=0|1: the two shrine apparatus switches at start (Controls changes them)
 static void gyro_startup_overrides(void) {
-    const char *v = getenv("SAVAGEWIND_PC_GYRO");
+    const char *v = getenv("RHOAM_PC_GYRO");
     if (v && *v) g_settings.pc_gyro = atoi(v) != 0;
-    v = getenv("SAVAGEWIND_GYRO_SCENE");
+    v = getenv("RHOAM_GYRO_SCENE");
     if (v && *v) g_settings.gyro_scene = atoi(v) != 0;
 }
 void settings_fps_for_display(float hz) {
@@ -424,7 +424,7 @@ void settings_load(void) {
         else if (!strcmp(key, "settings_version")) version = atoi(val);
         else if (!strcmp(key, "resolution")) snprintf(old_res, sizeof old_res, "%s", val);  // (version 1)
         else if (!strcmp(key, "upscaler"))  // (metalfx / fsr1: this OS's spatial upscaler; dlss: NGX; fsr3, fsr4: Vulkan,
-            // hidden with SAVAGEWIND_FSR3=0: FSR 1 with the same quality mode, nvn/output_scale.c fsr3_upscaler_enabled;
+            // hidden with RHOAM_FSR3=0: FSR 1 with the same quality mode, nvn/output_scale.c fsr3_upscaler_enabled;
             // xess: libxess.dll, vulkan/xess.h)
             g_settings.upscaler = !strcmp(val, "dlss") ? UPSCALE_DLSS
                                 : !strcmp(val, "fsr1") || !strcmp(val, "metalfx") ? UPSCALE_SPATIAL
@@ -872,7 +872,7 @@ void settings_save(void) { settings_save_to(SETTINGS_FILE); }
 bool settings_save_to(const char *path) {
     FILE *f = fopen(path, "w");
     if (!f) { LOG("[settings] cannot write %s\n", path); return false; }
-    fprintf(f, "# Savage Wind settings (edited from the in-game menu: F1, Esc, or Minus+Plus on a controller)\n");
+    fprintf(f, "# Rhoam settings (edited from the in-game menu: F1, Esc, or Minus+Plus on a controller)\n");
     fprintf(f, "settings_version = %d\n", SETTINGS_VERSION);
     fprintf(f, "fullscreen = %d\n", g_settings.fullscreen);
     int fm = g_settings.fullscreen_mode;

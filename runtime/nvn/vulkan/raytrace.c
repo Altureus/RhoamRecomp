@@ -5,7 +5,7 @@
 // world's axes, so no precision is lost far from the world's origin. A compute pass then traces a ray a pixel against
 // the frame's structure and compares what it hits with the game's depth buffer.
 //
-// The structure (SAVAGEWIND_RT_MODE):
+// The structure (RHOAM_RT_MODE):
 //   1 (default): a bottom-level structure a mesh, kept from frame to frame and refitted to the frame's positions, and a
 //      top-level one of them all. A mesh is a draw's index range and vertex streams, and which of the frame's draws of
 //      those it is (ord): no draw is matched with "the same object" of the frame before and nothing is told to be
@@ -154,7 +154,7 @@ static bool cc_all = true;
 static bool late_pending, hist_pending;
 static uint32_t flush_ninst;     // the instances of the frame's top level so far (the late draws' follow)
 static uint64_t late_frame = ~8ull;  // the last frame the reflections were traced again
-static int cc_on = -1;  // SAVAGEWIND_RT_REFL_CACHE=0: none (only what is on screen is reflected)
+static int cc_on = -1;  // RHOAM_RT_REFL_CACHE=0: none (only what is on screen is reflected)
 static struct { uint32_t draws, verts; } late, late_log;  // scene draws after the frame's structure was built
 static uint64_t cpu_ns, cpu_ns_log;  // the translating thread's time in here this frame (captures and the flush)
 static Mesh *meshes;
@@ -172,46 +172,46 @@ static struct { VkAccelerationStructureKHR as; uint64_t seq; } *dead;  // replac
 static uint32_t n_dead, dead_cap;
 static uint32_t build_budget = 600000;  // triangles built from nothing a frame (mode 1); the rest wait a frame
 
-// Video > Ray tracing and its rows (settings.h rt...). SAVAGEWIND_RT set (testing): the variables alone say what is
+// Video > Ray tracing and its rows (settings.h rt...). RHOAM_RT set (testing): the variables alone say what is
 // on, as before there were settings.
-static bool from_env(void) { return getenv("SAVAGEWIND_RT") != NULL; }
+static bool from_env(void) { return getenv("RHOAM_RT") != NULL; }
 bool rtr_wanted(void) {
-    if (wanted < 0) { const char *e = getenv("SAVAGEWIND_RT"); wanted = e ? atoi(e) > 0 : g_settings.rt; }
+    if (wanted < 0) { const char *e = getenv("RHOAM_RT"); wanted = e ? atoi(e) > 0 : g_settings.rt; }
     return wanted;
 }
 static bool supported;
 void rtr_set_supported(bool can) { supported = can; }
 bool rtr_supported(void) { return supported; }
 bool rtr_on(void) { return dev_ok; }
-static int shadow_mode = -1;  // SAVAGEWIND_RT_SHADOWS
+static int shadow_mode = -1;  // RHOAM_RT_SHADOWS
 static int shadow_env(void) {
-    if (shadow_mode < 0) { const char *e = getenv("SAVAGEWIND_RT_SHADOWS"); shadow_mode = e ? atoi(e) : !from_env() && g_settings.rt_shadows ? 4 : 0; }
+    if (shadow_mode < 0) { const char *e = getenv("RHOAM_RT_SHADOWS"); shadow_mode = e ? atoi(e) : !from_env() && g_settings.rt_shadows ? 4 : 0; }
     return shadow_mode;
 }
 // The reflections' pass runs for either of Ray-traced reflections (into the game's own: water, wet and polished
 // ground) and Reflections on opaque surfaces (added where the game has none: metal gear, shiny materials).
 bool rtr_reflections(void) {
     static int v = -1;
-    if (v < 0) v = getenv("SAVAGEWIND_RT_REFLECT") ? atoi(getenv("SAVAGEWIND_RT_REFLECT")) > 0 : !from_env() && (g_settings.rt_reflections || g_settings.rt_opaque);
+    if (v < 0) v = getenv("RHOAM_RT_REFLECT") ? atoi(getenv("RHOAM_RT_REFLECT")) > 0 : !from_env() && (g_settings.rt_reflections || g_settings.rt_opaque);
     return dev_ok && mode && (v || rtr_indirect());
 }
 // The reflections themselves (rtr_reflections can be on for the indirect light alone)
 static bool refl_wanted(void) {
     static int v = -1;
-    if (v < 0) v = getenv("SAVAGEWIND_RT_REFLECT") ? atoi(getenv("SAVAGEWIND_RT_REFLECT")) > 0 : !from_env() && (g_settings.rt_reflections || g_settings.rt_opaque);
+    if (v < 0) v = getenv("RHOAM_RT_REFLECT") ? atoi(getenv("RHOAM_RT_REFLECT")) > 0 : !from_env() && (g_settings.rt_reflections || g_settings.rt_opaque);
     return v;
 }
-// Video > Ray-traced indirect light (SAVAGEWIND_RT_GI=1, testing). It runs with the reflections' pass: their
+// Video > Ray-traced indirect light (RHOAM_RT_GI=1, testing). It runs with the reflections' pass: their
 // structure, their late trace and their images of the frame before.
 bool rtr_indirect(void) {
     static int v = -1;
-    if (v < 0) v = getenv("SAVAGEWIND_RT_GI") ? atoi(getenv("SAVAGEWIND_RT_GI")) > 0 : !from_env() && g_settings.rt_indirect;
+    if (v < 0) v = getenv("RHOAM_RT_GI") ? atoi(getenv("RHOAM_RT_GI")) > 0 : !from_env() && g_settings.rt_indirect;
     return dev_ok && mode && v;
 }
 int rtr_shadows(void) { return !dev_ok || !mode || !shadow_env() ? 0 : shadow_env() == 2 ? 2 : 1; }
 bool rtr_shadow_passes(void) {
     static int v = -1;
-    if (v < 0) v = getenv("SAVAGEWIND_RT_SHADOW") != NULL || rtr_shadows();
+    if (v < 0) v = getenv("RHOAM_RT_SHADOW") != NULL || rtr_shadows();
     return v;
 }
 bool rtr_pending(void) { return ngeo != 0 && flushed_frame != cur_frame; }
@@ -236,12 +236,12 @@ void rtr_device_ready(bool have) {
 #undef LOAD
     dev_ok = fn.create && fn.destroy && fn.sizes && fn.build && fn.as_addr && fn.props && fn.buf_addr;
     const char *e;
-    if ((e = getenv("SAVAGEWIND_RT_SHOT"))) shot_every = atoi(e);
-    if ((e = getenv("SAVAGEWIND_RT_LOG")) && atoi(e) > 0) log_every = atoi(e);
-    fast_trace = (e = getenv("SAVAGEWIND_RT_BUILD")) && !strcmp(e, "trace");
-    compact = getenv("SAVAGEWIND_RT_COMPACT") != NULL;
-    if ((e = getenv("SAVAGEWIND_RT_MODE"))) mode = atoi(e);
-    if ((e = getenv("SAVAGEWIND_RT_BUILD_BUDGET")) && atoi(e) > 0) build_budget = (uint32_t)atoi(e);
+    if ((e = getenv("RHOAM_RT_SHOT"))) shot_every = atoi(e);
+    if ((e = getenv("RHOAM_RT_LOG")) && atoi(e) > 0) log_every = atoi(e);
+    fast_trace = (e = getenv("RHOAM_RT_BUILD")) && !strcmp(e, "trace");
+    compact = getenv("RHOAM_RT_COMPACT") != NULL;
+    if ((e = getenv("RHOAM_RT_MODE"))) mode = atoi(e);
+    if ((e = getenv("RHOAM_RT_BUILD_BUDGET")) && atoi(e) > 0) build_budget = (uint32_t)atoi(e);
     VkPhysicalDeviceAccelerationStructurePropertiesKHR ap = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_PROPERTIES_KHR};
     VkPhysicalDeviceProperties2 p2 = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, .pNext = &ap};
     vkGetPhysicalDeviceProperties2(g_vk.phys, &p2);
@@ -249,19 +249,19 @@ void rtr_device_ready(bool have) {
     // (the translator's setup ran before the device was made: the game's shadow passes' variant is chosen here,
     //  before any shader is translated or read from the cache)
     maxwell_rt_shadow = rtr_shadows();
-    // SAVAGEWIND_RT_LIGHT_SMOOTH=0: the light buffer as the game reads it (shader.h maxwell_rt_lb)
-    maxwell_rt_lb = maxwell_rt_shadow && !(getenv("SAVAGEWIND_RT_LIGHT_SMOOTH") && !atoi(getenv("SAVAGEWIND_RT_LIGHT_SMOOTH")));
-    maxwell_rt_refl = !rtr_reflections() || !refl_wanted() ? 0 : getenv("SAVAGEWIND_RT_REFLECT") ? atoi(getenv("SAVAGEWIND_RT_REFLECT")) : from_env() || g_settings.rt_reflections;
+    // RHOAM_RT_LIGHT_SMOOTH=0: the light buffer as the game reads it (shader.h maxwell_rt_lb)
+    maxwell_rt_lb = maxwell_rt_shadow && !(getenv("RHOAM_RT_LIGHT_SMOOTH") && !atoi(getenv("RHOAM_RT_LIGHT_SMOOTH")));
+    maxwell_rt_refl = !rtr_reflections() || !refl_wanted() ? 0 : getenv("RHOAM_RT_REFLECT") ? atoi(getenv("RHOAM_RT_REFLECT")) : from_env() || g_settings.rt_reflections;
     // Video > Ray-traced indirect light: the composition passes add it (shader.h maxwell_rt_gi)
     maxwell_rt_gi = rtr_indirect();
-    // Video > Ray tracing resolution (SAVAGEWIND_RT_REFL_FULL=1, testing): the reflections traced at the scene's size;
+    // Video > Ray tracing resolution (RHOAM_RT_REFL_FULL=1, testing): the reflections traced at the scene's size;
     // the composition passes read them by it (shader.h maxwell_rt_refl_full)
-    refl_full = getenv("SAVAGEWIND_RT_REFL_FULL") ? atoi(getenv("SAVAGEWIND_RT_REFL_FULL")) != 0 : !from_env() && g_settings.rt_resolution == 1;
+    refl_full = getenv("RHOAM_RT_REFL_FULL") ? atoi(getenv("RHOAM_RT_REFL_FULL")) != 0 : !from_env() && g_settings.rt_resolution == 1;
     maxwell_rt_refl_full = rtr_reflections() && refl_full;
-    // SAVAGEWIND_RT_REFL_MAX=<0..1>: the most of a sharp reflection lookup the traced colour takes (0.95: still water a mirror)
-    if (getenv("SAVAGEWIND_RT_REFL_MAX")) snprintf(maxwell_rt_refl_max, sizeof maxwell_rt_refl_max, "%.3ff", fmin(fmax(atof(getenv("SAVAGEWIND_RT_REFL_MAX")), 0.0), 1.0));
+    // RHOAM_RT_REFL_MAX=<0..1>: the most of a sharp reflection lookup the traced colour takes (0.95: still water a mirror)
+    if (getenv("RHOAM_RT_REFL_MAX")) snprintf(maxwell_rt_refl_max, sizeof maxwell_rt_refl_max, "%.3ff", fmin(fmax(atof(getenv("RHOAM_RT_REFL_MAX")), 0.0), 1.0));
     // Video > Reflections on opaque surfaces: the classes without a reflection add the traced one (maxwell_rt_radd)
-    maxwell_rt_radd = !rtr_reflections() || !refl_wanted() ? 0 : getenv("SAVAGEWIND_RT_REFL_ADD") ? (float)atof(getenv("SAVAGEWIND_RT_REFL_ADD"))
+    maxwell_rt_radd = !rtr_reflections() || !refl_wanted() ? 0 : getenv("RHOAM_RT_REFL_ADD") ? (float)atof(getenv("RHOAM_RT_REFL_ADD"))
                     : from_env() || g_settings.rt_opaque ? 0.5f : 0.0f;
     LOG("[rt] ray tracing %s (mode %d, build: %s%s; shadow passes %s)\n", dev_ok ? "on" : "off: a command is missing", mode,
         fast_trace ? "fast trace" : "fast build", compact ? ", compaction size asked" : "", rtr_shadow_passes() ? "captured" : "not captured");
@@ -626,7 +626,7 @@ static const char *k_refl_src =
     "      X = normalize(X - F * dot(X, F));\n"
     "      N = X * N.x + cross(X, F) * N.y - F * N.z;\n"
     "    }\n"
-    "    if (((mode >> 9) & 1) != 0) N = vec3(0.0, 1.0, 0.0);\n"  // (testing, SAVAGEWIND_RT_NORMAL_VIEW=2: straight up)
+    "    if (((mode >> 9) & 1) != 0) N = vec3(0.0, 1.0, 0.0);\n"  // (testing, RHOAM_RT_NORMAL_VIEW=2: straight up)
     "    dbg = (mode & 255) == 3 ? vec3(texelFetch(normal_tex, p, 0).a) : N * 0.5 + 0.5;\n"
     "    dbgN = N; dbgV = V;\n"
     "    stg = 1;\n"
@@ -867,7 +867,7 @@ static const char *k_gi_src =
     "  if (((mode >> 26) & 1) != 0 && all(greaterThan(huv, vec2(0.0))) && all(lessThan(huv, vec2(1.0))))\n"
     "    res = mix(textureLod(hist_tex, huv, 0.0), res, 0.1);\n"
     "  imageStore(out_img, hp, res);\n"
-    // (testing, SAVAGEWIND_RT_REFL_DEBUG to the check's image: 10 what is added, four times; 11 how lit a point is (red,
+    // (testing, RHOAM_RT_REFL_DEBUG to the check's image: 10 what is added, four times; 11 how lit a point is (red,
     //  a 32nd) and the share of the bounce it takes (green))
     "  if ((mode & 255) == 10) dbg = res.rgb * 4.0;\n"
     "  if ((mode & 255) == 10 || (mode & 255) == 11) imageStore(dbg_img, p, vec4(dbg, 1.0));\n"
@@ -960,7 +960,7 @@ static void init(void) {
                                            .stage = {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
                                                      .stage = VK_SHADER_STAGE_COMPUTE_BIT, .module = rm, .pName = "main"}};
         VK_CHECK(vkCreateComputePipelines(g_vk.dev, VK_NULL_HANDLE, 1, &rci, NULL, &refl_pipe));
-        cc_on = mode && (getenv("SAVAGEWIND_RT_REFL_CACHE") ? atoi(getenv("SAVAGEWIND_RT_REFL_CACHE")) != 0 : from_env() || g_settings.rt_offscreen);
+        cc_on = mode && (getenv("RHOAM_RT_REFL_CACHE") ? atoi(getenv("RHOAM_RT_REFL_CACHE")) != 0 : from_env() || g_settings.rt_offscreen);
         VkShaderModule fm = vk_compile_glsl(k_fill_src, STAGE_COMPUTE, "rt_fill");
         if (!fm) FATAL("[rt] the colour cache's shader did not compile\n");
         rci.stage.module = fm;
@@ -974,12 +974,12 @@ static void init(void) {
             VK_CHECK(vkAllocateDescriptorSets(g_vk.dev, &ai, &rsets[i]));
         }
         if (rtr_indirect()) {
-            // (SAVAGEWIND_RT_GI_STRENGTH=<x>: how much of the light sent back is added; SAVAGEWIND_RT_GI_RANGE=<m>: how far
-            //  the rays go; SAVAGEWIND_RT_GI_SHADE=<lo>:<hi>: how lit a point may be, its colour over its albedo, for all of
+            // (RHOAM_RT_GI_STRENGTH=<x>: how much of the light sent back is added; RHOAM_RT_GI_RANGE=<m>: how far
+            //  the rays go; RHOAM_RT_GI_SHADE=<lo>:<hi>: how lit a point may be, its colour over its albedo, for all of
             //  the bounce and for none)
-            float sv[4] = {getenv("SAVAGEWIND_RT_GI_STRENGTH") ? (float)atof(getenv("SAVAGEWIND_RT_GI_STRENGTH")) : 0.35f,
-                           getenv("SAVAGEWIND_RT_GI_RANGE") ? (float)atof(getenv("SAVAGEWIND_RT_GI_RANGE")) : 25.0f, 2.0f, 5.0f};
-            if (getenv("SAVAGEWIND_RT_GI_SHADE")) sscanf(getenv("SAVAGEWIND_RT_GI_SHADE"), "%f:%f", &sv[2], &sv[3]);
+            float sv[4] = {getenv("RHOAM_RT_GI_STRENGTH") ? (float)atof(getenv("RHOAM_RT_GI_STRENGTH")) : 0.35f,
+                           getenv("RHOAM_RT_GI_RANGE") ? (float)atof(getenv("RHOAM_RT_GI_RANGE")) : 25.0f, 2.0f, 5.0f};
+            if (getenv("RHOAM_RT_GI_SHADE")) sscanf(getenv("RHOAM_RT_GI_SHADE"), "%f:%f", &sv[2], &sv[3]);
             VkSpecializationMapEntry se[4] = {{0, 0, 4}, {1, 4, 4}, {2, 8, 4}, {3, 12, 4}};
             VkSpecializationInfo spi = {4, se, sizeof sv, sv};
             VkShaderModule gm = vk_compile_glsl(k_gi_src, STAGE_COMPUTE, "rt_gi");
@@ -1166,8 +1166,8 @@ static uint64_t index_hash(uint64_t iaddr, uint32_t itype, uint32_t count) {
     uint64_t h = mvec_mix(count, itype), w;
     uint32_t n = count * isz;
     if (n <= 96) { for (uint32_t i = 0; i < n; i++) h = mvec_mix(h, s[i]); return h; }
-    static int full = -1;  // (testing) SAVAGEWIND_RT_FULLHASH=1: every index
-    if (full < 0) full = getenv("SAVAGEWIND_RT_FULLHASH") != NULL;
+    static int full = -1;  // (testing) RHOAM_RT_FULLHASH=1: every index
+    if (full < 0) full = getenv("RHOAM_RT_FULLHASH") != NULL;
     if (full) { for (uint32_t i = 0; i + 8 <= n; i += 8) { memcpy(&w, s + i, 8); h = (h ^ w) * 0x9E3779B97F4A7C15ull; h ^= h >> 29; } return h; }
     for (uint32_t i = 0; i < 32; i += 8) { memcpy(&w, s + i, 8); h = mvec_mix(h, w); }
     for (uint32_t i = 0; i < 32; i += 8) { memcpy(&w, s + (n / 2 & ~7u) + i, 8); h = mvec_mix(h, w); }
@@ -1712,8 +1712,8 @@ static void flush_rec(void *arg) {
     vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, pipe);
     vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, playout, 0, 1, &set, 0, NULL);
     vkCmdPushConstants(cb, playout, VK_SHADER_STAGE_COMPUTE_BIT, 0, 88, j->pc);
-    static int check = -1;  // SAVAGEWIND_RT_CHECK=0: no rays (what the capture and the structures cost alone)
-    if (check < 0) check = getenv("SAVAGEWIND_RT_CHECK") ? atoi(getenv("SAVAGEWIND_RT_CHECK")) != 0 : from_env();  // (testing only: never from the options)
+    static int check = -1;  // RHOAM_RT_CHECK=0: no rays (what the capture and the structures cost alone)
+    if (check < 0) check = getenv("RHOAM_RT_CHECK") ? atoi(getenv("RHOAM_RT_CHECK")) != 0 : from_env();  // (testing only: never from the options)
     if (check) vkCmdDispatch(cb, (j->w + 7) / 8, (j->h + 7) / 8, 1);
     vkCmdWriteTimestamp2(cb, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, qpool, q + 3);
     if (j->mw) {
@@ -1987,9 +1987,9 @@ void rtr_flush(VkCommandBuffer cb, VkImageView depth, VkImageView normal, uint32
             tris += e->ntris;
             // The game's face culling, for rays that ask for it (gl_RayFlagsCullBackFacingTrianglesEXT: the check's, which
             // must see what the rasterizer drew): the faces it culls are the instance's back faces.
-            static int wind = -1;  // (testing) SAVAGEWIND_RT_WIND=1: the other winding
-            static int nocull = -1;  // (testing) SAVAGEWIND_RT_NOCULL=1: no face is culled
-            if (wind < 0) wind = getenv("SAVAGEWIND_RT_WIND") != NULL, nocull = getenv("SAVAGEWIND_RT_NOCULL") != NULL;
+            static int wind = -1;  // (testing) RHOAM_RT_WIND=1: the other winding
+            static int nocull = -1;  // (testing) RHOAM_RT_NOCULL=1: no face is culled
+            if (wind < 0) wind = getenv("RHOAM_RT_WIND") != NULL, nocull = getenv("RHOAM_RT_NOCULL") != NULL;
             in[ninst++] = (VkAccelerationStructureInstanceKHR){
                 .transform = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}}}, .instanceCustomIndex = m->ifirst / 3, .mask = e->kind == 2 ? 2 : 1,
                 .flags = !e->cull || nocull ? VK_GEOMETRY_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT_KHR
@@ -2143,9 +2143,9 @@ void rtr_flush(VkCommandBuffer cb, VkImageView depth, VkImageView normal, uint32
     if (mode && tlas_scratch + 8192 > SCRATCH_M) FATAL("[rt] the top level's scratch does not fit\n");
     j->depth = depth, j->sampler = vk_default_sampler(false), j->slot = slot, j->w = w, j->h = h, j->shot = shot, j->img_new = img_made;
     memcpy(j->pc, scene_m, 64);
-    static int view = -1, flip = -1;  // (testing) SAVAGEWIND_RT_VIEW=1: the depth buffer's distances, 2: the rays'; _FLIP: the other way up
-    if (view < 0) view = getenv("SAVAGEWIND_RT_VIEW") ? atoi(getenv("SAVAGEWIND_RT_VIEW")) : 0;
-    if (flip < 0) flip = getenv("SAVAGEWIND_RT_FLIP") != NULL;
+    static int view = -1, flip = -1;  // (testing) RHOAM_RT_VIEW=1: the depth buffer's distances, 2: the rays'; _FLIP: the other way up
+    if (view < 0) view = getenv("RHOAM_RT_VIEW") ? atoi(getenv("RHOAM_RT_VIEW")) : 0;
+    if (flip < 0) flip = getenv("RHOAM_RT_FLIP") != NULL;
     int32_t ip[4] = {(int32_t)w, (int32_t)h, ((int)flip_y ^ flip) | view << 8, depth01};
     memcpy(&j->pc[16], ip, 16);
     j->pc[20] = scene_p[0], j->pc[21] = scene_p[1];
@@ -2177,15 +2177,15 @@ void rtr_flush(VkCommandBuffer cb, VkImageView depth, VkImageView normal, uint32
     }
     j->cc_use = from_env() || g_settings.rt_offscreen;
     // Video > Ray tracing distance (at once): how far from the eye the effects are traced, past it the game's own
-    // shadows and reflections (0: all the way). SAVAGEWIND_RT_DISTANCE=<m> (testing).
+    // shadows and reflections (0: all the way). RHOAM_RT_DISTANCE=<m> (testing).
     static const float k_cam_far[3] = {100.0f, 300.0f, 0.0f};
     int dist_i = from_env() ? 2 : g_settings.rt_distance < 0 ? 0 : g_settings.rt_distance > 2 ? 2 : g_settings.rt_distance;
-    float cam_far = getenv("SAVAGEWIND_RT_DISTANCE") ? (float)atof(getenv("SAVAGEWIND_RT_DISTANCE")) : k_cam_far[dist_i];
+    float cam_far = getenv("RHOAM_RT_DISTANCE") ? (float)atof(getenv("RHOAM_RT_DISTANCE")) : k_cam_far[dist_i];
     // Video > Ray tracing samples (at once): 0..3 = 1, 2, 4, 8 rays a pixel, for the shadows and the reflections.
-    // SAVAGEWIND_RT_REFL_SAMPLES=<1..8> (testing; with SAVAGEWIND_RT set, 1 unless given)
+    // RHOAM_RT_REFL_SAMPLES=<1..8> (testing; with RHOAM_RT set, 1 unless given)
     int samp = from_env() ? 0 : g_settings.rt_samples < 0 ? 0 : g_settings.rt_samples > 3 ? 3 : g_settings.rt_samples;
     int rsamp = samp;
-    if (getenv("SAVAGEWIND_RT_REFL_SAMPLES")) { int n = atoi(getenv("SAVAGEWIND_RT_REFL_SAMPLES")); rsamp = n >= 8 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0; }
+    if (getenv("RHOAM_RT_REFL_SAMPLES")) { int n = atoi(getenv("RHOAM_RT_REFL_SAMPLES")); rsamp = n >= 8 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0; }
     if (rtr_reflections()) {
         bool made = false;
         uint32_t rw = refl_full ? w : (w + 1) / 2, rh = refl_full ? h : (h + 1) / 2;
@@ -2214,31 +2214,31 @@ void rtr_flush(VkCommandBuffer cb, VkImageView depth, VkImageView normal, uint32
             }
             made = true;
         }
-        static int rmode = -1;  // (testing) SAVAGEWIND_RT_REFL_DEBUG: 1 the normals, 2 the rays' lengths, to the check's image
-        static int nview = -1;  // SAVAGEWIND_RT_NORMAL_VIEW=1: the normals are in view space
-        if (rmode < 0) rmode = getenv("SAVAGEWIND_RT_REFL_DEBUG") ? atoi(getenv("SAVAGEWIND_RT_REFL_DEBUG")) : 0;
-        if (nview < 0) nview = getenv("SAVAGEWIND_RT_NORMAL_VIEW") ? atoi(getenv("SAVAGEWIND_RT_NORMAL_VIEW")) : 1;
+        static int rmode = -1;  // (testing) RHOAM_RT_REFL_DEBUG: 1 the normals, 2 the rays' lengths, to the check's image
+        static int nview = -1;  // RHOAM_RT_NORMAL_VIEW=1: the normals are in view space
+        if (rmode < 0) rmode = getenv("RHOAM_RT_REFL_DEBUG") ? atoi(getenv("RHOAM_RT_REFL_DEBUG")) : 0;
+        if (nview < 0) nview = getenv("RHOAM_RT_NORMAL_VIEW") ? atoi(getenv("RHOAM_RT_NORMAL_VIEW")) : 1;
         bool have_prev = prev_img && prev_img_frame == prev_cam_was && have_eye;
         j->refl_on = true, j->refl_new = made;
         j->reflect = have_prev && normal && w == img_w && h == img_h && refl;
-        {   // (testing: SAVAGEWIND_RT_AB, as the shadows')
+        {   // (testing: RHOAM_RT_AB, as the shadows')
             static int rab = -1;
-            if (rab < 0) rab = getenv("SAVAGEWIND_RT_AB") ? atoi(getenv("SAVAGEWIND_RT_AB")) : 0;
+            if (rab < 0) rab = getenv("RHOAM_RT_AB") ? atoi(getenv("RHOAM_RT_AB")) : 0;
             extern uint64_t framepace_script_frame(uint64_t presented);
             if (rab > 0 && ((framepace_script_frame(cur_frame) / (uint64_t)rab) & 1)) j->reflect = false;
         }
         j->normal = normal, j->albedo = albedo_next, j->lsampler = vk_default_sampler(true);
         memcpy(j->rpc, j->pc, 88);
-        static int accum = -1;  // SAVAGEWIND_RT_REFL_ACCUM=0: no accumulation over frames, the same pixel of each 2x2 every frame
+        static int accum = -1;  // RHOAM_RT_REFL_ACCUM=0: no accumulation over frames, the same pixel of each 2x2 every frame
         static uint32_t was_on, phase, rframe;
-        if (accum < 0) accum = !(getenv("SAVAGEWIND_RT_REFL_ACCUM") && !atoi(getenv("SAVAGEWIND_RT_REFL_ACCUM")));
+        if (accum < 0) accum = !(getenv("RHOAM_RT_REFL_ACCUM") && !atoi(getenv("RHOAM_RT_REFL_ACCUM")));
         static const int k_ph[4] = {0, 3, 1, 2};
         int ph = accum ? k_ph[phase++ & 3] : 0;
-        static int flat = -1;  // SAVAGEWIND_RT_REFL_FLAT=<0..63>: how far level surfaces' normals go to straight up, in 64ths
-        if (flat < 0) flat = getenv("SAVAGEWIND_RT_REFL_FLAT") ? atoi(getenv("SAVAGEWIND_RT_REFL_FLAT")) & 63 : 56;
+        static int flat = -1;  // RHOAM_RT_REFL_FLAT=<0..63>: how far level surfaces' normals go to straight up, in 64ths
+        if (flat < 0) flat = getenv("RHOAM_RT_REFL_FLAT") ? atoi(getenv("RHOAM_RT_REFL_FLAT")) & 63 : 56;
         int32_t rm = rmode | nview << 8 | flat << 10 | (albedo_next ? 1 << 16 : 0) | rsamp << 17 | (refl_full ? 1 << 19 : 0) |
-                     (int32_t)(rframe++ & 7) << 20 | (from_env() || g_settings.rt_opaque ? 0 : 1 << 23) | (refl_wanted() ? 0 : (int32_t)(1u << 31)) | ph << 24 | (accum && was_on ? 1 << 26 : 0) | (getenv("SAVAGEWIND_RT_REFL_NO_OCC") ? 1 << 27 : 0) | (cc_on > 0 && j->cc_use ? 1 << 28 : 0) |
-                     (getenv("SAVAGEWIND_RT_REFL_LIFT") ? (atoi(getenv("SAVAGEWIND_RT_REFL_LIFT")) & 3) << 29 : 0);  // (testing: 1 none, 2 30 cm)
+                     (int32_t)(rframe++ & 7) << 20 | (from_env() || g_settings.rt_opaque ? 0 : 1 << 23) | (refl_wanted() ? 0 : (int32_t)(1u << 31)) | ph << 24 | (accum && was_on ? 1 << 26 : 0) | (getenv("RHOAM_RT_REFL_NO_OCC") ? 1 << 27 : 0) | (cc_on > 0 && j->cc_use ? 1 << 28 : 0) |
+                     (getenv("RHOAM_RT_REFL_LIFT") ? (atoi(getenv("RHOAM_RT_REFL_LIFT")) & 3) << 29 : 0);  // (testing: 1 none, 2 30 cm)
         was_on = j->reflect;
         memcpy(&j->rpc[19], &rm, 4);
         memcpy(&j->rpc[22], pm, 64);
@@ -2246,8 +2246,8 @@ void rtr_flush(VkCommandBuffer cb, VkImageView depth, VkImageView normal, uint32
         j->rpc[39] = cam_far;
     }
     if (mask) {
-        static int sflip = -1;  // (testing) SAVAGEWIND_RT_SUN_FLIP=1: the other way along the light
-        if (sflip < 0) sflip = getenv("SAVAGEWIND_RT_SUN_FLIP") != NULL;
+        static int sflip = -1;  // (testing) RHOAM_RT_SUN_FLIP=1: the other way along the light
+        if (sflip < 0) sflip = getenv("RHOAM_RT_SUN_FLIP") != NULL;
         // (a frame whose structure lacks many of the shadow maps' meshes, waiting for the build budget after the table
         //  was made again: rays would reach the sun through what is not built yet, and every shadow went for two or
         //  three frames while walking. Those frames keep the game's own shadows.)
@@ -2259,10 +2259,10 @@ void rtr_flush(VkCommandBuffer cb, VkImageView depth, VkImageView normal, uint32
                 (unsigned long long)cur_frame, (unsigned long long)sh_wait, (unsigned long long)sh_tris, n_short);
         was_short = sh_short;
         j->mw = mask_w, j->mh = mask_h, j->mask_new = mask_made, j->shadows = have_sun && !sh_short;
-        // (testing) SAVAGEWIND_RT_AB=<n>: the traced shadows on for n frames, the game's own for the next n, and so
+        // (testing) RHOAM_RT_AB=<n>: the traced shadows on for n frames, the game's own for the next n, and so
         // on: screenshots of one run a few frames apart show the two on the same scene
         static int ab = -1;
-        if (ab < 0) ab = getenv("SAVAGEWIND_RT_AB") ? atoi(getenv("SAVAGEWIND_RT_AB")) : 0;
+        if (ab < 0) ab = getenv("RHOAM_RT_AB") ? atoi(getenv("RHOAM_RT_AB")) : 0;
         if (ab > 0) {
             extern uint64_t framepace_script_frame(uint64_t presented);
             uint64_t sf = framepace_script_frame(cur_frame);
@@ -2276,16 +2276,16 @@ void rtr_flush(VkCommandBuffer cb, VkImageView depth, VkImageView normal, uint32
         memcpy(&j->spc[16], ms, 8);
         // What casts: the meshes of the shadow maps' passes (instance mask 2), which are the game's own choice of
         // casters: it leaves the grass out, and with the scene's meshes casting too every blade shadowed the next
-        // one and the meadows went dark and noisy. SAVAGEWIND_RT_CASTERS=3: the scene's as well (mask 1).
+        // one and the meadows went dark and noisy. RHOAM_RT_CASTERS=3: the scene's as well (mask 1).
         static int casters = -1;
-        if (casters < 0) casters = getenv("SAVAGEWIND_RT_CASTERS") ? atoi(getenv("SAVAGEWIND_RT_CASTERS")) : 2;
+        if (casters < 0) casters = getenv("RHOAM_RT_CASTERS") ? atoi(getenv("RHOAM_RT_CASTERS")) : 2;
         memcpy(&j->spc[19], &casters, 4);
-        // How far a caster must be (SAVAGEWIND_RT_TMIN=<cm>:<per mille of the distance from the eye>): the shadow
+        // How far a caster must be (RHOAM_RT_TMIN=<cm>:<per mille of the distance from the eye>): the shadow
         // maps' meshes are not always the ones on screen (another level of detail), and a surface just under its
         // caster's version shadows itself
         static int tmin_cm = -1, tmin_pm;
         if (tmin_cm < 0) {
-            const char *e = getenv("SAVAGEWIND_RT_TMIN");
+            const char *e = getenv("RHOAM_RT_TMIN");
             // (50:10 took Link's own shadow off the grass at his feet; 0:0 left rock faces dark with the Original
             //  preset's meshes; 15:4 kept both right on the Plateau)
             tmin_cm = 15, tmin_pm = 4;
@@ -2296,23 +2296,23 @@ void rtr_flush(VkCommandBuffer cb, VkImageView depth, VkImageView normal, uint32
         static int nrays = -1;
         static float cone;
         if (nrays < 0) {
-            const char *e = getenv("SAVAGEWIND_RT_SHADOW_RAYS");
+            const char *e = getenv("RHOAM_RT_SHADOW_RAYS");
             nrays = e && atoi(e) > 0 ? atoi(e) : 6;
             if (nrays > 64) nrays = 64;
-            e = getenv("SAVAGEWIND_RT_SUN_SIZE");
+            e = getenv("RHOAM_RT_SUN_SIZE");
             // (the sun's disc is 0.0047 across its radius: shadows that sharp read as hard next to the game's own
             //  soft ones. Four times that, so an edge widens with the distance to what casts it and is seen to.)
             cone = e ? (float)atof(e) : 0.02f;
         }
         float sd[4] = {sflip ? -sun[0] : sun[0], sflip ? -sun[1] : sun[1], sflip ? -sun[2] : sun[2], cone};
         memcpy(&j->spc[24], sd, 16);
-        // SAVAGEWIND_RT_SHADOW_ACCUM=0: the filter keeps nothing from a frame to the next, and the rays' pattern stays put
+        // RHOAM_RT_SHADOW_ACCUM=0: the filter keeps nothing from a frame to the next, and the rays' pattern stays put
         static int macc = -1;
         static uint32_t mphase;
-        if (macc < 0) macc = !(getenv("SAVAGEWIND_RT_SHADOW_ACCUM") && !atoi(getenv("SAVAGEWIND_RT_SHADOW_ACCUM")));
+        if (macc < 0) macc = !(getenv("RHOAM_RT_SHADOW_ACCUM") && !atoi(getenv("RHOAM_RT_SHADOW_ACCUM")));
         // Video > Ray tracing samples: the rays a pixel (at once)
         int rays_now = nrays;
-        if (!from_env() && !getenv("SAVAGEWIND_RT_SHADOW_RAYS")) rays_now = 1 << samp;
+        if (!from_env() && !getenv("RHOAM_RT_SHADOW_RAYS")) rays_now = 1 << samp;
         j->spc[32] = 4000.0f;  // (how far a ray goes)
         j->spc[33] = cam_far;
         int32_t ex[4] = {(int32_t)w, (int32_t)h, shadow_env() == 1 ? 1 : shadow_env() == 4 ? 2 : 0, rays_now | (macc ? (int32_t)(mphase++ & 63) << 8 : 0)};
@@ -2331,9 +2331,9 @@ void rtr_flush(VkCommandBuffer cb, VkImageView depth, VkImageView normal, uint32
     // The reflections are traced here, and again (rtr_reflect_late) if the game draws more into the G-buffer after
     // this: the water goes in after the first deferred passes, and a ray traced here leaves from the lake's bed, not
     // its surface. Not at the composition: by then the game has drawn something else over the normals' target.
-    // SAVAGEWIND_RT_REFL_LATE=0: here only.
+    // RHOAM_RT_REFL_LATE=0: here only.
     static int late = -1;
-    if (late < 0) late = !(getenv("SAVAGEWIND_RT_REFL_LATE") && !atoi(getenv("SAVAGEWIND_RT_REFL_LATE")));
+    if (late < 0) late = !(getenv("RHOAM_RT_REFL_LATE") && !atoi(getenv("RHOAM_RT_REFL_LATE")));
     flush_ninst = ninst;
     j->fill = cur_frame - late_frame > 2;  // (filled when the reflections are traced again, if they were the frame before)
     // (and not traced here when they were traced again the frame before: that trace overwrites this one before anything

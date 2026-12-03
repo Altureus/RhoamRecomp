@@ -66,7 +66,7 @@ extern "C" void fsr3_destroy(void) {
 // The backend's device functions: an extension's KHR name that this device was not made with is the core function
 // it was promoted to (the backend calls vkGetBufferMemoryRequirements2KHR without checking it), and its debug labels
 // do nothing without VK_EXT_debug_utils (as framegen.cpp's)
-// (its job labels become SAVAGEWIND_GPUPROF_AT marks: the time of each of FSR 3's passes)
+// (its job labels become RHOAM_GPUPROF_AT marks: the time of each of FSR 3's passes)
 // (its job labels become marks in the profiler's GPU rows: the time of each of FSR 3's passes)
 extern "C" void vk_gpuprof_mark(VkCommandBuffer cb, const char *what);
 static VKAPI_ATTR void VKAPI_CALL no_label(VkCommandBuffer cb, const VkDebugUtilsLabelEXT *l) {
@@ -102,8 +102,8 @@ static bool make_context(const Fsr3Dispatch *d) {
     FfxErrorCode e = ffxGetInterfaceVK(&cd.backendInterface, ffxGetDeviceVK(&dc), scratch, n, CONTEXTS);
     if (e != FFX_OK) { LOG("[fsr3] backend: error %d\n", (int)e); scratch_free(scratch); scratch = NULL; return false; }
     // (LDR input, low-resolution and jitter-free motion vectors, standard depth; FFX_FSR3UPSCALER_ENABLE_DEBUG_CHECKING
-    // with SAVAGEWIND_FSR3_DEBUG=1: its checks of the inputs, in the log)
-    cd.flags = getenv("SAVAGEWIND_FSR3_DEBUG") ? FFX_FSR3UPSCALER_ENABLE_DEBUG_CHECKING : 0;
+    // with RHOAM_FSR3_DEBUG=1: its checks of the inputs, in the log)
+    cd.flags = getenv("RHOAM_FSR3_DEBUG") ? FFX_FSR3UPSCALER_ENABLE_DEBUG_CHECKING : 0;
     cd.maxRenderSize = {d->color.width, d->color.height};
     cd.maxUpscaleSize = {d->output.width, d->output.height};
     cd.fpMessage = message;
@@ -169,8 +169,8 @@ extern "C" bool fsr3_dispatch(const Fsr3Dispatch *d) {
     dd.cameraFar = d->far_;
     dd.cameraFovAngleVertical = d->fov_y;
     dd.viewSpaceToMetersFactor = 1.0f;  // (BOTW's units are meters)
-    static int view = -1;  // SAVAGEWIND_FSR3_VIEW=1: FSR's own debug view of its inputs and state in the output
-    if (view < 0) view = getenv("SAVAGEWIND_FSR3_VIEW") != NULL;
+    static int view = -1;  // RHOAM_FSR3_VIEW=1: FSR's own debug view of its inputs and state in the output
+    if (view < 0) view = getenv("RHOAM_FSR3_VIEW") != NULL;
     if (view) dd.flags |= FFX_FSR3UPSCALER_DISPATCH_DRAW_DEBUG_VIEW;
     FfxErrorCode e = ffxFsr3UpscalerContextDispatch(&ctx, &dd);
     if (e != FFX_OK) {

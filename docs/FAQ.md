@@ -7,7 +7,7 @@ then how the recompilation works, and last why the project is the way it is.
 
 > [!IMPORTANT]
 > **Issues about something covered here are closed right away**, with a comment saying why. If you tried what this page
-> says and the problem is still there on the latest release, say so and attach `savagewind.log`.
+> says and the problem is still there on the latest release, say so and attach `rhoam.log`.
 
 **[Getting it running](#getting-it-running)** ·
 **[Crashes](#crashes)** ·
@@ -29,12 +29,12 @@ then how the recompilation works, and last why the project is the way it is.
 
 ### Which version of the game do I need?
 
-**1.9.0**, and only 1.9.0. Support for 1.8.2 ended with Savage Wind 0.5.1: if your copy is older, update it on your own
+**1.9.0**, and only 1.9.0. Support for 1.8.2 ended with Rhoam 0.5.1: if your copy is older, update it on your own
 console and extract it again. [Why only one version?](#why-only-one-version-of-the-game)
 
 ### What do the game files need to look like?
 
-Folders named `exefs/` and `romfs/`, already extracted and decrypted. Savage Wind doesn't decrypt anything and doesn't
+Folders named `exefs/` and `romfs/`, already extracted and decrypted. Rhoam doesn't decrypt anything and doesn't
 accept a cartridge image or an installation package. The exact layout, and how to add the DLC, are in
 [Game files](game-files.md).
 
@@ -42,8 +42,8 @@ accept a cartridge image or an installation package. The exact layout, and how t
 
 Check that the folder you chose directly contains `exefs/` and `romfs/`, and not one more folder that holds them.
 
-If you are reusing an install, extract the new Savage Wind in the same place and accept without choosing a folder: it
-reads the `extracted` folder that is already there. If that fails, use a separate folder for the new Savage Wind and
+If you are reusing an install, extract the new Rhoam in the same place and accept without choosing a folder: it
+reads the `extracted` folder that is already there. If that fails, use a separate folder for the new Rhoam and
 copy `extracted` into it ([#590](https://github.com/Revivedx/SavageWindRecomp/issues/590)).
 
 ### "The game code has no address for opt_two_redraw", or setup says the version is wrong
@@ -68,10 +68,10 @@ Keeping the DLC separate fixes it, and your saves stay.
 That step runs a compiler over your files, so it needs free space and a working toolchain. Check that:
 
 - you have about 20 GB free on that drive;
-- Savage Wind is in a folder you can write to, not Program Files or a synced folder such as OneDrive;
-- your antivirus didn't quarantine anything from the Savage Wind folder.
+- Rhoam is in a folder you can write to, not Program Files or a synced folder such as OneDrive;
+- your antivirus didn't quarantine anything from the Rhoam folder.
 
-If it still fails, [open an issue](#reporting-a-problem) with `savagewind.log`
+If it still fails, [open an issue](#reporting-a-problem) with `rhoam.log`
 ([#618](https://github.com/Revivedx/SavageWindRecomp/issues/618)).
 
 ### How long does setup take?
@@ -79,14 +79,14 @@ If it still fails, [open an issue](#reporting-a-problem) with `savagewind.log`
 About 15 minutes on a 12-thread CPU, and longer on fewer threads: a Steam Deck needs around 15 for the game code
 alone. It only happens once, and again only if an update changes the game code.
 
-### Do I have to extract the game again after updating Savage Wind?
+### Do I have to extract the game again after updating Rhoam?
 
-No. The files you set up stay in the Savage Wind folder. An update can ask you to rebuild the game code from them, but
+No. The files you set up stay in the Rhoam folder. An update can ask you to rebuild the game code from them, but
 it doesn't need your original copy again.
 
 ### How do I update?
 
-From 0.5.1 on, Savage Wind updates itself in one click from Savage Wind Configuration, on Windows and in the Linux
+From 0.5.1 on, Rhoam updates itself in one click from Rhoam Configuration, on Windows and in the Linux
 AppImages. If you are on 0.5.0 or older, install the latest version by hand once, by extracting the zip over the old folder
 or by using the new AppImage. Your game files, saves and settings stay.
 
@@ -108,7 +108,7 @@ their video memory from the PC's RAM: 16 GB there.
 
 ### Where are my saves? Can I bring saves from the Wii U or Cemu?
 
-See [Saves](saves.md). Wii U and Cemu saves can be imported from **Savage Wind Configuration > Settings > Saves**.
+See [Saves](saves.md). Wii U and Cemu saves can be imported from **Rhoam Configuration > Settings > Saves**.
 
 ### Can I keep the game files on another drive?
 
@@ -118,7 +118,7 @@ Yes: [Moving the data folder](data-folder.md).
 
 ## Crashes
 
-### "Savage Wind stopped because of an error"
+### "Rhoam stopped because of an error"
 
 Attach the log and your zipped `save` folder as described in [Reporting a problem](#reporting-a-problem). The numbers in
 the message are useful to us, even when they mean nothing to you.
@@ -128,13 +128,13 @@ fixed.
 
 ### Crashes with `exception c0000005` on an Intel GPU or a GPU that shares system memory
 
-Close the game, open `savagewind.ini` (next to `savagewind.exe`) and set:
+Close the game, open `rhoam.ini` (next to `rhoam.exe`) and set:
 
 ```
 sparse_heap = off
 ```
 
-Then play again. If it still crashes, post the `savagewind.log` of that run on your issue
+Then play again. If it still crashes, post the `rhoam.log` of that run on your issue
 ([#619](https://github.com/Revivedx/SavageWindRecomp/issues/619),
 [#596](https://github.com/Revivedx/SavageWindRecomp/issues/596)).
 
@@ -145,7 +145,7 @@ of the known causes on cards with little of it. If it keeps happening, report it
 
 ### It crashes while saving
 
-Another program may be holding the save files, usually OneDrive or an antivirus. Keep the Savage Wind folder out of
+Another program may be holding the save files, usually OneDrive or an antivirus. Keep the Rhoam folder out of
 synced folders and add it to your antivirus exceptions.
 
 ### It crashes after playing for hours
@@ -159,7 +159,7 @@ long you played and attach the log.
 That crash, a few seconds into the cutscene before you get the paraglider (`exception c0000005`, every time), comes
 from a damaged copy of `Event/Demo154_2.sbeventpack` that goes around: the size is right, the contents aren't
 ([#368](https://github.com/Revivedx/SavageWindRecomp/issues/368),
-[#1025](https://github.com/Revivedx/SavageWindRecomp/issues/1025)). Check it in a terminal in the Savage Wind folder:
+[#1025](https://github.com/Revivedx/SavageWindRecomp/issues/1025)). Check it in a terminal in the Rhoam folder:
 
 ```
 certutil -hashfile extracted\romfs\Event\Demo154_2.sbeventpack SHA256
@@ -176,7 +176,7 @@ Set the frame rate to 30 fps for that scene, then raise it afterwards. Then tell
 
 ### The game seems to keep running after I close it
 
-Check your task manager for `savagewind.exe` and end it if it's there. If it comes back or won't end, report it.
+Check your task manager for `rhoam.exe` and end it if it's there. If it comes back or won't end, report it.
 
 ---
 
@@ -187,7 +187,7 @@ Check your task manager for `savagewind.exe` and end it if it's there. If it com
 From 0.5.1 on, the first start of a new version tries to clear AMD's shader cache once. If it still happens, reset it by
 hand:
 in AMD Software: Adrenalin Edition, go to **Gaming > Graphics > Advanced** and click **Reset Shader Cache**, then start
-Savage Wind again. AMD's driver can keep a damaged cache from an older version. Renaming the Savage Wind folder also
+Rhoam again. AMD's driver can keep a damaged cache from an older version. Renaming the Rhoam folder also
 gives the driver a fresh cache.
 
 ### The sky is black, dark or wrong on my AMD card
@@ -204,8 +204,8 @@ GPU, driver and position.
 
 ### Which upscaler should I use?
 
-Since Alpha 6, Video > Upscaler offers FSR 1, FSR 3, FSR 4 (AMD Radeon RX 9000) and NVIDIA DLSS (RTX cards; Savage
-Wind Configuration downloads NVIDIA's library). They gain the most where the graphics card is the limit: 4K, the Savage
+Since Alpha 6, Video > Upscaler offers FSR 1, FSR 3, FSR 4 (AMD Radeon RX 9000) and NVIDIA DLSS (RTX cards;
+Rhoam Configuration downloads NVIDIA's library). They gain the most where the graphics card is the limit: 4K, the Savage
 preset, Extreme shadows. Where the CPU is the limit (1080p on a fast card), they cost about as much as they save, and
 their anti-aliasing is the reason to use them there. DLSS and FSR 3 look best in Quality or Native mode; Ultra
 Performance is only offered on a 4K window.
@@ -234,7 +234,7 @@ See [Choosing the GPU](#choosing-the-gpu).
 On the pinned issue: **[#589, performance or graphical issues on integrated or older GPUs](https://github.com/Revivedx/SavageWindRecomp/issues/589)**.
 Please don't open a new issue for it. Attach:
 
-- your `savagewind.log`, from a run where you got to the world;
+- your `rhoam.log`, from a run where you got to the world;
 - your CPU, GPU and amount of RAM;
 - your settings and window size;
 - where you were in the game.
@@ -284,7 +284,7 @@ We are looking at reports of high use. Please post your log on the issue ([#525]
 
 ### Something behaves wrong above 30 or 60 fps
 
-The game was made to run at 30 fps, and Savage Wind corrects each system that assumes that as it's found. Some still
+The game was made to run at 30 fps, and Rhoam corrects each system that assumes that as it's found. Some still
 break: physics puzzles, doors, platforms or scripted scenes. Tell us which one on
 **[#425](https://github.com/Revivedx/SavageWindRecomp/issues/425)**, with a save from just before it. Going down to 30
 fps gets you past it: **F5** caps the frame rate at 30 until you press it again, without changing your setting.
@@ -319,7 +319,7 @@ motion comes from right now, or why there is none.
 
 Sensitivity, vertical sensitivity, inversion and Lean to turn are in Options > Controls; they change motion aiming,
 not shrine tilting. On a controller without a gyro, the sticks tilt the shrine apparatus, or hold T and move the mouse.
-If the gyro still misbehaves, start the game with `SAVAGEWIND_MOTION_LOG=1` and attach `savagewind.log` to
+If the gyro still misbehaves, start the game with `RHOAM_MOTION_LOG=1` and attach `rhoam.log` to
 [#136](https://github.com/Revivedx/SavageWindRecomp/issues/136).
 
 ### Does it work with mouse aiming?
@@ -335,7 +335,7 @@ Esc frees the cursor, and clicking inside the window takes it back.
 ## Known issues
 
 Everything here is confirmed or under investigation. If you know more about one, add it on its issue instead of opening
-a new one. The full list is on the [issue tracker](https://github.com/Revivedx/SavageWindRecomp/issues).
+a new one. The full list is on the [issue tracker](https://github.com/Altureus/RhoamRecomp/issues).
 
 ### Gameplay
 
@@ -360,7 +360,7 @@ a new one. The full list is on the [issue tracker](https://github.com/Revivedx/S
 
 | Problem | Workaround | Issue |
 |---|---|---|
-| Crashes on Intel integrated graphics and Arc | `sparse_heap = off` in `savagewind.ini` | [#619](https://github.com/Revivedx/SavageWindRecomp/issues/619), [#596](https://github.com/Revivedx/SavageWindRecomp/issues/596), [#594](https://github.com/Revivedx/SavageWindRecomp/issues/594) |
+| Crashes on Intel integrated graphics and Arc | `sparse_heap = off` in `rhoam.ini` | [#619](https://github.com/Revivedx/SavageWindRecomp/issues/619), [#596](https://github.com/Revivedx/SavageWindRecomp/issues/596), [#594](https://github.com/Revivedx/SavageWindRecomp/issues/594) |
 | Crash at startup on older Intel UHD graphics | Testers needed, attach your log | [#622](https://github.com/Revivedx/SavageWindRecomp/issues/622), [#589](https://github.com/Revivedx/SavageWindRecomp/issues/589) |
 | Crash after about two hours of play, memory grows | Restart the game now and then | [#640](https://github.com/Revivedx/SavageWindRecomp/issues/640) |
 | Crash in the old man's cutscene before the paraglider, every time | A damaged game file from a bad dump: [check it](#it-crashes-in-the-old-mans-cutscene-on-top-of-the-temple-of-time) and dump again | [#1025](https://github.com/Revivedx/SavageWindRecomp/issues/1025) |
@@ -396,14 +396,14 @@ a new one. The full list is on the [issue tracker](https://github.com/Revivedx/S
 
 ## Reporting a problem
 
-1. **Use the [latest release](https://github.com/Revivedx/SavageWindRecomp/releases/latest)** and game version 1.9.0.
-2. **Search the [existing issues](https://github.com/Revivedx/SavageWindRecomp/issues?q=is%3Aissue)** first.
-3. **[Open a new issue](https://github.com/Revivedx/SavageWindRecomp/issues/new/choose)** and attach:
-   - `savagewind.log`. On Windows it's next to `savagewind.exe`, on Linux in `~/.local/share/savagewind/`. A new one is
+1. **Use the [latest release](https://github.com/Altureus/RhoamRecomp/releases/latest)** and game version 1.9.0.
+2. **Search the [existing issues](https://github.com/Altureus/RhoamRecomp/issues?q=is%3Aissue)** first.
+3. **[Open a new issue](https://github.com/Altureus/RhoamRecomp/issues/new/choose)** and attach:
+   - `rhoam.log`. On Windows it's next to `rhoam.exe`, on Linux in `~/.local/share/rhoam/`. A new one is
      written at each start, so take it right after the bug.
    - For a crash or a cutscene bug, your `save` folder, zipped, after closing the game.
 
-**Make a problem report**, in Savage Wind Configuration, gathers these into one zip for you.
+**Make a problem report**, in Rhoam Configuration, gathers these into one zip for you.
 
 Where each kind of report goes:
 
@@ -411,7 +411,7 @@ Where each kind of report goes:
 |---|---|
 | Poor performance or broken graphics on an older or integrated GPU | [#589](https://github.com/Revivedx/SavageWindRecomp/issues/589) |
 | Something that breaks at high frame rates | [#425](https://github.com/Revivedx/SavageWindRecomp/issues/425) |
-| Anything else | [A new issue](https://github.com/Revivedx/SavageWindRecomp/issues/new/choose) |
+| Anything else | [A new issue](https://github.com/Altureus/RhoamRecomp/issues/new/choose) |
 | Code, a patch or a fix | [A pull request against `test`](../CONTRIBUTING.md), not an issue |
 
 Before opening one, read this page. An issue about something it already covers, including a new report of a
@@ -428,11 +428,11 @@ files, keys or firmware.
 
 ### Choosing the GPU
 
-Close Savage Wind and edit `savagewind.ini`, in the same data folder as `savagewind.log`. Set `gpu = 1`, for example,
+Close Rhoam and edit `rhoam.ini`, in the same data folder as `rhoam.log`. Set `gpu = 1`, for example,
 using the number printed beside your preferred adapter in the log's `[vk] gpu 0: ...`, `[vk] gpu 1: ...` lines, then
 restart. `gpu = auto` (the default) prefers a discrete GPU. An unavailable adapter falls back to automatic selection
 with a warning in the log. Adapter numbers can change after hardware or driver changes, so check the log again if
-necessary. The `SAVAGEWIND_GPU` environment variable overrides this setting for one launch (an index or `auto`). This
+necessary. The `RHOAM_GPU` environment variable overrides this setting for one launch (an index or `auto`). This
 selects the rendering GPU. The `display` setting selects the monitor.
 
 ### We asked you to try a test setting
@@ -448,8 +448,8 @@ pipeline that playthrough needed. Deleting it only costs some stutter on the fir
 
 ### Can I change the picture on the start screen?
 
-Yes. Put your own next to `savagewind.exe` (on Linux, in the data folder) as `splash.jpg` or `splash.png`. It's only
-read from your folder and is never part of Savage Wind.
+Yes. Put your own next to `rhoam.exe` (on Linux, in the data folder) as `splash.jpg` or `splash.png`. It's only
+read from your folder and is never part of Rhoam.
 
 ### What are the F keys for?
 
@@ -470,15 +470,15 @@ That isn't unfriendliness, and there are good reasons for it:
 - **The law.** Getting the game out of a console means getting past its technical protection. Many countries restrict
   circumvention and helping others do it, separately from whether you own the game. What is allowed differs from one
   country to another. We aren't lawyers, and we can't tell you what's legal where you live.
-- **It would put the project at risk.** Savage Wind can exist because it's only code of its own, and because everything
+- **It would put the project at risk.** Rhoam can exist because it's only code of its own, and because everything
   of Nintendo's comes from the player. Instructions for circumventing protection, or links to tools, are the kind of
   thing that gets projects like this taken down, and then nobody has it.
 - **We can't tell who owns what.** A guide written for owners helps anyone at all, and the project doesn't support piracy
   in any form.
 - **It has to stay clean.** For the same reason the repository has no game files, no keys and no generated game code,
-  and Savage Wind doesn't include anything that decrypts.
+  and Rhoam doesn't include anything that decrypts.
 
-**What you need to know:** Savage Wind needs your own copy, version 1.9.0, from your own console, already extracted to
+**What you need to know:** Rhoam needs your own copy, version 1.9.0, from your own console, already extracted to
 `exefs/` and `romfs/` folders. Once you have that, we are glad to help with anything that goes wrong
 ([Game files](game-files.md)). What happens before that point is up to you.
 
@@ -497,11 +497,11 @@ play, your CPU runs native code.
 
 ### Is this an emulator?
 
-No. There's no Switch being imitated while the game code runs. The game's code runs directly, and Savage Wind replaces
+No. There's no Switch being imitated while the game code runs. The game's code runs directly, and Rhoam replaces
 what is around it: the operating system services, the graphics API, audio and input. It keeps one thing an emulator also
 needs, a translator for the game's GPU shaders.
 
-### What does Savage Wind actually do at setup?
+### What does Rhoam actually do at setup?
 
 1. It checks your files are version 1.9.0.
 2. It copies them to its own data folder.
@@ -511,11 +511,11 @@ needs, a translator for the game's GPU shaders.
 ### Why is the compile done on my PC and not shipped?
 
 Because the result contains Nintendo's code. It's generated on your machine from your files, it's for your own use, and
-you must not share it. Our releases only contain Savage Wind's own code.
+you must not share it. Our releases only contain Rhoam's own code.
 
 ### How does it draw the game?
 
-The game talks to NVN, the Switch's graphics API. Savage Wind implements NVN on top of Vulkan, and has its own translator
+The game talks to NVN, the Switch's graphics API. Rhoam implements NVN on top of Vulkan, and has its own translator
 from the Switch's Maxwell GPU shaders to Vulkan. That layer is where most of the graphics bugs live, and it's why a
 problem can be specific to one vendor or one driver.
 
@@ -534,7 +534,7 @@ the Wii U version won't be supported.
 
 ### Why do some glitches work differently?
 
-They depend on the game version and sometimes on the frame rate. Savage Wind is 1.9.0, so what the official updates
+They depend on the game version and sometimes on the frame rate. Rhoam is 1.9.0, so what the official updates
 removed stays removed, such as some windbomb variants
 ([#508](https://github.com/Revivedx/SavageWindRecomp/issues/508)). There's a
 [glitch compatibility tracker](glitch-compatibility.md) to record results.
@@ -547,33 +547,33 @@ written for.
 
 ### Can I use mods?
 
-Yes, since Beta 1. Put each mod in its own folder in the `mods` folder next to Savage
-Wind (`mods/<name>/romfs/Actor/...`, or `mods/<name>/Actor/...` directly), then turn it on in the **Mods** tab (Settings
+Yes, since Beta 1. Put each mod in its own folder in the `mods` folder next to
+Rhoam (`mods/<name>/romfs/Actor/...`, or `mods/<name>/Actor/...` directly), then turn it on in the **Mods** tab (Settings
 on the start screen, or F1 in game) and restart. The tab also sets the load order and shows conflicts. Mods made for
 the Switch version 1.9.0 fit best; Wii U and Cemu packs need adapting, because the file formats differ. On Alpha 6
-(0.6.0), a mod's `romfs` folder can be loaded with the launch option `SAVAGEWIND_ROMFS_OVERLAY=<folder>`.
+(0.6.0), a mod's `romfs` folder can be loaded with the launch option `RHOAM_ROMFS_OVERLAY=<folder>`.
 
-**Mods are other people's work.** Savage Wind doesn't check, test or support them, and isn't responsible for what they
-do, including if they break the game or your saves. Back up your saves before trying one. `savagewind.log` lists the
+**Mods are other people's work.** Rhoam doesn't check, test or support them, and isn't responsible for what they
+do, including if they break the game or your saves. Back up your saves before trying one. `rhoam.log` lists the
 mods each run loads, so a bug report with mods on first gets asked to try again with every mod off. If the bug is still
 there without mods, report it here as usual. If it goes away, a mod causes it: the report here is closed, and it belongs in
-[SWMM+'s issues](https://github.com/Revivedx/SWMMPlus/issues), where it's narrowed down to the mod at fault. Savage Wind
+[SWMM+'s issues](https://github.com/Revivedx/SWMMPlus/issues), where it's narrowed down to the mod at fault. Rhoam
 releases never include mods, and mods must not be shared with game files in them
 ([#647](https://github.com/Revivedx/SavageWindRecomp/issues/647),
 [#645](https://github.com/Revivedx/SavageWindRecomp/issues/645)). In the future we may point to mods we've found to
-play well with Savage Wind.
+play well with Rhoam.
 
-Language packs for Savage Wind's own menus are separate: `lang/<language>.txt` in the data folder is read over the
+Language packs for Rhoam's own menus are separate: `lang/<language>.txt` in the data folder is read over the
 built-in translations ([menu language packs](menu-language-packs.md)).
 
 ### Does it support amiibo?
 
-There's a virtual reader for your own figure dumps, in the overlay (F1 > amiibo). Savage Wind doesn't include any figure
+There's a virtual reader for your own figure dumps, in the overlay (F1 > amiibo). Rhoam doesn't include any figure
 data, and won't. Getting amiibo rewards without figures is planned.
 
 ### What is built on what?
 
-Savage Wind is built on [LAS Recomp](https://github.com/peiikai/LASRecomp), with
+Rhoam is built on [LAS Recomp](https://github.com/peiikai/LASRecomp), with
 [TotK Recomp](https://github.com/valentderah/totk-pc-recomp) and [Ryujinx](https://github.com/Ryujinx/Ryujinx) as
 references. Details: [Credits](third-party.md).
 
@@ -606,7 +606,7 @@ The ARM AppImage is highly experimental. Android is outside the project's scope,
 
 ### Tears of the Kingdom?
 
-No plans. Savage Wind is only this game, at least until it ends its Beta phase. There are separate projects for that game.
+No plans. Rhoam is only this game, at least until it ends its Beta phase. There are separate projects for that game.
 
 ### Multiplayer?
 
@@ -642,7 +642,7 @@ sponsors. The best way to help is a good bug report.
 
 ### Why do I have to own the game?
 
-Because it's the only honest way to do this. Savage Wind is a new way to play a game you already have, not a replacement
+Because it's the only honest way to do this. Rhoam is a new way to play a game you already have, not a replacement
 for buying it. If you like what it does, Nintendo made the game, and they deserve the sale.
 
 ### What does the project refuse to do?
@@ -677,7 +677,7 @@ new information.
 
 > Arriba el Perú, carajo.
 
-Savage Wind is maintained by **ReviveDx** ([GitHub](https://github.com/Revivedx)), who directs the project and reviews
+Rhoam is maintained by **ReviveDx** ([GitHub](https://github.com/Revivedx)), who directs the project and reviews
 and tests what goes into it, with the help of its
 [contributors](https://github.com/Revivedx/SavageWindRecomp/graphs/contributors) and everyone who has sent a
 useful report.

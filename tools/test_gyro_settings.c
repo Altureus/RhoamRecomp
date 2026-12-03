@@ -18,7 +18,7 @@ bool rtr_supported(void) { return false; }  // (settings.c: the ray-traced graph
 
 int main(int argc, char **argv) {
     assert(argc == 4 || argc == 5);
-    setenv("SAVAGEWIND_SETTINGS", argv[1], 1);
+    setenv("RHOAM_SETTINGS", argv[1], 1);
     settings_load();
     assert(g_settings.pc_gyro == (atoi(argv[2]) != 0));
     assert(g_settings.gyro_scene == (atoi(argv[3]) != 0));

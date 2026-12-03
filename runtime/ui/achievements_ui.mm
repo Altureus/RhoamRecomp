@@ -49,12 +49,12 @@ ImFont *pick(ImFont *game, ImFont *other, const char *s) {
 void pull_new(double now) {
     int i;
     bool any = false, last = false;
-    // SAVAGEWIND_ACH_DEMO=<seconds>[:<id>,<id>...]: then the toast of those achievements (the first one's without
+    // RHOAM_ACH_DEMO=<seconds>[:<id>,<id>...]: then the toast of those achievements (the first one's without
     // ids), to see them
     static double demo = -1;
     static std::deque<int> demo_ids;
     if (demo < 0) {
-        const char *v = getenv("SAVAGEWIND_ACH_DEMO"), *ids = v ? strchr(v, ':') : NULL;
+        const char *v = getenv("RHOAM_ACH_DEMO"), *ids = v ? strchr(v, ':') : NULL;
         demo = v ? atof(v) : 0;
         for (const char *p = ids; p && *p;) {
             const char *q = strchr(++p, ',');
@@ -174,9 +174,9 @@ bool ach_ui_game_fonts(ImFontAtlas *atlas) {
 }
 
 bool ach_ui_active(void) {
-    static int demo = -1;  // (SAVAGEWIND_ACH_DEMO: its toasts have to be drawn too, before they are taken; 10 minutes)
+    static int demo = -1;  // (RHOAM_ACH_DEMO: its toasts have to be drawn too, before they are taken; 10 minutes)
     static time_t demo_until;
-    if (demo < 0) demo = getenv("SAVAGEWIND_ACH_DEMO") != NULL, demo_until = time(NULL) + 600;
+    if (demo < 0) demo = getenv("RHOAM_ACH_DEMO") != NULL, demo_until = time(NULL) + 600;
     return !shown.empty() || ach_toast_pending() > 0 || (demo && time(NULL) < demo_until);
 }
 

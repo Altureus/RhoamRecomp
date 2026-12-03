@@ -453,7 +453,7 @@ static void effect_update(Effect *fx, const uint8_t *e) {
     if (e[1] || !fx->rv.ready) {
         memcpy(fx->rv.raw, d, sizeof fx->rv.raw);
         memcpy(&fx->rv.p, d, sizeof fx->rv.p);
-        if (getenv("SAVAGEWIND_AUDIO_LOG"))
+        if (getenv("RHOAM_AUDIO_LOG"))
             LOG("[audren] reverb init: ch %u rate %d early %d/%d pre %d late %d/%d decay %d hf %d col %d gains %d/%d/%d\n",
                 ch, fx->rv.p.sample_rate, fx->rv.p.early_mode, fx->rv.p.early_gain, fx->rv.p.pre_delay,
                 fx->rv.p.late_mode, fx->rv.p.late_gain, fx->rv.p.decay_time, fx->rv.p.hf_decay_ratio,
@@ -482,9 +482,9 @@ static void apply_effects(Renderer *r, int32_t mix_id, Mix *m) {
             }
             if (!ok) continue;
             static int no_reverb = -1;
-            if (no_reverb < 0) no_reverb = getenv("SAVAGEWIND_NO_REVERB") ? 1 : 0;
+            if (no_reverb < 0) no_reverb = getenv("RHOAM_NO_REVERB") ? 1 : 0;
             static int toggle = -1;
-            if (toggle < 0) toggle = getenv("SAVAGEWIND_REVERB_TOGGLE") ? atoi(getenv("SAVAGEWIND_REVERB_TOGGLE")) : 0;
+            if (toggle < 0) toggle = getenv("RHOAM_REVERB_TOGGLE") ? atoi(getenv("RHOAM_REVERB_TOGGLE")) : 0;
             int off = no_reverb || !g_settings.reverb || (toggle && (r->elapsed_frames / toggle) % 2);
             if (fx->enabled && !off) reverb_process(&fx->rv, in, out, N);
             else
@@ -497,7 +497,7 @@ static int hf_log = -1;
 static double hf[1024];
 
 static void render_frame(Renderer *r, float *out, int mode) {
-    if (hf_log < 0) hf_log = getenv("SAVAGEWIND_AUDIO_HF") ? 1 : 0;
+    if (hf_log < 0) hf_log = getenv("RHOAM_AUDIO_HF") ? 1 : 0;
     uint32_t N = r->sample_count;
     for (uint32_t m = 0; m < r->nmix; m++)
         if (r->mix[m].buf) memset(r->mix[m].buf, 0, sizeof(float) * MIXBUF_MAX * N);
@@ -556,7 +556,7 @@ static void render_frame(Renderer *r, float *out, int mode) {
             }
             if (!dst) continue;
             static int solo = -2;
-            if (solo == -2) solo = getenv("SAVAGEWIND_AUDIO_SOLO") ? atoi(getenv("SAVAGEWIND_AUDIO_SOLO")) : -1;
+            if (solo == -2) solo = getenv("RHOAM_AUDIO_SOLO") ? atoi(getenv("RHOAM_AUDIO_SOLO")) : -1;
             if (solo >= 0 && (int)vi != solo) continue;
             float sg = v->sensor ? shrine_sensor_gain(g_settings.shrine_sensor_volume) : 1.0f;
             for (uint32_t b = 0; b < dst->bufs && b < MIXBUF_MAX; b++) {
@@ -623,10 +623,10 @@ static void render_frame(Renderer *r, float *out, int mode) {
     }
 }
 
-// Output gain: menu volume times SAVAGEWIND_AUDIO_GAIN (applied live), muted if unfocused.
+// Output gain: menu volume times RHOAM_AUDIO_GAIN (applied live), muted if unfocused.
 static void apply_gain(SDL_AudioStream *st) {
     static double env = -1;
-    if (env < 0) env = getenv("SAVAGEWIND_AUDIO_GAIN") ? atof(getenv("SAVAGEWIND_AUDIO_GAIN")) : 1.0;
+    if (env < 0) env = getenv("RHOAM_AUDIO_GAIN") ? atof(getenv("RHOAM_AUDIO_GAIN")) : 1.0;
     float vol = (g_settings.mute_unfocused && !input_window_focused()) ? 0.0f : g_settings.volume;
     float g = (float)(env * vol);
     if (st && SDL_GetAudioStreamGain(st) != g) SDL_SetAudioStreamGain(st, g);
@@ -747,7 +747,7 @@ static void update_voice(Renderer *r, Voice *v, const uint8_t *p, uint8_t *out) 
         const uint8_t *b = p + 36 + f * 12;
         if (b[0] && !v->bq_on[f]) {
             v->bq_reset[f] = 1;
-            if (getenv("SAVAGEWIND_AUDIO_LOG")) {
+            if (getenv("RHOAM_AUDIO_LOG")) {
                 int16_t k[5];
                 memcpy(k, b + 2, 10);
                 LOG("[audren] v%ld biquad%d on: %d %d %d / %d %d\n", (long)(v - r->voice), f, k[0], k[1], k[2], k[3], k[4]);
@@ -786,7 +786,7 @@ static void update_voice(Renderer *r, Voice *v, const uint8_t *p, uint8_t *out) 
             }
             wb->sent = 0;
             static int dumped;
-            if (getenv("SAVAGEWIND_AUDIO_DUMPWB") && !dumped && wb->size > 0x100000 && v->fmt == 6 && v->ds_addr) {
+            if (getenv("RHOAM_AUDIO_DUMPWB") && !dumped && wb->size > 0x100000 && v->fmt == 6 && v->ds_addr) {
                 dumped = 1;
                 FILE *f = fopen("build/wb_dump.bin", "wb");
                 if (f) {
@@ -803,7 +803,7 @@ static void update_voice(Renderer *r, Voice *v, const uint8_t *p, uint8_t *out) 
                 }
             }
             static int vlog = -1;
-            if (vlog < 0) vlog = getenv("SAVAGEWIND_AUDIO_LOG") ? 1 : 0;
+            if (vlog < 0) vlog = getenv("RHOAM_AUDIO_LOG") ? 1 : 0;
             if (vlog)
                 LOG("[audren] f%llu v%ld wb%d fmt %u rate %u ch %u pitch %.3f vol %.3f mix %d res %u addr %llx size %llx "
                     "[%u,%u) loop %u/%d eos %u ctx %llx ds %llx\n", (unsigned long long)r->elapsed_frames,
@@ -857,7 +857,7 @@ static void request_update(Renderer *r, IpcReq *req, IpcResp *resp) {
     {
         static int dump_n = -1;
         static long count;
-        if (dump_n < 0) dump_n = getenv("SAVAGEWIND_AUDIO_DUMP") ? 1 : 0;
+        if (dump_n < 0) dump_n = getenv("RHOAM_AUDIO_DUMP") ? 1 : 0;
         count++;
         if (dump_n && (count == 300 || count == 2000 || count == 6000 || count == 12000)) {
             char path[64];
@@ -918,7 +918,7 @@ static void request_update(Renderer *r, IpcReq *req, IpcResp *resp) {
             LOG("[audren] effect type %u used%s: slot %u mix %d enabled %u\n", e[0], e[0] == 4 ? "" : " (not implemented)", i,
                 *(const int32_t *)(e + 4), e[2]);
         }
-        if (e[0] && getenv("SAVAGEWIND_AUDIO_LOG")) {
+        if (e[0] && getenv("RHOAM_AUDIO_LOG")) {
             static uint8_t last[16][0xC0];
             if (i < 16 && memcmp(last[i], e, 0xC0)) {
                 memcpy(last[i], e, 0xC0);
@@ -972,22 +972,22 @@ static void request_update(Renderer *r, IpcReq *req, IpcResp *resp) {
     (void)resp;
 }
 
-// The renderer's output: a float SDL stream (NULL without a device or with SAVAGEWIND_NO_AUDIO), and with
-// SAVAGEWIND_AUDIO_WAV=<file> a recording of it.
+// The renderer's output: a float SDL stream (NULL without a device or with RHOAM_NO_AUDIO), and with
+// RHOAM_AUDIO_WAV=<file> a recording of it.
 static SDL_AudioStream *output_open(uint32_t rate, uint32_t ch, FILE **wav) {
     if (!ch) ch = 2;
-    if (wav && getenv("SAVAGEWIND_AUDIO_WAV")) {
-        *wav = fopen(getenv("SAVAGEWIND_AUDIO_WAV"), "wb");
+    if (wav && getenv("RHOAM_AUDIO_WAV")) {
+        *wav = fopen(getenv("RHOAM_AUDIO_WAV"), "wb");
         if (*wav) wav_header(*wav, 0, ch);
         // (when the recording starts on plat_now_ns's clock, to line it up with other logs: the [clock] probe)
-        LOG("[audren] recording %s (%u ch) from %.3f s\n", getenv("SAVAGEWIND_AUDIO_WAV"), ch, plat_now_ns() / 1e9);
+        LOG("[audren] recording %s (%u ch) from %.3f s\n", getenv("RHOAM_AUDIO_WAV"), ch, plat_now_ns() / 1e9);
     }
-    if (getenv("SAVAGEWIND_NO_AUDIO") && strcmp(getenv("SAVAGEWIND_NO_AUDIO"), "0")) return NULL;
+    if (getenv("RHOAM_NO_AUDIO") && strcmp(getenv("RHOAM_NO_AUDIO"), "0")) return NULL;
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) { LOG("[audren] SDL audio init failed: %s\n", SDL_GetError()); return NULL; }
     SDL_AudioSpec spec = {SDL_AUDIO_F32, (int)ch, (int)rate};
     SDL_AudioStream *st = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
     if (!st) { LOG("[audren] SDL audio open failed: %s\n", SDL_GetError()); return NULL; }
-    if (getenv("SAVAGEWIND_AUDIO_GAIN")) SDL_SetAudioStreamGain(st, (float)atof(getenv("SAVAGEWIND_AUDIO_GAIN")));
+    if (getenv("RHOAM_AUDIO_GAIN")) SDL_SetAudioStreamGain(st, (float)atof(getenv("RHOAM_AUDIO_GAIN")));
     SDL_ResumeAudioStreamDevice(st);
     return st;
 }
@@ -1117,7 +1117,7 @@ SERVICE("audren:u", audren_u) {
 // The final mix is a DeviceSink command, which the sdk's processor skips (DispatchCommand, sdk 0x710024aa40, has no
 // case for its id 0x14; on the console the ADSP plays it): a hook after CommandListProcessor::Process takes its
 // buffers. SuperMarioWonderRecomp (MIT, by BelmanteGu) runs Wonder's renderer this way; its PROGRESS.md was the
-// lead, no code comes from it. SAVAGEWIND_AUDIO_DFC=0: the mixer above instead.
+// lead, no code comes from it. RHOAM_AUDIO_DFC=0: the mixer above instead.
 typedef struct {
     bool open;                   // the game's renderer is open
     _Atomic int threads;         // our render and event threads still running
@@ -1132,7 +1132,7 @@ typedef struct {
     Audio3DState mix3d;
     float out[6 * 1024];  // the last frame (stereo or 5.1) from the device sink (sdk_take_sink)
     uint32_t out_n;
-    uint64_t frames, render_ns, render_max, lock_max;  // (SAVAGEWIND_AUDIO_LOG)
+    uint64_t frames, render_ns, render_max, lock_max;  // (RHOAM_AUDIO_LOG)
     float peak;
 } SdkRen;
 static SdkRen g_sdkren;
@@ -1142,7 +1142,7 @@ static SdkRen g_sdkren;
 static pthread_mutex_t g_sdk_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t g_sdk_frame_cv = PTHREAD_COND_INITIALIZER, g_sdk_pull_cv = PTHREAD_COND_INITIALIZER;
 static GuestFn g_sdk_process;  // the recompiled CommandListProcessor::Process, under our hook
-static _Atomic uint32_t g_sdk_short;  // device requests the stream couldn't fill: underruns (SAVAGEWIND_AUDIO_LOG)
+static _Atomic uint32_t g_sdk_short;  // device requests the stream couldn't fill: underruns (RHOAM_AUDIO_LOG)
 
 // SDL calls this with the stream locked, before the device's read: the render thread, woken here, sees the queue
 // as the read left it once SDL_GetAudioStreamQueued gets the lock.
@@ -1176,7 +1176,7 @@ static bool sdk_wait(pthread_cond_t *cv, bool *flag, uint64_t timeout_ns) {
 }
 
 static bool sdk_renderer_on(void) {
-    const char *e = ENV("SAVAGEWIND_AUDIO_DFC");
+    const char *e = ENV("RHOAM_AUDIO_DFC");
     return !e || strcmp(e, "0");
 }
 
@@ -1343,14 +1343,14 @@ static void sdk_render_thread(Cpu *c) {
         if (!r->out_n) memset(r->out, 0, sizeof(float) * ch * n);
         int bytes = (int)(n * ch * sizeof(float));
         if (r->stream) { apply_gain(r->stream); SDL_PutAudioStreamData(r->stream, r->out, bytes); }
-        // SAVAGEWIND_AUDIO_LOG: every 10 s, the time a frame took (the renderer's mutex, then rendering) and the
+        // RHOAM_AUDIO_LOG: every 10 s, the time a frame took (the renderer's mutex, then rendering) and the
         // times the device ran dry.
         r->frames++;
         r->render_ns += t2 - t1;
         if (t2 - t1 > r->render_max) r->render_max = t2 - t1;
         if (t1 - t0 > r->lock_max) r->lock_max = t1 - t0;
         for (uint32_t i = 0; i < ch * n; i++) r->peak = fmaxf(r->peak, fabsf(r->out[i]));
-        if (ENV("SAVAGEWIND_AUDIO_LOG") && r->frames % 2000 == 0) {
+        if (ENV("RHOAM_AUDIO_LOG") && r->frames % 2000 == 0) {
             LOG("[audren-sdk] %llu frames: render %.0f us (max %.0f), mutex wait max %.0f us, %u underruns, peak %.3f\n",
                 (unsigned long long)r->frames, r->render_ns / 2000 / 1e3, r->render_max / 1e3, r->lock_max / 1e3,
                 atomic_exchange(&g_sdk_short, 0), r->peak);
@@ -1460,8 +1460,8 @@ HLE_FUNC("_ZN2nn5audio17OpenAudioRendererEPNS0_19AudioRendererHandleEPNS_2os11Sy
     }
     r->open = true;
     if (!r->threads) {
-        sdk_start_thread(c, "SavageWind.AudioRender", sdk_render_thread);
-        sdk_start_thread(c, "SavageWind.AudioEvent", sdk_event_thread);
+        sdk_start_thread(c, "Rhoam.AudioRender", sdk_render_thread);
+        sdk_start_thread(c, "Rhoam.AudioEvent", sdk_event_thread);
     }
 }
 
@@ -1694,7 +1694,7 @@ static void *audout_thread(void *arg) {
 
 static void audio_out(Service *s, IpcReq *req, IpcResp *resp) {
     AudioOut *a = s->state;
-    if (getenv("SAVAGEWIND_AUDIO_LOG") && req->cmd != 3 && req->cmd != 7) {
+    if (getenv("RHOAM_AUDIO_LOG") && req->cmd != 3 && req->cmd != 7) {
         IpcBuf *ob = out_buf(req, 0);
         LOG("[audout] cmd %u out %llx/%llx\n", req->cmd, ob ? (unsigned long long)ob->addr : 0ull,
             ob ? (unsigned long long)ob->size : 0ull);
@@ -1707,7 +1707,7 @@ static void audio_out(Service *s, IpcReq *req, IpcResp *resp) {
         IpcBuf *b = in_buf(req, 0);
         uint64_t tag = IN(uint64_t, 0);
         uint64_t size = b && b->size >= 0x28 ? ((uint64_t *)(uintptr_t)b->addr)[3] : 0;
-        if (getenv("SAVAGEWIND_AUDIO_LOG") && b)
+        if (getenv("RHOAM_AUDIO_LOG") && b)
             LOG("[audout] append tag %llx buf %llx size %llx: %llx %llx %llx %llx %llx\n", (unsigned long long)tag,
                 (unsigned long long)b->addr, (unsigned long long)b->size, ((unsigned long long *)(uintptr_t)b->addr)[0],
                 ((unsigned long long *)(uintptr_t)b->addr)[1], ((unsigned long long *)(uintptr_t)b->addr)[2],
@@ -1733,7 +1733,7 @@ static void audio_out(Service *s, IpcReq *req, IpcResp *resp) {
         if (n > max) n = max;
         if (b && b->size) memset((void *)(uintptr_t)b->addr, 0, b->size);  // SDK reads entry 0 even when n == 0
         for (int i = 0; i < n; i++) ((uint64_t *)(uintptr_t)b->addr)[i] = a->released[i];
-        if (getenv("SAVAGEWIND_AUDIO_LOG") && n) LOG("[audout] released %d (first %llx)\n", n, (unsigned long long)a->released[0]);
+        if (getenv("RHOAM_AUDIO_LOG") && n) LOG("[audout] released %d (first %llx)\n", n, (unsigned long long)a->released[0]);
         memmove(a->released, a->released + n, (a->released_n - n) * 8);
         a->released_n -= n;
         pthread_mutex_unlock(&a->lock);
@@ -1769,12 +1769,12 @@ SERVICE("audout:u", audout_u) {
         a->state = 1;
         pthread_mutex_init(&a->lock, NULL);
         a->event = kernel_create_event_pair(&a->ev_w, &a->ev_r);
-        if (getenv("SAVAGEWIND_AUDOUT_WAV")) a->wav = fopen(getenv("SAVAGEWIND_AUDOUT_WAV"), "wb");
-        if (!(getenv("SAVAGEWIND_NO_AUDIO") && strcmp(getenv("SAVAGEWIND_NO_AUDIO"), "0")) && SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+        if (getenv("RHOAM_AUDOUT_WAV")) a->wav = fopen(getenv("RHOAM_AUDOUT_WAV"), "wb");
+        if (!(getenv("RHOAM_NO_AUDIO") && strcmp(getenv("RHOAM_NO_AUDIO"), "0")) && SDL_InitSubSystem(SDL_INIT_AUDIO)) {
             SDL_AudioSpec spec = {SDL_AUDIO_S16, (int)a->channels, (int)a->rate};
             a->stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
             if (a->stream) {
-                if (getenv("SAVAGEWIND_AUDIO_GAIN")) SDL_SetAudioStreamGain(a->stream, (float)atof(getenv("SAVAGEWIND_AUDIO_GAIN")));
+                if (getenv("RHOAM_AUDIO_GAIN")) SDL_SetAudioStreamGain(a->stream, (float)atof(getenv("RHOAM_AUDIO_GAIN")));
                 SDL_ResumeAudioStreamDevice(a->stream);
             }
         }

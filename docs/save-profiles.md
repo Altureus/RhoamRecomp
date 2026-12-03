@@ -6,7 +6,7 @@ never touch each other.
 
 ## Where they are
 
-In **Savage Wind Configuration**, go to **Settings > Saves**. The **Profiles** section is at the top. The tab is only on
+In **Rhoam Configuration**, go to **Settings > Saves**. The **Profiles** section is at the top. The tab is only on
 the start screen, not in the in-game menu, because the game must not be running while saves change.
 
 **Your existing saves need nothing from you.** The `save` folder you have always used shows up as the profile called
@@ -14,7 +14,7 @@ the start screen, not in the in-game menu, because the game must not be running 
 
 ## Use it
 
-- **Switch:** close the game, open Savage Wind Configuration, go to **Settings > Saves**, select a profile in the list
+- **Switch:** close the game, open Rhoam Configuration, go to **Settings > Saves**, select a profile in the list
   and choose **Use this profile**. The next time you press Play the game uses that profile's saves. Switching changes
   only which profile is used. No save is copied, moved or deleted.
 - **New empty profile:** type a name in **Name for a new profile**, then choose **Create empty profile**. The game
@@ -46,13 +46,13 @@ save_profile.txt              the name of the profile in use
 
 A profile folder has the same layout as `save`: `save_0` with the slots `0` to `5`, `tracker` and `option.sav`.
 To back up one profile, close the game and copy its folder. To add a set of saves you already have, create a profile,
-close Savage Wind Configuration, and copy the files into `save-profiles/<name>/save/`.
+close Rhoam Configuration, and copy the files into `save-profiles/<name>/save/`.
 
 ## Good to know
 
-- A profile that a running game is using can't be switched to, copied, renamed or deleted from another Savage Wind.
+- A profile that a running game is using can't be switched to, copied, renamed or deleted from another Rhoam.
   Close the game first.
-- If `SAVAGEWIND_SAVE_DIR` is set (a testing setting), it decides the save folder and profiles are switched off. The tab
+- If `RHOAM_SAVE_DIR` is set (a testing setting), it decides the save folder and profiles are switched off. The tab
   says so.
 - Old profile folders and `save_profile.txt` come along when you move the data folder: copy `save-profiles/` and
   `save_profile.txt` together with `save/` (see [Moving the data folder](data-folder.md)).

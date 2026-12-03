@@ -458,7 +458,7 @@ static bool spawn_chest(Cpu *c, const Request *req, uint64_t sstr_vt) {
     uint64_t vpos = at, vrot = at + 16, name = at + 32;
     memcpy((void *)(uintptr_t)vpos, pos, sizeof pos);
     memcpy((void *)(uintptr_t)vrot, rot, sizeof rot);
-    const char *chest = getenv("SAVAGEWIND_REWARD_CHEST");  // (testing: another chest actor)
+    const char *chest = getenv("RHOAM_REWARD_CHEST");  // (testing: another chest actor)
     if (!chest || !*chest || strlen(chest) > 90) chest = fs_aoc_present(1) ? REWARD_CHEST_DLC : REWARD_CHEST;
     memcpy((void *)(uintptr_t)name, chest, strlen(chest) + 1);
 

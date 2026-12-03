@@ -271,14 +271,14 @@ bool prof_gpu_enabled(uint32_t gen) {
 }
 
 void prof_frame(uint64_t frame) {
-    // SAVAGEWIND_PROF=<first frame>[:<frames>]: start at a frame, stop after some (without a count: when asked).
+    // RHOAM_PROF=<first frame>[:<frames>]: start at a frame, stop after some (without a count: when asked).
     static int env_read, env_done;
     static long env_first = -1, env_count;
     static uint64_t env_stop_at;
     static uint32_t env_gen;
     if (!env_read) {
         env_read = 1;
-        const char *e = getenv("SAVAGEWIND_PROF");
+        const char *e = getenv("RHOAM_PROF");
         if (e && *e) {
             char *end;
             env_first = strtol(e, &end, 10);
@@ -327,7 +327,7 @@ bool prof_start(void) {
     if (atomic_load(&state) != IDLE) { pthread_mutex_unlock(&control_lock); return false; }
     pthread_once(&cursor_once, init_cursor_key);
     if (!pool) {
-        const char *mb = getenv("SAVAGEWIND_PROF_MB");
+        const char *mb = getenv("RHOAM_PROF_MB");
         long n = mb ? atol(mb) : 256;
         if (n < 8) n = 8;
         if (n > 4096) n = 4096;

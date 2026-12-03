@@ -30,7 +30,7 @@ A sidecar stores state without enlarging the game's row object.
 
 All 13 new sites are one strict optional group. A missing, ambiguous or wrong-address match disables
 the group even on a known build, preserving the existing single-button rows. Unknown row shapes
-also keep their original redraw. `SAVAGEWIND_TWO_BUTTON_ROWS=0` disables the runtime experiment.
+also keep their original redraw. `RHOAM_TWO_BUTTON_ROWS=0` disables the runtime experiment.
 
 ## Evidence and actual checks
 
@@ -65,7 +65,7 @@ also keep their original redraw. `SAVAGEWIND_TWO_BUTTON_ROWS=0` disables the run
   `two-button-row-key-capture.png` (frame 11769). The first and capture images were visually inspected.
 - `probe-stderr.log` contains no warning/error/failure/fatal/assertion/crash matches. Stdout is empty;
   stderr is the useful game log. The last periodic entry is frame 11962, followed by control connection
-  closure near the configured `SAVAGEWIND_EXIT_AT=12000` limit. Exit status was not recorded.
+  closure near the configured `RHOAM_EXIT_AT=12000` limit. Exit status was not recorded.
 
 **Not tested live:** controller capture, assigning a physical key/pad binding, mouse hover/click,
 sounds (audio was disabled), long/localized labels, scrolling, held/repeated directions, reset/reopen

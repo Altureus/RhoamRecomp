@@ -51,7 +51,7 @@ bool colour_vision_matrix(float m[9]) {
     static float sim_severity = 1;
     if (sim_type < 0) {
         sim_type = 0;
-        const char *e = getenv("SAVAGEWIND_CVD_SIMULATE");
+        const char *e = getenv("RHOAM_CVD_SIMULATE");
         if (e && *e) {
             sim_type = !strncmp(e, "protan", 6) ? 1 : !strncmp(e, "deutan", 6) ? 2 : !strncmp(e, "tritan", 6) ? 3 : 0;
             const char *c = strchr(e, ':');

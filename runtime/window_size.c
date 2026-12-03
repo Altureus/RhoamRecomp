@@ -335,7 +335,7 @@ void winsize_refresh(void *win) {
     refresh_display(win ? SDL_GetDisplayForWindow((SDL_Window *)win) : target_display());
 }
 
-// Savage Wind Configuration (runtime/ui/launcher.mm) is always a window, never fullscreen: 1280 x 800 points, at most
+// Rhoam Configuration (runtime/ui/launcher.mm) is always a window, never fullscreen: 1280 x 800 points, at most
 // 90 % of the display's usable area, never smaller than 960 x 600 (or the display). The game's own Video settings
 // (fullscreen, size, monitor) apply once Play is pressed (winsize_config_mode(false), then winsize_apply).
 static bool g_config_mode;
@@ -382,16 +382,16 @@ static void config_window(SDL_Window *w) {
 void winsize_apply(void *win) {
     SDL_Window *w = (SDL_Window *)win;
     if (!w) return;
-    if (g_config_mode && !getenv("SAVAGEWIND_WINDOW")) {  // (Configuration: its own window; test windows keep theirs)
+    if (g_config_mode && !getenv("RHOAM_WINDOW")) {  // (Configuration: its own window; test windows keep theirs)
         config_window(w);
         return;
     }
     SDL_SetWindowMinimumSize(w, 0, 0);  // (back from Configuration: the game's sizes)
     static bool first = true;
-    // test windows (SAVAGEWIND_WINDOW / SAVAGEWIND_HIDDEN) keep their size and display at start and are never made
+    // test windows (RHOAM_WINDOW / RHOAM_HIDDEN) keep their size and display at start and are never made
     // fullscreen
-    bool test = getenv("SAVAGEWIND_WINDOW") || getenv("SAVAGEWIND_HIDDEN");
-    bool keep_size = first && getenv("SAVAGEWIND_WINDOW");
+    bool test = getenv("RHOAM_WINDOW") || getenv("RHOAM_HIDDEN");
+    bool keep_size = first && getenv("RHOAM_WINDOW");
     first = false;
     read_displays();
     bool fs = g_settings.fullscreen && !test;

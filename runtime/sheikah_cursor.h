@@ -1,4 +1,4 @@
-// The mouse pointer of Savage Wind's windows: a small Sheikah-style arrow in place of the system's (sheikah_cursor.c)
+// The mouse pointer of Rhoam's windows: a small Sheikah-style arrow in place of the system's (sheikah_cursor.c)
 #pragma once
 #include <SDL3/SDL.h>
 

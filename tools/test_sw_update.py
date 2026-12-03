@@ -2,7 +2,7 @@
 """SW Update, every way an update can go wrong (Windows; make test-sw-update).
 
 Builds SW Update with a throwaway signing key and a test feed, then for each scenario makes a small fake install in a
-temporary folder (a stand-in savagewind.exe, DLL, game files, saves), serves made-up releases from a local HTTP server
+temporary folder (a stand-in rhoam.exe, DLL, game files, saves), serves made-up releases from a local HTTP server
 and checks what SW Update reports and, above all, what is left on disk. No network, no game files.
 
 usage: tools/test_sw_update.py [substring of the scenario names]
@@ -90,27 +90,27 @@ def sha(b):
 
 
 def manifest(version, files):
-    lines = ['savagewind-update-manifest 1', f'version {version}']
+    lines = ['rhoam-update-manifest 1', f'version {version}']
     lines += [f'f {sha(b)} {len(b)} {p}' for p, b in sorted(files.items())]
     return ('\n'.join(lines) + '\n').encode()
 
 
 def old_files():
-    return {'savagewind.exe': FAKE['good'], 'SDL3.dll': b'old sdl', 'zig/zig.exe': b'old zig', 'only-in-old.txt': b'old',
+    return {'rhoam.exe': FAKE['good'], 'SDL3.dll': b'old sdl', 'zig/zig.exe': b'old zig', 'only-in-old.txt': b'old',
             'colour-luts/a.cube': b'old lut', 'SW Update.exe': b'placeholder'}
 
 
 def new_files():
-    return {'savagewind.exe': FAKE['good'], 'SDL3.dll': b'new sdl', 'zig/zig.exe': b'new zig', 'only-in-new.txt': b'new',
-            'colour-luts/a.cube': b'new lut', 'SW Update.exe': b'new updater', 'Savage Wind Configuration.exe': b'new cfg'}
+    return {'rhoam.exe': FAKE['good'], 'SDL3.dll': b'new sdl', 'zig/zig.exe': b'new zig', 'only-in-new.txt': b'new',
+            'colour-luts/a.cube': b'new lut', 'SW Update.exe': b'new updater', 'Rhoam Configuration.exe': b'new cfg'}
 
 
 def make_zip(files, man=None, version=NEW, extra=None):
     out = io.BytesIO()
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-        z.writestr('Savage Wind/sw-manifest.txt', man if man is not None else manifest(version, files))
+        z.writestr('Rhoam/sw-manifest.txt', man if man is not None else manifest(version, files))
         for p, b in files.items():
-            z.writestr(f'Savage Wind/{p}', b)
+            z.writestr(f'Rhoam/{p}', b)
         for p, b in (extra or {}).items():
             z.writestr(p, b)
     return out.getvalue()
@@ -176,7 +176,7 @@ class Server:
         return f'http://127.0.0.1:{self.port}{p}'
 
     def publish(self, zip_bytes, sig=None, version=NEW, digest=True, size=None):
-        name = f'SavageWind-{version}-windows.zip'
+        name = f'Rhoam-{version}-windows.zip'
         z, s = f'/d/{name}', f'/d/{name}.sig'
         assets = [{'name': name, 'browser_download_url': self.url(z), 'size': size if size is not None else len(zip_bytes),
                    'digest': 'sha256:' + sha(zip_bytes) if digest else None}]
@@ -193,7 +193,7 @@ class Server:
 
 SERVER = Server()
 USER_FILES = {'extracted/exefs/main': b'game', 'extracted/romfs/a.bin': b'romfs', 'save/save_0/data.sav': b'my save',
-              'cache/xlate/x.xlz': b'shader', 'savagewind.ini': b'fov = 90\n', 'splash.png': b'mine', 'mods/my.mod': b'mod',
+              'cache/xlate/x.xlz': b'shader', 'rhoam.ini': b'fov = 90\n', 'splash.png': b'mine', 'mods/my.mod': b'mod',
               'colour-luts/my-own.cube': b'my lut', 'SW Update.log': b''}
 
 
@@ -255,7 +255,7 @@ class Install:
             if p == 'SW Update.exe':
                 continue
             assert self.read(p) == b, f'{p} is not the old file'
-        for p in ('only-in-new.txt', 'Savage Wind Configuration.exe'):
+        for p in ('only-in-new.txt', 'Rhoam Configuration.exe'):
             if p not in self.files:
                 assert not self.has(p), f'{p} is still there'
         self.assert_user_intact()
@@ -339,7 +339,7 @@ def resumes_download():
     i = Install('resume')
     z = make_zip(new_files())
     SERVER.publish(z)
-    i.write(f'update/download/SavageWind-{NEW}-windows.zip', z[:1000])
+    i.write(f'update/download/Rhoam-{NEW}-windows.zip', z[:1000])
     SERVER.hits.clear()
     r = i.run('--apply')
     assert r['status'] == 'installed', r
@@ -449,7 +449,7 @@ def release_without_signature_not_offered():
 def download_gone():
     i = Install('gone')
     good_release()
-    SERVER.routes[f'/d/SavageWind-{NEW}-windows.zip'] = (404, b'', {})
+    SERVER.routes[f'/d/Rhoam-{NEW}-windows.zip'] = (404, b'', {})
     expect(i.run('--apply'), 'not_found')
     i.assert_old()
 
@@ -466,7 +466,7 @@ def connection_keeps_dropping():
         h.end_headers()
         h.wfile.write(z)
         h.close_connection = True
-    SERVER.routes[f'/d/SavageWind-{NEW}-windows.zip'] = cut
+    SERVER.routes[f'/d/Rhoam-{NEW}-windows.zip'] = cut
     expect(i.run('--apply', timeout=120), 'download_interrupted')
     i.assert_old()
 
@@ -478,10 +478,10 @@ def damaged_download():
     z = bytearray(make_zip(new_files()))
     SERVER.publish(bytes(z))
     z[100] ^= 0xFF
-    SERVER.routes[f'/d/SavageWind-{NEW}-windows.zip'] = (200, bytes(z), {})
+    SERVER.routes[f'/d/Rhoam-{NEW}-windows.zip'] = (200, bytes(z), {})
     expect(i.run('--apply'), 'corrupt_download')
     i.assert_old()
-    assert not i.has(f'update/download/SavageWind-{NEW}-windows.zip'), 'a bad download must not stay'
+    assert not i.has(f'update/download/Rhoam-{NEW}-windows.zip'), 'a bad download must not stay'
 
 
 @scenario
@@ -505,7 +505,7 @@ def garbage_signature():
 def signature_download_missing():
     i = Install('nosig')
     good_release()
-    SERVER.routes[f'/d/SavageWind-{NEW}-windows.zip.sig'] = (404, b'', {})
+    SERVER.routes[f'/d/Rhoam-{NEW}-windows.zip.sig'] = (404, b'', {})
     expect(i.run('--apply'), 'not_found')
     i.assert_old()
 
@@ -526,20 +526,20 @@ def not_a_zip():
 def zip_without_list():
     out = io.BytesIO()
     with zipfile.ZipFile(out, 'w') as z:
-        z.writestr('Savage Wind/savagewind.exe', b'x')
+        z.writestr('Rhoam/rhoam.exe', b'x')
     signed_zip_case('nolist', out.getvalue(), 'corrupt_zip')
 
 
 @scenario
 def zip_slip_in_list():
     f = new_files()
-    bad = ('savagewind-update-manifest 1\nversion ' + NEW + '\nf ' + sha(b'x') + ' 1 ../../evil.exe\n').encode()
+    bad = ('rhoam-update-manifest 1\nversion ' + NEW + '\nf ' + sha(b'x') + ' 1 ../../evil.exe\n').encode()
     signed_zip_case('slip1', make_zip(f, man=bad), 'corrupt_zip')
 
 
 @scenario
 def file_outside_the_list():
-    signed_zip_case('slip2', make_zip(new_files(), extra={'Savage Wind/../../evil.exe': b'x'}), 'corrupt_zip')
+    signed_zip_case('slip2', make_zip(new_files(), extra={'Rhoam/../../evil.exe': b'x'}), 'corrupt_zip')
     assert not os.path.exists(os.path.join(TMP, 'evil.exe')), 'wrote outside the folder'
 
 
@@ -567,7 +567,7 @@ def zip_says_other_version():
 def game_is_running():
     i = Install('running')
     good_release()
-    exe = os.path.join(i.dir, 'savagewind-running.exe')
+    exe = os.path.join(i.dir, 'rhoam-running.exe')
     with open(exe, 'wb') as f:
         f.write(FAKE['good'])
     t = subprocess.Popen([exe, '--sleep'])
@@ -575,7 +575,7 @@ def game_is_running():
         time.sleep(0.5)
         r = i.run('--apply')
         expect(r, 'game_running')
-        assert 'savagewind-running.exe' in r['what'], r
+        assert 'rhoam-running.exe' in r['what'], r
         assert t.poll() is None, 'the running game was closed'
     finally:
         t.kill()
@@ -599,7 +599,7 @@ def not_enough_disk():
 @scenario
 def not_in_game_folder():
     i = Install('wrongfolder')
-    os.remove(os.path.join(i.dir, 'savagewind.exe'))
+    os.remove(os.path.join(i.dir, 'rhoam.exe'))
     good_release()
     elsewhere = os.environ.get('SystemRoot', r'C:\Windows') + r'\Temp'
     expect(i.run('--apply', env={'TMP': elsewhere, 'TEMP': elsewhere}), 'wrong_folder')
@@ -607,8 +607,8 @@ def not_in_game_folder():
 
 @scenario
 def opened_inside_zip():
-    i = Install(os.path.join('Downloads', 'SavageWind.zip', 'Savage Wind'))
-    os.remove(os.path.join(i.dir, 'savagewind.exe'))
+    i = Install(os.path.join('Downloads', 'Rhoam.zip', 'Rhoam'))
+    os.remove(os.path.join(i.dir, 'rhoam.exe'))
     good_release()
     expect(i.run('--apply'), 'inside_zip')
 
@@ -657,7 +657,7 @@ def file_locked_midway_is_rolled_back():
 def new_version_fails_to_start_is_rolled_back():
     i = Install('badhealth')
     f = new_files()
-    f['savagewind.exe'] = FAKE['bad']
+    f['rhoam.exe'] = FAKE['bad']
     SERVER.publish(make_zip(f))
     r = i.run('--apply')
     expect(r, 'health_failed')
@@ -719,7 +719,7 @@ def two_at_once():
         h.send_header('Content-Length', str(len(z)))
         h.end_headers()
         h.wfile.write(z)
-    SERVER.routes[f'/d/SavageWind-{NEW}-windows.zip'] = slow
+    SERVER.routes[f'/d/Rhoam-{NEW}-windows.zip'] = slow
     e = dict(os.environ, SW_UPDATE_TEST_FEED=SERVER.url('/feed'))
     first = subprocess.Popen([os.path.join(i.dir, 'SW Update.exe'), '--headless', '--apply'], env=e)
     time.sleep(1.5)

@@ -1,6 +1,6 @@
 # HDR output
 
-Savage Wind presents in HDR10 when **Video > HDR** is `on`, or `auto` while the display is in HDR. The display must
+Rhoam presents in HDR10 when **Video > HDR** is `on`, or `auto` while the display is in HDR. The display must
 offer an HDR10 swapchain format (`VK_EXT_swapchain_colorspace`, ST 2084 / Rec. 2020); otherwise the picture stays SDR.
 The HDR present path is the Vulkan backend (Windows and Linux); the calibration-profile read below is Windows-only.
 
@@ -142,10 +142,10 @@ follows the display's HDR state at the next start.
 
 ## Debugging
 
-- `SAVAGEWIND_HDR_RT8=1`: keep the final image 10-bit (no HDR float path).
-- `SAVAGEWIND_HDR_TONEMAP=0`: keep the game's tonemap (the float path still presents its output, without the extended
+- `RHOAM_HDR_RT8=1`: keep the final image 10-bit (no HDR float path).
+- `RHOAM_HDR_TONEMAP=0`: keep the game's tonemap (the float path still presents its output, without the extended
   curve; the game's own 8-bit copy would clip it).
-- `SAVAGEWIND_SAVE_MSL=1`: save translated GLSL under `build/glsl/`.
+- `RHOAM_SAVE_MSL=1`: save translated GLSL under `build/glsl/`.
 - The log says whether the tonemap was replaced and whether the present found the float picture:
   `[hdr] the game's tonemap runs as the HDR tonemap (fs 72cb7ff600)`, `[hdr] presenting the game's float picture`,
   `[hdr] HDR10 output, but the game's float picture was not found`. On Windows the first start logs the ICC profile and
@@ -154,7 +154,7 @@ follows the display's HDR state at the next start.
   `[hdr] no Windows HDR calibration profile found` / `[hdr] peak brightness set to 1000 nits (no ICC profile)`; the
   first present logs the paper white and the peak/final cap:
   `[hdr] present: paper white <UI white> nits, peak <peak> nits (final cap)`.
-- `SAVAGEWIND_WINDOW_SHOT=<frame>` saves the presented HDR float picture as an SDR PNG and logs its true range, e.g.
+- `RHOAM_WINDOW_SHOT=<frame>` saves the presented HDR float picture as an SDR PNG and logs its true range, e.g.
   `[hdr] float picture: max <x> (<nits> nits), mean <y> (<nits> nits)`; the raw float image can exceed the peak (the
   HUD/menu at their own white, or post-tonemap effects), and the present clamps it to the peak. (The control
   endpoint's `shot` saves the game's clipped 8-bit copy instead, so highlights there are white.)

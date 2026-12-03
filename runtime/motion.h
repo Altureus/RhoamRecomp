@@ -41,7 +41,7 @@ void motion_gizmo_arcball(float w, float x, float y, float z);
 void motion_dualstick(float lx, float ly, float rx, float ry, double dt, bool reset);
 void motion_virtual_end(void);
 
-// Scripted runs (SAVAGEWIND_INPUT: TILT_UP / TILT_DOWN / TILT_LEFT / TILT_RIGHT, TURN_UP / TURN_DOWN / TURN_LEFT /
+// Scripted runs (RHOAM_INPUT: TILT_UP / TILT_DOWN / TILT_LEFT / TILT_RIGHT, TURN_UP / TURN_DOWN / TURN_LEFT /
 // TURN_RIGHT): a held tilt in degrees and turning speeds in degrees per second, this frame
 void motion_script(float pitch_deg, float roll_deg, float pitch_speed, float yaw_speed);
 

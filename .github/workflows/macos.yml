@@ -27,7 +27,7 @@ jobs:
       - name: Dependencies
         run: brew install sdl3 ffmpeg molten-vk vulkan-loader vulkan-headers shaderc
       - name: Build
-        run: make -j$(sysctl -n hw.ncpu) && ls -l build/savagewind
+        run: make -j$(sysctl -n hw.ncpu) && ls -l build/rhoam
 
   simd-asm:
     runs-on: macos-15

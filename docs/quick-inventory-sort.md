@@ -12,7 +12,7 @@ The hint uses the game's own font and button artwork from the player's RomFS,
 with the interface font as a fallback. No game assets ship with the feature.
 It uses the same icon renderer as the game's prompts: changing Button icons,
 the last device in Automatic mode, or a raw Switch binding updates the hint.
-Font archive replacements from `SAVAGEWIND_ROMFS_OVERLAY` take precedence over
+Font archive replacements from `RHOAM_ROMFS_OVERLAY` take precedence over
 the base archive; modified button sheets retain their supplied artwork, as in
 the game renderer. Mods that replace only individual layout textures need
 separate verification.

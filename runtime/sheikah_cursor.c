@@ -1,4 +1,4 @@
-// The mouse pointer of Savage Wind's windows (the F1 menu, Savage Wind Configuration, the start screen) in place of the
+// The mouse pointer of Rhoam's windows (the F1 menu, Rhoam Configuration, the start screen) in place of the
 // system's arrow: a small slate-dark arrow with a cyan edge, a soft cyan glow and a line along its left side, drawn
 // here (no game art). About 20 pixels tall at 100% display scale, larger with the display's scale.
 #include <SDL3/SDL.h>

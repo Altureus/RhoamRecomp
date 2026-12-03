@@ -179,7 +179,7 @@ static void clear_folder(const char *dir, int *removed, int *kept) {
     closedir(d);
 }
 
-// AMD's Windows driver keeps a Vulkan shader cache of its own, apart from Savage Wind's: emptied with them, as Adrenalin's
+// AMD's Windows driver keeps a Vulkan shader cache of its own, apart from Rhoam's: emptied with them, as Adrenalin's
 // Reset Shader Cache does. Only the Vulkan one (DirectX games keep theirs); the driver makes it again as games run. No
 // other driver has this folder.
 static void clear_amd_vulkan_cache(void) {

@@ -1,18 +1,18 @@
 #!/bin/bash
-# macOS release disk image: build/dist/Savage Wind-<release tag>-macOS.dmg holding "Savage Wind.app" next to an
+# macOS release disk image: build/dist/Rhoam-<release tag>-macOS.dmg holding "Rhoam.app" next to an
 # Applications shortcut (drag the app onto it to install - how Mac users expect to install). Run after `make app`.
 set -e
 cd "$(dirname "$0")/.."
-APP="build/Savage Wind.app"
+APP="build/Rhoam.app"
 [ -d "$APP" ] || { echo "no $APP - run make app first" >&2; exit 1; }
-VERSION=$(sed -n 's/^#define SAVAGEWIND_VERSION "\(.*\)"/\1/p' runtime/ui/launcher.mm)  # (the release tag)
-OUT="build/dist/Savage Wind-$VERSION-macOS.dmg"
+VERSION=$(sed -n 's/^#define RHOAM_VERSION "\(.*\)"/\1/p' runtime/ui/launcher.mm)  # (the release tag)
+OUT="build/dist/Rhoam-$VERSION-macOS.dmg"
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
-ditto "$APP" "$STAGE/Savage Wind.app"
+ditto "$APP" "$STAGE/Rhoam.app"
 ln -s /Applications "$STAGE/Applications"
 mkdir -p build/dist
 rm -f "$OUT"
-hdiutil create -volname "Savage Wind $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -imagekey zlib-level=9 \
+hdiutil create -volname "Rhoam $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -imagekey zlib-level=9 \
     -ov "$OUT" >/dev/null
 echo "$OUT ($(du -h "$OUT" | cut -f1))"

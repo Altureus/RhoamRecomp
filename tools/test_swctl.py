@@ -82,7 +82,7 @@ class Server:
 class SwctlTests(unittest.TestCase):
     def run_client(self, *args, env=None):
         child_env = os.environ.copy()
-        child_env.pop('SAVAGEWIND_CONTROL', None)
+        child_env.pop('RHOAM_CONTROL', None)
         child_env['PYTHONIOENCODING'] = 'utf-8'
         if env:
             child_env.update(env)
@@ -97,7 +97,7 @@ class SwctlTests(unittest.TestCase):
     def assert_client_error(self, result, port=None):
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertEqual(result.stdout, '')
-        self.assertIn('SAVAGEWIND_CONTROL=' + (str(port) if port else ''), result.stderr)
+        self.assertIn('RHOAM_CONTROL=' + (str(port) if port else ''), result.stderr)
         self.assertNotIn('Traceback', result.stderr)
 
     def test_quoting(self):
@@ -274,13 +274,13 @@ class SwctlTests(unittest.TestCase):
 
     def test_environment_port(self):
         with Server(b'{"ok":true,"data":{"pong":true}}\n') as server:
-            result = self.run_client('ping', env={'SAVAGEWIND_CONTROL': str(server.port)})
+            result = self.run_client('ping', env={'RHOAM_CONTROL': str(server.port)})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(server.request, b'ping\n')
 
     def test_explicit_port_overrides_environment(self):
         with Server() as server:
-            result = self.run_client('--port', server.port, 'ping', env={'SAVAGEWIND_CONTROL': '1'})
+            result = self.run_client('--port', server.port, 'ping', env={'RHOAM_CONTROL': '1'})
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_default_and_nonnumeric_environment_port(self):
@@ -288,7 +288,7 @@ class SwctlTests(unittest.TestCase):
         for value in (None, '', 'disabled'):
             with self.subTest(value=value), mock.patch.dict(os.environ, {}, clear=True):
                 if value is not None:
-                    os.environ['SAVAGEWIND_CONTROL'] = value
+                    os.environ['RHOAM_CONTROL'] = value
                 with mock.patch.object(swctl.socket, 'create_connection', side_effect=OSError('refused')) as connect:
                     with mock.patch('sys.stderr'):
                         self.assertEqual(swctl.main(['ping']), 2)

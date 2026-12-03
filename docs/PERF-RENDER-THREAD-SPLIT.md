@@ -67,7 +67,7 @@ outside callees live in. It supports "this is entangled", not "this is safe".
 
 ## Candidate cuts
 
-1. **Decision on one thread, emit on another.** The measured ceiling (`SAVAGEWIND_NULL_EMIT=1`, 2026-11-02) is +32%
+1. **Decision on one thread, emit on another.** The measured ceiling (`RHOAM_NULL_EMIT=1`, 2026-11-02) is +32%
    at 1440p with TAA and only +9% at 1080p with AA off, so the gain depends on the settings. Splitting needs the roughly
    100 shared mutable globals (pass state, the dynamic-state cache, the set cache, texture backends, transient chunks,
    depth twins, feedback state, HUD patches, gmem, readbacks, the recorder ring) assigned to one side or the other.
@@ -122,7 +122,7 @@ Drop `--summary` to list the globals themselves (stored, loaded only, address pa
 5600X + RTX 3060, 1920x1080, Original preset, `tools/perf_routes.py`, the same exe with the switch off and on,
 interleaved over two rounds.
 
-**A set worker** (branch `perf-c`, `SAVAGEWIND_VK_SETW=1`): the render thread still decided every descriptor, and a
+**A set worker** (branch `perf-c`, `RHOAM_VK_SETW=1`): the render thread still decided every descriptor, and a
 thread of its own made the constant-buffer copies (the 98% that `UpdateUniformBuffer` does not write during the list:
 only 1.5-2% of the copies cover such a range), the sets' hash and cache, their allocation and update; the recorder bound
 them in their turn. It gave the same image and never fell back, but it was slower: Plateau 162.7 -> 148.5 fps, Rito

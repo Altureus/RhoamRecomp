@@ -168,7 +168,7 @@ int main(void) {
     VkDescriptorImageInfo images[1]={{(VkSampler)5,(VkImageView)6,VK_IMAGE_LAYOUT_GENERAL}};
     float row[4]={1,1},tint[8]={0};uint32_t da[32],db[32];int na,nb;
     atomic_store(&stage_cpu_options,2);
-    bool cached=getenv("SAVAGEWIND_VK_NO_SET_CACHE")==NULL;
+    bool cached=getenv("RHOAM_VK_NO_SET_CACHE")==NULL;
     // Same material and dynamic offsets, even when paired with another vertex program.
     call(&p,&si,images,row,tint,da,&na);int before=calls;
     call(&p,&si,images,row,tint,db,&nb);
@@ -232,8 +232,8 @@ def main():
         path=Path(d)/'test.c';path.write_text(c);exe=Path(d)/'test'
         subprocess.run([os.environ.get('CC','clang'),'-O1','-g','-fsanitize=address,undefined',str(path),'-o',str(exe)],check=True)
         for off in (False,True):
-            env=dict(os.environ);env.pop('SAVAGEWIND_VK_NO_SET_CACHE',None)
-            if off:env['SAVAGEWIND_VK_NO_SET_CACHE']='1'
+            env=dict(os.environ);env.pop('RHOAM_VK_NO_SET_CACHE',None)
+            if off:env['RHOAM_VK_NO_SET_CACHE']='1'
             subprocess.run([str(exe)],env=env,check=True)
 
 if __name__=='__main__':main()

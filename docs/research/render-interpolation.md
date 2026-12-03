@@ -7,7 +7,7 @@ below) and fixes mechanics one by one.
 
 BOTW has one clock. Each frame it updates everything (actors, AI, Havok physics) and draws once. Nintendo built it
 for 30 and 20 fps: `ksys::VFR` hands the game a frame length of 1 or 1.5 console frames, and most code multiplies by
-it. Savage Wind's high frame rates feed it shorter frames (0.5 at 60 fps, 0.25 at 120). Most of the game copes, but
+it. Rhoam's high frame rates feed it shorter frames (0.5 at 60 fps, 0.25 at 120). Most of the game copes, but
 not all of it:
 
 - Havok work that counts steps, not time: deactivation, solver microsteps, cloth substeps, the navigation world.
@@ -33,14 +33,14 @@ The game's rules never see the display rate, so no mechanic depends on it. PC po
 do the same with the original game. Ship of Harkinian, 2 Ship 2 Harkinian and Zelda64Recomp keep the game logic at
 its native 20 fps and draw at 60, 144 or 240 with interpolated matrices.
 
-## Plan for Savage Wind (option B)
+## Plan for Rhoam (option B)
 
 The game runs at exactly 30 updates per second, as on the console: logic and physics untouched, no physics patches
 needed. The display runs at any rate. Each displayed frame is really rendered (this is not frame generation), with the
 camera, object matrices and bone palettes interpolated between the last two game states. FSR 3 frame generation stays
 available on top.
 
-Savage Wind can't add the second clock inside the game's engine, because it has no engine source. It adds it in the
+Rhoam can't add the second clock inside the game's engine, because it has no engine source. It adds it in the
 GPU layer, where it already sees every draw:
 
 - **Draw identity.** The motion-vector work (`docs/motion-vectors-spike.md`) already matches 93-99% of each frame's

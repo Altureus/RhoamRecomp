@@ -80,7 +80,7 @@ static bool fetch_one(const LibFetch *l, HINTERNET con, int i, const wchar_t *de
     }
     f = CreateFileW(part, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (f == INVALID_HANDLE_VALUE) {
-        snprintf(why, why_size, "can't write next to savagewind.exe (error %lu)", GetLastError());
+        snprintf(why, why_size, "can't write next to rhoam.exe (error %lu)", GetLastError());
         goto out;
     }
     uint64_t got = 0;
@@ -140,14 +140,14 @@ bool lib_fetch_run(const LibFetch *l, void (*progress)(uint64_t done, uint64_t t
     }
     for (int i = 0; i < l->nfiles; i++) {
         if (!exe_path(l->files[i].name, dest[i], MAX_PATH + 64)) {
-            snprintf(why, why_size, "savagewind.exe's folder has too long a path");
+            snprintf(why, why_size, "rhoam.exe's folder has too long a path");
             return false;
         }
         need[i] = file_size(dest[i]) != l->files[i].size;
         if (need[i]) total += l->files[i].size;
     }
     if (!total) return true;
-    HINTERNET ses = WinHttpOpen(L"Savage Wind", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+    HINTERNET ses = WinHttpOpen(L"Rhoam", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                                 WINHTTP_NO_PROXY_BYPASS, 0);
     HINTERNET con = ses ? WinHttpConnect(ses, HOST, INTERNET_DEFAULT_HTTPS_PORT, 0) : NULL;
     bool good = con != NULL;

@@ -412,7 +412,7 @@ char *vk_hdr_tonemap_source(const char *orig, int scene_texture, int glow_textur
              scene_texture, scene_uv, glow_texture, glow_uv);
     int n = snprintf(out, cap, "%.*s", (int)prologue, orig);
     n += snprintf(out + n, cap - (size_t)n,
-                  "// (SavageWind: BOTW's own tonemap with RenoDX's extended vanilla curve; the picture is kept above white)\n"
+                  "// (Rhoam: BOTW's own tonemap with RenoDX's extended vanilla curve; the picture is kept above white)\n"
                   "%s"
                   "void main() {\n"
                   "%.*s%.*s"

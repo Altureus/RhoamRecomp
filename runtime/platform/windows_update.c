@@ -1,4 +1,4 @@
-// "SW Update.exe" (Windows; build/sw-update.exe in a build): installs the newest release of Savage Wind over this folder.
+// "SW Update.exe" (Windows; build/sw-update.exe in a build): installs the newest release of Rhoam over this folder.
 // Its own small program, linked statically, because it replaces every DLL next to it: it can't load any of them.
 //
 // What it does, and the only things it does:
@@ -7,17 +7,17 @@
 //   - unpacks to update/staging, checks every file against the zip's list of files (sw-manifest.txt)
 //   - moves the old files to update/backup and the new ones into place, keeping a journal: whatever goes wrong, the
 //     files go back as they were (runtime/post_update.c removes update/ once the new version has finished setting up)
-//   - starts the new savagewind.exe once to see that it can run, and undoes everything if it can't
-//   - starts Savage Wind Configuration, which builds the game code when needed and precompiles the shaders
+//   - starts the new rhoam.exe once to see that it can run, and undoes everything if it can't
+//   - starts Rhoam Configuration, which builds the game code when needed and precompiles the shaders
 //
-// It only ever touches the files in those lists and its own update/ folder: extracted/, save/, cache/, savagewind.ini,
+// It only ever touches the files in those lists and its own update/ folder: extracted/, save/, cache/, rhoam.ini,
 // mods and anything else a player keeps here are never opened.
 //
 // SW Update.exe                      a window: shows if there is a new version, with an Update button
 // SW Update.exe --apply              the same, updating at once (Configuration's Update)
 // SW Update.exe --check --out <f>    no window: the answer into <f> as key=value lines (Configuration, at its start)
 // SW Update.exe --rollback           back to the version before the last update
-// SW Update.exe --recover            finishes undoing an update that was cut off (Savage Wind Configuration.exe)
+// SW Update.exe --recover            finishes undoing an update that was cut off (Rhoam Configuration.exe)
 // --wait-pid <n>: first wait for that process to end; Configuration is reopened when this window closes.
 #include <windows.h>
 #include <bcrypt.h>
@@ -43,11 +43,11 @@
 #include "../update_core.h"
 #include "sw_update_key.h"
 
-#define REPO "Revivedx/SavageWindRecomp"
+#define REPO "Altureus/RhoamRecomp"
 #define FEED_URL "https://api.github.com/repos/" REPO "/releases?per_page=30"
 #define DOWNLOAD_PREFIX "https://github.com/" REPO "/releases/download/"
 #define RELEASES_PAGE "https://github.com/" REPO "/releases"
-#define HEALTH_EXIT 73  // savagewind.exe --update-health (runtime/main.c)
+#define HEALTH_EXIT 73  // rhoam.exe --update-health (runtime/main.c)
 #define WPATH 2048
 
 #ifdef SW_UPDATE_TEST
@@ -212,13 +212,13 @@ static bool disk_problem(DWORD e, const char *doing, const char *name) {
     tech("%s %s: error %lu (%s)", doing, name, e, t);
     if (e == ERROR_DISK_FULL || e == ERROR_HANDLE_DISK_FULL)
         return fail("disk_full", "The disk is full",
-                    "There is no space left on the disk that holds Savage Wind. Nothing was changed. Free some space "
+                    "There is no space left on the disk that holds Rhoam. Nothing was changed. Free some space "
                     "(a few GB) and press Retry.");
     if (e == ERROR_ACCESS_DENIED || e == ERROR_WRITE_PROTECT || e == ERROR_SHARING_VIOLATION || e == ERROR_LOCK_VIOLATION)
         return fail("locked_file", "A file could not be changed",
                     "Windows would not let SW Update change this file: %s\n\nSomething is using it, usually the game "
-                    "still closing or an antivirus scanning it. Close Savage Wind, wait a moment and press Retry. If it "
-                    "keeps happening, add the Savage Wind folder as an exclusion in your antivirus.", name);
+                    "still closing or an antivirus scanning it. Close Rhoam, wait a moment and press Retry. If it "
+                    "keeps happening, add the Rhoam folder as an exclusion in your antivirus.", name);
     return fail("file_error", "A file could not be written",
                 "SW Update could not write this file: %s\n\nReason: %s.\nCheck that the disk is working and press Retry.", name, t);
 }
@@ -373,7 +373,7 @@ static bool http_get(Http *h, const char *url, uint64_t from, DWORD *code, const
     u.lpszExtraInfo = extra, u.dwExtraInfoLength = 300;
     if (!WinHttpCrackUrl(wurl, 0, 0, &u)) return net_problem(GetLastError(), doing);
     wcsncat(path, extra, 1800 - wcslen(path) - 1);
-    h->s = WinHttpOpen(L"SavageWind-SWUpdate", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    h->s = WinHttpOpen(L"Rhoam-SWUpdate", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!h->s) return net_problem(GetLastError(), doing);
     WinHttpSetTimeouts(h->s, 15000, 15000, 30000, 45000);
     h->c = WinHttpConnect(h->s, host, u.nPort, 0);
@@ -502,7 +502,7 @@ static void load_current(void) {
 
 // ------------------------------------------------------------------ preflight
 static bool app_folder_ok(void) {
-    if (app_exists("savagewind.exe")) return true;
+    if (app_exists("rhoam.exe")) return true;
     wchar_t tmp[WPATH];
     char tmp_u8[WPATH * 3];
     GetTempPathW(WPATH, tmp);
@@ -511,10 +511,10 @@ static bool app_folder_ok(void) {
     if (!_strnicmp(g_app_u8, tmp_u8, strlen(tmp_u8)) || strstr(g_app_u8, ".zip"))
         return fail("inside_zip", "SW Update was opened from inside a zip",
                     "It looks like SW Update was opened without unpacking the zip first. Unpack the whole zip into a "
-                    "folder, then open Savage Wind Configuration from there.");
-    return fail("wrong_folder", "SW Update isn't in the Savage Wind folder",
-                "SW Update has to stay in the same folder as savagewind.exe, and it isn't there:\n%s\n\nPut it back, or "
-                "open it from your Savage Wind folder.", g_app_u8);
+                    "folder, then open Rhoam Configuration from there.");
+    return fail("wrong_folder", "SW Update isn't in the Rhoam folder",
+                "SW Update has to stay in the same folder as rhoam.exe, and it isn't there:\n%s\n\nPut it back, or "
+                "open it from your Rhoam folder.", g_app_u8);
 }
 
 static bool folder_writable(void) {
@@ -534,7 +534,7 @@ static bool folder_writable(void) {
     if (e == ERROR_DISK_FULL) return disk_problem(e, "creating", "update/.write-test");
     return fail("read_only", "SW Update can't write in this folder",
                 "Windows does not allow writing in:\n%s\n\nThis happens inside Program Files, on a read-only drive, or "
-                "with Controlled Folder Access. Move the whole Savage Wind folder somewhere like C:\\Games and try again.",
+                "with Controlled Folder Access. Move the whole Rhoam folder somewhere like C:\\Games and try again.",
                 g_app_u8);
 }
 
@@ -573,7 +573,7 @@ static bool nothing_running(void) {
     char names[600];
     if (!running_here(names, sizeof names)) return true;
     tech("running from this folder: %s", names);
-    return fail("game_running", "Savage Wind is still open",
+    return fail("game_running", "Rhoam is still open",
                 "These programs from this folder are still running: %s\n\nClose the game and press Retry. Your game was "
                 "not closed for you, so nothing is lost.", names);
 }
@@ -626,7 +626,7 @@ static Result find_release(void) {
     if (strncmp(g_rel.zip_url, DOWNLOAD_PREFIX, sizeof DOWNLOAD_PREFIX - 1) ||
         strncmp(g_rel.sig_url, DOWNLOAD_PREFIX, sizeof DOWNLOAD_PREFIX - 1)) {
         tech("zip %s", g_rel.zip_url);
-        fail("bad_response", "GitHub sent an unexpected answer", "The download address is not where Savage Wind's releases are. Nothing was downloaded.");
+        fail("bad_response", "GitHub sent an unexpected answer", "The download address is not where Rhoam's releases are. Nothing was downloaded.");
         return R_PROBLEM;
     }
 #endif
@@ -720,7 +720,7 @@ static bool download_and_verify(wchar_t *zip_path, uint8_t **zip_out, size_t *zi
 again:;
     int silent_tries = 0;
     for (int attempt = 1;; attempt++) {
-        status("Downloading Savage Wind %s (%.0f MB)...", g_rel.version, mb);
+        status("Downloading Rhoam %s (%.0f MB)...", g_rel.version, mb);
         g_p.has = false;
         bool complete = false;
         bool ok = download_once(g_rel.zip_url, zip_path, g_rel.zip_size, &complete);
@@ -753,8 +753,8 @@ again:;
         DWORD e = GetLastError();
         tech("reading the zip: error %lu", e);
         return fail("file_error", "The download could not be read",
-                    "The downloaded file disappeared or can't be opened. An antivirus may have removed it. Add the Savage "
-                    "Wind folder as an exclusion and press Retry.");
+                    "The downloaded file disappeared or can't be opened. An antivirus may have removed it. Add the "
+                    "Rhoam folder as an exclusion and press Retry.");
     }
     uint8_t hash[32];
     char hex[65];
@@ -794,7 +794,7 @@ again:;
         free(zip);
         clear_file(zip_path);
         return fail("bad_signature", "This update did not pass the security check",
-                    "The download is not signed by the Savage Wind team, so it was deleted and NOT installed. Do not "
+                    "The download is not signed by the Rhoam team, so it was deleted and NOT installed. Do not "
                     "look for this file elsewhere. Please report this on the project's GitHub page.");
     }
     logf_("signature ok");
@@ -1058,7 +1058,7 @@ static bool undo_journal(void) {
 
 static bool rollback_failed_problem(void) {
     tech("could not restore: %s", g_rollback_file);
-    return fail("rollback_failed", "Savage Wind could not be put back as it was",
+    return fail("rollback_failed", "Rhoam could not be put back as it was",
                 "Something kept these files from being restored (last one: %s). Your saves and game files are not "
                 "affected.\n\nDownload the newest release with the Downloads button and unpack it over this folder, "
                 "replacing everything. Keep this window's message if you report it.", g_rollback_file);
@@ -1086,8 +1086,8 @@ static int recover_interrupted(void) {
 }
 
 static int order_rank(const char *p) {  // what must still work if the power goes during the swap goes last
-    if (!_stricmp(p, "savagewind.exe")) return 1;
-    if (!_stricmp(p, "Savage Wind Configuration.exe")) return 2;
+    if (!_stricmp(p, "rhoam.exe")) return 1;
+    if (!_stricmp(p, "Rhoam Configuration.exe")) return 2;
     if (!_stricmp(p, "SW Update.exe")) return 3;
     return 0;
 }
@@ -1099,13 +1099,13 @@ static bool swap_problem(const char *rel, DWORD e) {
     if (e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND)
         return fail("antivirus", "A new file disappeared",
                     "This file vanished before it could be installed: %s\n\nAn antivirus most likely removed it, which is "
-                    "a false alarm. Your previous version was put back. Add the Savage Wind folder as an exclusion in "
+                    "a false alarm. Your previous version was put back. Add the Rhoam folder as an exclusion in "
                     "your antivirus and press Retry.", rel);
     if (e == ERROR_DISK_FULL)
         return disk_problem(e, "moving", rel);
     return fail("locked_file", "A file is in use",
-                "This file could not be replaced: %s\n\nReason: %s.\nYour previous version was put back. Close Savage "
-                "Wind, wait a moment and press Retry. If it keeps happening, add the Savage Wind folder as an exclusion "
+                "This file could not be replaced: %s\n\nReason: %s.\nYour previous version was put back. Close "
+                "Rhoam, wait a moment and press Retry. If it keeps happening, add the Rhoam folder as an exclusion "
                 "in your antivirus.", rel, t);
 }
 
@@ -1191,7 +1191,7 @@ static bool health_check(void) {
     if (getenv("SW_UPDATE_TEST_SKIP_HEALTH")) return true;
 #endif
     wchar_t exe[WPATH], line[WPATH + 40];
-    join(exe, g_app_plain, "savagewind.exe");
+    join(exe, g_app_plain, "rhoam.exe");
     swprintf(line, WPATH + 40, L"\"%ls\" --update-health", exe);
     STARTUPINFOW si = {sizeof si};
     PROCESS_INFORMATION pi;
@@ -1199,10 +1199,10 @@ static bool health_check(void) {
         DWORD e = GetLastError();
         char t[300];
         err_text(e, t, sizeof t);
-        tech("starting savagewind.exe: error %lu (%s)", e, t);
+        tech("starting rhoam.exe: error %lu (%s)", e, t);
         return fail("health_failed", "The new version could not be started",
-                    "Windows refused to start the new savagewind.exe (%s). An antivirus is the usual cause. Your previous "
-                    "version was put back. Add the Savage Wind folder as an exclusion in your antivirus and press Retry.", t);
+                    "Windows refused to start the new rhoam.exe (%s). An antivirus is the usual cause. Your previous "
+                    "version was put back. Add the Rhoam folder as an exclusion in your antivirus and press Retry.", t);
     }
     CloseHandle(pi.hThread);
     DWORD w = WaitForSingleObject(pi.hProcess, 90000), code = 1;
@@ -1211,21 +1211,21 @@ static bool health_check(void) {
     CloseHandle(pi.hProcess);
     logf_("health check: wait %lu, exit 0x%08lx", w, code);
     if (w == WAIT_OBJECT_0 && code == HEALTH_EXIT) return true;
-    tech("savagewind.exe --update-health: wait %lu, exit code 0x%08lX", w, code);
+    tech("rhoam.exe --update-health: wait %lu, exit code 0x%08lX", w, code);
     if (code == 0xC0000135 || code == 0xC0000142 || code == 0xC000007B)
         return fail("health_failed", "The new version is missing something to run",
-                    "savagewind.exe could not load one of its files (code 0x%08lX). An antivirus may have removed a "
-                    "DLL. Your previous version was put back. Add the Savage Wind folder as an exclusion in your "
+                    "rhoam.exe could not load one of its files (code 0x%08lX). An antivirus may have removed a "
+                    "DLL. Your previous version was put back. Add the Rhoam folder as an exclusion in your "
                     "antivirus and press Retry.", code);
     return fail("health_failed", "The new version did not start correctly",
-                "savagewind.exe stopped with code 0x%08lX. Your previous version was put back and still works. Please "
+                "rhoam.exe stopped with code 0x%08lX. Your previous version was put back and still works. Please "
                 "report this on the project's GitHub page, attaching SW Update.log.", code);
 }
 
 static void open_configuration(void) {
     wchar_t exe[WPATH], line[WPATH + 40];
     // (a \\?\ path here would be the new program's own idea of where it is, and it joins paths with forward slashes)
-    join(exe, g_app_plain, "savagewind.exe");
+    join(exe, g_app_plain, "rhoam.exe");
     if (!exists_w(exe)) return;
     swprintf(line, WPATH + 40, L"\"%ls\" --config", exe);
     STARTUPINFOW si = {sizeof si};
@@ -1249,7 +1249,7 @@ static bool lock_folder(void) {
     sha256(lower, wcslen(lower) * sizeof(wchar_t), h);
     hex32(h, hex);
     wchar_t name[128];
-    swprintf(name, 128, L"Local\\SavageWindUpdate-%.32hs", hex);
+    swprintf(name, 128, L"Local\\RhoamUpdate-%.32hs", hex);
     m = CreateMutexW(NULL, FALSE, name);
     if (m && GetLastError() == ERROR_ALREADY_EXISTS) {
         CloseHandle(m);
@@ -1323,7 +1323,7 @@ static void wait_for_pid(void) {
     if (!g_wait_pid) return;
     HANDLE p = OpenProcess(SYNCHRONIZE, FALSE, g_wait_pid);
     if (p) {
-        status("Closing Savage Wind Configuration...");
+        status("Closing Rhoam Configuration...");
         WaitForSingleObject(p, 20000);
         CloseHandle(p);
     }
@@ -1437,7 +1437,7 @@ static void on_done(bool final_) {
     Result r = g_result;
     if (!final_) {  // a new version is there: the button
         char t[200];
-        snprintf(t, sizeof t, "Savage Wind %s is available", g_rel.version);
+        snprintf(t, sizeof t, "Rhoam %s is available", g_rel.version);
         set_text(w_title, t);
         snprintf(t, sizeof t, "You have %s. The download is %.0f MB. Your saves and game files stay as they are.", g_current,
                  g_rel.zip_size / 1048576.0);
@@ -1456,7 +1456,7 @@ static void on_done(bool final_) {
         return;
     }
     if (r == R_CURRENT) {
-        set_text(w_title, "Savage Wind is up to date");
+        set_text(w_title, "Rhoam is up to date");
         char t[200];
         snprintf(t, sizeof t, "You have version %s, the newest one.", g_current);
         set_text(w_status, t);
@@ -1513,11 +1513,11 @@ static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
                         g_working = true;
                         show_action(NULL);
                         set_text(w_close, "Cancel");
-                        set_text(w_title, "Updating Savage Wind");
+                        set_text(w_title, "Updating Rhoam");
                         SetEvent(g_go_event);
                     } else if (!g_working) {  // Retry
                         InterlockedExchange(&g_go, g_mode == M_INTERACTIVE ? 1 : 0);
-                        set_text(w_title, "Updating Savage Wind");
+                        set_text(w_title, "Updating Rhoam");
                         ShowWindow(w_bar, SW_SHOW);
                         start_worker();
                     }
@@ -1567,7 +1567,7 @@ static int run_window(HINSTANCE inst) {
     c.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1));
     c.hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_ARROW);
     c.hbrBackground = GetSysColorBrush(COLOR_WINDOW);
-    c.lpszClassName = L"SavageWindUpdate";
+    c.lpszClassName = L"RhoamUpdate";
     RegisterClassW(&c);
     g_font = CreateFontW(-S(14), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
     g_font_bold = CreateFontW(-S(19), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
@@ -1592,7 +1592,7 @@ static int run_window(HINSTANCE inst) {
     SendMessageW(w_title, WM_SETFONT, (WPARAM)g_font_bold, TRUE);
     SendMessageW(w_bar, PBM_SETRANGE32, 0, 1000);
     set_text(w_downloads, "Downloads");
-    set_text(w_title, g_mode == M_ROLLBACK ? "Going back to the previous version" : g_mode == M_INTERACTIVE ? "SW Update" : "Updating Savage Wind");
+    set_text(w_title, g_mode == M_ROLLBACK ? "Going back to the previous version" : g_mode == M_INTERACTIVE ? "SW Update" : "Updating Rhoam");
     ShowWindow(g_win, SW_SHOW);
     start_worker();
     MSG msg;

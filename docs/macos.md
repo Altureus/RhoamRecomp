@@ -1,4 +1,4 @@
-# Savage Wind on macOS (Apple Silicon)
+# Rhoam on macOS (Apple Silicon)
 
 Status: runs on the same Vulkan renderer as Windows and Linux, on Apple's Metal through
 [MoltenVK](https://github.com/KhronosGroup/MoltenVK). Checked on a MacBook Air M4 (24 GB,
@@ -14,7 +14,7 @@ against Unicorn by `tools/test_simd.py --simd asm`). Intel Macs are not supporte
 Needs: an Apple Silicon Mac, the Xcode command line tools (`xcode-select --install`) and [Homebrew](https://brew.sh).
 
     brew install sdl3 ffmpeg python@3.12 molten-vk vulkan-loader vulkan-headers shaderc
-    git clone -b test https://github.com/Revivedx/SavageWindRecomp.git && cd SavageWindRecomp
+    git clone -b test https://github.com/Altureus/RhoamRecomp.git && cd RhoamRecomp
     python3.12 -m venv tools/venv && tools/venv/bin/pip install lz4 capstone unicorn
 
 Put your own extracted game files in `extracted/` (`exefs/`, `romfs/`, and the DLC's `aoc1/` / `aoc2/` if you have it:
@@ -22,14 +22,14 @@ see [game-files.md](game-files.md)), then:
 
     make gen                        # the game code, from your files (a few minutes)
     make -j$(sysctl -n hw.ncpu)
-    ./build/savagewind extracted
+    ./build/rhoam extracted
 
 Homebrew's Vulkan loader finds MoltenVK by itself: no `VK_ICD_FILENAMES` / `VK_DRIVER_FILES` is needed.
 
 The first start builds every pipeline as it is first drawn (see "Differences" below). Precompiling them once avoids
 that: Game Files > Precompile shaders on the start screen, or
 
-    SAVAGEWIND_HIDDEN=1 ./build/savagewind --precompile-shaders extracted
+    RHOAM_HIDDEN=1 ./build/rhoam --precompile-shaders extracted
 
 (about 100 s on an M4 the first time; later starts load the cache in under a second).
 
@@ -38,17 +38,17 @@ that: Game Files > Precompile shaders on the start screen, or
     make deps                       # SDL3, FFmpeg, Python, the Vulkan loader and shaderc for macOS 15+, from pinned sources
     make gen-helper                 # the game code generator the start screen runs
     tools/fetch_zig.sh              # the compiler it builds the game code with
-    make app                        # build/Savage Wind.app (MoltenVK and its manifest inside), ad-hoc signed
-    make dmg                        # build/dist/Savage Wind-<version>-macOS.dmg
+    make app                        # build/Rhoam.app (MoltenVK and its manifest inside), ad-hoc signed
+    make dmg                        # build/dist/Rhoam-<version>-macOS.dmg
 
 The bundle holds no game code: as on Windows and Linux the start screen asks for the folder with your game files, sets
 them up and builds the game code on your Mac. Everything it writes lives in
-`~/Library/Application Support/local.savagewind`: game files, saves, settings (`savagewind.ini`), shader caches and
-`savagewind.log`. Hold **Option** while opening the app for the configuration screen (what `--config` is elsewhere).
+`~/Library/Application Support/local.rhoam`: game files, saves, settings (`rhoam.ini`), shader caches and
+`rhoam.log`. Hold **Option** while opening the app for the configuration screen (what `--config` is elsewhere).
 
 Releases attach this disk image, built on GitHub's Apple Silicon runners (`.github/workflows/macos-dmg.yml`), with
 its SHA-256. It is ad-hoc signed, not notarized: the first time, Control-click the app and choose **Open** (or run
-`xattr -dr com.apple.quarantine "/Applications/Savage Wind.app"`). The in-game updater doesn't cover macOS yet:
+`xattr -dr com.apple.quarantine "/Applications/Rhoam.app"`). The in-game updater doesn't cover macOS yet:
 download the next release's disk image yourself.
 
 ## Recommended settings (MacBook Air / base M-series)
@@ -63,7 +63,7 @@ next to nothing.
 - **VSync**: MoltenVK presents with FIFO or IMMEDIATE only. Fast (the default) is FIFO with the fewest images (in sync,
   least delay); On is FIFO with one more image; Adaptive is On; Off is IMMEDIATE. On holds the display's rate exactly:
   there is no VRR for the game's window on macOS, so the cap under the refresh rate other platforms keep for G-SYNC /
-  FreeSync is off here (`SAVAGEWIND_VSYNC_MARGIN=1` puts it back).
+  FreeSync is off here (`RHOAM_VSYNC_MARGIN=1` puts it back).
 - **New pipelines**: MoltenVK has no graphics pipeline libraries, so a pipeline seen for the first time is a whole Metal
   compile (5-50 ms) instead of a link, and its draws are skipped until it is built: a material can appear a moment
   late the first time it is seen, once. The precompile and the pipeline cache cover what was seen before. Video >
@@ -82,5 +82,5 @@ blend, and pipelines of the same shader module are built one at a time (MoltenVK
 ## Testing on a Mac: what to report
 
 The game version (1.9.0), the `test` commit, your Mac (chip, memory, macOS version), the settings, and
-`savagewind.log`. `tools/test_simd.py --simd asm` (and `--locals`) checks the AArch64 FP/SIMD path on your machine in
+`rhoam.log`. `tools/test_simd.py --simd asm` (and `--locals`) checks the AArch64 FP/SIMD path on your machine in
 about a minute.

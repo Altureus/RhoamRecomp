@@ -41,7 +41,7 @@ The game files page tells you when the DLC is merged.
 
 - **With the game:** keep them in the same folder as `exefs/` and `romfs/`, and choose that folder at the first
   setup. The DLC is set up together with the game.
-- **Later:** in Savage Wind Configuration's game files page, choose a folder that holds just the DLC folders and set
+- **Later:** in Rhoam Configuration's game files page, choose a folder that holds just the DLC folders and set
   up. The DLC is added to the game files already set up, without building the game code again.
 
 The setup tells the game's RomFS (it has `System/Version.txt`) from a DLC's (`System/AocVersion.txt`) and copies the
@@ -68,7 +68,7 @@ A launcher that already has your game folder (RecompLauncher passes the one you 
 window:
 
 ```
-savagewind --prepare --game <folder with exefs and romfs>
+rhoam --prepare --game <folder with exefs and romfs>
 ```
 
 It copies the game files and builds the game code, printing `progress <0 to 1> <step>` lines, and exits with 0 when

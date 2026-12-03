@@ -3,7 +3,7 @@
 
 The SDK builds its shader "permutation" headers with FidelityFX_SC.exe (a Windows-only wrapper around glslang that
 also writes each shader's resource bindings). This does the same with glslangValidator and a small SPIR-V reader,
-for the permutations Savage Wind uses only: wave32, 32-bit floats, low-resolution motion vectors without jitter, and
+for the permutations Rhoam uses only: wave32, 32-bit floats, low-resolution motion vectors without jitter, and
 both depth directions (frame interpolation); SDR luma (optical flow); SDR input, low-resolution motion vectors
 without jitter, depth not inverted, the reference (not LUT) Lanczos (FSR 3 upscaler, runtime/nvn/vulkan/fsr3.cpp; its
 accumulate pass twice, without and with sharpening, FFX_FSR3UPSCALER_PASS_ACCUMULATE / _SHARPEN). The backend

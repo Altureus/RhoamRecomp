@@ -51,10 +51,10 @@
 // The terrain's own detail levels are not changed: no distance that picks them was found. Its heights and materials
 // come from maps rendered around the camera (tera::ApertureMaps) whose extents follow their texture sizes.
 //
-// (tests) SAVAGEWIND_TRAVERSE_SCALE=<x>: this factor instead of the setting's; SAVAGEWIND_FAR_SCALE=<x>: the far
-// models' and the distant trees' factor; SAVAGEWIND_GRASS_BLADES / _QUADS=<x>: the grass layers' factors;
-// SAVAGEWIND_GRASS_PROBE=1: their numbers in the log; SAVAGEWIND_DRAWDIST_AT=<frame>:<level>,...: levels in one run.
-// SAVAGEWIND_NEAR_MAX=<m>: the nearer actors' cap; SAVAGEWIND_NEAR_MIN=<m>: actors nearer than it at the game's distance.
+// (tests) RHOAM_TRAVERSE_SCALE=<x>: this factor instead of the setting's; RHOAM_FAR_SCALE=<x>: the far
+// models' and the distant trees' factor; RHOAM_GRASS_BLADES / _QUADS=<x>: the grass layers' factors;
+// RHOAM_GRASS_PROBE=1: their numbers in the log; RHOAM_DRAWDIST_AT=<frame>:<level>,...: levels in one run.
+// RHOAM_NEAR_MAX=<m>: the nearer actors' cap; RHOAM_NEAR_MIN=<m>: actors nearer than it at the game's distance.
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -67,12 +67,12 @@
 #define NEAR_MAX 1000.0f  // (metres: the nearer actors' scaled distance at most)
 #define FAR_MAX 1.5f
 
-// the level in use: the setting's, or (tests) SAVAGEWIND_DRAWDIST_AT=<script frame>:<level 0-3>,... from that frame of
-// SAVAGEWIND_SCRIPT_CLOCK on, so one run (one weather, one camera) shows several levels
+// the level in use: the setting's, or (tests) RHOAM_DRAWDIST_AT=<script frame>:<level 0-3>,... from that frame of
+// RHOAM_SCRIPT_CLOCK on, so one run (one weather, one camera) shows several levels
 static int level(void) {
     static const char *at;
     static int init, forced = -1;
-    if (!init) init = 1, at = getenv("SAVAGEWIND_DRAWDIST_AT");
+    if (!init) init = 1, at = getenv("RHOAM_DRAWDIST_AT");
     if (at && *at) {
         extern uint64_t framepace_script_now(void);
         char *end;
@@ -100,7 +100,7 @@ static const float k_factor[DRAWDIST_COUNT] = {1.0f, 1.15f, 1.2f, 0.6f};  // (DR
 float draw_distance_factor(void) {
     static float env = -1;
     if (env < 0) {
-        const char *s = getenv("SAVAGEWIND_TRAVERSE_SCALE");
+        const char *s = getenv("RHOAM_TRAVERSE_SCALE");
         float f = s ? (float)atof(s) : 0;
         env = f >= 0.25f && f <= 8.0f ? f : 0;
     }
@@ -115,13 +115,13 @@ float draw_distance_factor(void) {
 static float far_factor(void) {
     static float env = -1;
     if (env < 0) {
-        const char *s = getenv("SAVAGEWIND_FAR_SCALE");
+        const char *s = getenv("RHOAM_FAR_SCALE");
         float f = s ? (float)atof(s) : 0;
         env = f >= 0.25f && f <= 8.0f ? f : 0;
     }
     if (env > 0) return env;
     if (g_settings.fixed_lod) return FAR_MAX;
-    if (level() == DRAWDIST_POTATO && !getenv("SAVAGEWIND_TRAVERSE_SCALE")) return POTATO_FAR;
+    if (level() == DRAWDIST_POTATO && !getenv("RHOAM_TRAVERSE_SCALE")) return POTATO_FAR;
     float f = draw_distance_factor();
     return f > FAR_MAX ? FAR_MAX : f;
 }
@@ -139,7 +139,7 @@ static const float k_quads[DRAWDIST_COUNT] = {1.0f, 1.6f, 2.5f, 0.6f};
 #define BLADE_LIST_HIGH 485  // (listed cells past this: the factor goes down)
 #define BLADE_LIST_LOW 455   // (below this: back up towards the level's)
 
-// (tests) SAVAGEWIND_GRASS_BLADES=<x>, SAVAGEWIND_GRASS_QUADS=<x>: these factors instead of the setting's
+// (tests) RHOAM_GRASS_BLADES=<x>, RHOAM_GRASS_QUADS=<x>: these factors instead of the setting's
 static float env_factor(const char *name, float *cache) {
     if (*cache < 0) {
         const char *s = getenv(name);
@@ -160,15 +160,15 @@ static int grass_level(void) {
 
 static float grass_target(int quads) {
     static float env[2] = {-1, -1};
-    float e = env_factor(quads ? "SAVAGEWIND_GRASS_QUADS" : "SAVAGEWIND_GRASS_BLADES", &env[quads]);
+    float e = env_factor(quads ? "RHOAM_GRASS_QUADS" : "RHOAM_GRASS_BLADES", &env[quads]);
     if (e > 0) return e;
     int d = grass_level();
     return d > DRAWDIST_ORIGINAL && d < DRAWDIST_COUNT ? (quads ? k_quads : k_blades)[d] : 1.0f;
 }
 
-static int grass_probe(void) {  // (tests) SAVAGEWIND_GRASS_PROBE=1: the grass layers' numbers in the log
+static int grass_probe(void) {  // (tests) RHOAM_GRASS_PROBE=1: the grass layers' numbers in the log
     static int on = -1;
-    if (on < 0) on = getenv("SAVAGEWIND_GRASS_PROBE") != NULL;
+    if (on < 0) on = getenv("RHOAM_GRASS_PROBE") != NULL;
     return on;
 }
 
@@ -181,7 +181,7 @@ static float g_blades = 1.0f;
 static void blades_factor(uint64_t mgr) {
     float target = grass_target(0);
     if (target == 1.0f) { g_blades = 1.0f; return; }  // (Original)
-    if (getenv("SAVAGEWIND_GRASS_NOGUARD")) { g_blades = target; return; }  // (tests: the target, list or not)
+    if (getenv("RHOAM_GRASS_NOGUARD")) { g_blades = target; return; }  // (tests: the target, list or not)
     uint32_t listed = *(const uint32_t *)(uintptr_t)(mgr + 0x878);  // (last frame's: the update clears it later)
     float f = g_blades < 1.0f ? 1.0f : g_blades;
     if (listed == 0) f = 1.0f;
@@ -241,7 +241,7 @@ int rt_grass_range(uint64_t cam, uint32_t cell_bits, uint32_t *s0, uint32_t *a, 
         union { uint32_t u; float f; } x = {.u = *s0}, p = {.u = *a}, q = {.u = *b};
         float tn = *(float *)(uintptr_t)(cam + 0x134), asp = *(float *)(uintptr_t)(cam + 0x12c);
         float tt = tn > x.f ? tn : x.f;
-        g_cone = f > 1.0f && grass_level() == DRAWDIST_HIGH && !getenv("SAVAGEWIND_GRASS_NOCONE");
+        g_cone = f > 1.0f && grass_level() == DRAWDIST_HIGH && !getenv("RHOAM_GRASS_NOCONE");
         g_cone_from = 1 / (tt * p.f) - 1 / (tt * q.f);  // (the game's near distance this frame)
         g_cone_k = tn * (asp > 0 ? asp : 1.0f) * CONE_WIDEN;
     }
@@ -270,7 +270,7 @@ static uint32_t grass_fade(uint64_t mgr, uint32_t k, int quads) {
     float f = quads ? grass_target(1) : g_blades;
     if (grass_probe()) {
         static long n[2];
-        if ((++n[quads] & (getenv("SAVAGEWIND_GRASS_PROBE_ALL") ? 0 : 255)) == (getenv("SAVAGEWIND_GRASS_PROBE_ALL") ? 0 : 1)) {
+        if ((++n[quads] & (getenv("RHOAM_GRASS_PROBE_ALL") ? 0 : 255)) == (getenv("RHOAM_GRASS_PROBE_ALL") ? 0 : 1)) {
             const uint32_t *m = (const uint32_t *)(uintptr_t)mgr;
             // (each list entry: u16 cell, u16 squared distance in m^2; the furthest one of each list)
             uint32_t dl = quads ? 0x288 : 0x68, ll = quads ? 0xe98 : 0x878, nd = m[dl / 4], nl = m[ll / 4], fd = 0, fl = 0;
@@ -302,7 +302,7 @@ static uint32_t grass_fade(uint64_t mgr, uint32_t k, int quads) {
 #define BLADE_SLOTS_HIGH 512
 static uint32_t g_blade_slots = 0x100;
 uint32_t rt_grass_blade_slots(uint32_t game) {
-    const char *e = getenv("SAVAGEWIND_GRASS_SLOTS");  // (tests: this many instead)
+    const char *e = getenv("RHOAM_GRASS_SLOTS");  // (tests: this many instead)
     g_blade_slots = e && atoi(e) >= 16 && atoi(e) <= 4096 ? (uint32_t)atoi(e) :
                     level() == DRAWDIST_HIGH ? BLADE_SLOTS_HIGH : game;
     if (g_blade_slots != game) LOG("[draw distance] grass blades: %u draw slots (game %u)\n", g_blade_slots, game);
@@ -311,10 +311,10 @@ uint32_t rt_grass_blade_slots(uint32_t game) {
 uint32_t rt_grass_blade_cap(void) { return g_blade_slots - 1; }
 // ... and the per-frame pass that points each slot at this frame's half of its shader block (tools/patches.py
 // _grass_blade_cap_swap): every slot, or a slot past the 256th keeps another frame's half and its cell flickers.
-// (tests) SAVAGEWIND_GRASS_OLDSWAP=1: the game's 256 there, as round 3 had it.
+// (tests) RHOAM_GRASS_OLDSWAP=1: the game's 256 there, as round 3 had it.
 uint32_t rt_grass_blade_swap_cap(void) {
     static int old = -1;
-    if (old < 0) old = getenv("SAVAGEWIND_GRASS_OLDSWAP") != NULL;
+    if (old < 0) old = getenv("RHOAM_GRASS_OLDSWAP") != NULL;
     return old ? 0xff : g_blade_slots - 1;
 }
 
@@ -348,8 +348,8 @@ void rt_tree_ranges(uint64_t tree) {
     // yet was not drawn at all, then popped in (the user's play test, #88). How far they go (the last three) takes
     // the far models' factor.
     float f = far_factor(), fnear = 1.0f, want[5];
-    static float env_near = -1, env_far = -1;  // (tests) SAVAGEWIND_TREE_NEAR / _FAR=<x>: the first two / last three
-    float fn = env_factor("SAVAGEWIND_TREE_NEAR", &env_near), ff = env_factor("SAVAGEWIND_TREE_FAR", &env_far);
+    static float env_near = -1, env_far = -1;  // (tests) RHOAM_TREE_NEAR / _FAR=<x>: the first two / last three
+    float fn = env_factor("RHOAM_TREE_NEAR", &env_near), ff = env_factor("RHOAM_TREE_FAR", &env_far);
     for (int k = 0; k < 5; k++)  // (Original: x 1, the game's own bits)
         want[k] = t[i].game[k] * (k < 2 ? (fn > 0 ? fn : fnear) : (ff > 0 ? ff : f));
     if (!memcmp(want, r, sizeof want)) return;  // (nothing to write)
@@ -366,7 +366,7 @@ uint32_t rt_traverse_scale(uint32_t scale, uint32_t dist) {
     if (f == 1.0f) return scale;  // (Original: the game's own, bit for bit)
     static float near_max = -1, near_min = -1;
     if (near_max < 0) {
-        const char *a = getenv("SAVAGEWIND_NEAR_MAX"), *b = getenv("SAVAGEWIND_NEAR_MIN");
+        const char *a = getenv("RHOAM_NEAR_MAX"), *b = getenv("RHOAM_NEAR_MIN");
         near_max = a && atof(a) >= 100 ? (float)atof(a) : NEAR_MAX;
         near_min = b ? (float)atof(b) : 0;
     }

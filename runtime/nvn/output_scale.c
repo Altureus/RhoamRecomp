@@ -13,7 +13,7 @@
 // The window size itself is Video > Window size (runtime/window_size.c). On a window that isn't 16:9, Video > Fill wide
 // screens widens the game's views to it (rt_persp, below) and its 16:9 render targets with them; off, the 16:9 image
 // is fitted into the window with bars. Video > Field of view scales the world's camera in play (rt_persp).
-// Test overrides: SAVAGEWIND_SCALE=<f> (render height = 1080 x f), SAVAGEWIND_WIDE_TEST=<f> (forced shape).
+// Test overrides: RHOAM_SCALE=<f> (render height = 1080 x f), RHOAM_WIDE_TEST=<f> (forced shape).
 #include <math.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -47,11 +47,11 @@ bool xess_usable(void);     // (the context made, and not failed this run)
 // there cost 1.2 ms a frame: RTX 3060, 1440p Quality, 130 fps native, 104 with FSR 3). Offered again since they are
 // worked out on a thread of their own (vulkan/mvec.c) and the shadow cascades follow the upscaler's factor
 // (shadow_map_size): same PC, Savage preset, 1440p, FSR 3 Quality over native at the Great Plateau 106 / 102,
-// Kakariko 106 / 88, Korok Forest 67 / 40. SAVAGEWIND_FSR3=0 hides them again (a settings file with fsr3 or fsr4 then
+// Kakariko 106 / 88, Korok Forest 67 / 40. RHOAM_FSR3=0 hides them again (a settings file with fsr3 or fsr4 then
 // loads as FSR 1 with the same mode).
 bool fsr3_upscaler_enabled(void) {
     static int on = -1;
-    if (on < 0) on = !getenv("SAVAGEWIND_FSR3") || atoi(getenv("SAVAGEWIND_FSR3")) != 0;
+    if (on < 0) on = !getenv("RHOAM_FSR3") || atoi(getenv("RHOAM_FSR3")) != 0;
     return on;
 }
 
@@ -101,8 +101,8 @@ bool frame_gen_mult_available(int fg, int mult) {
 }
 
 int frame_gen_mult(int fg) {
-    static int forced = -1;  // SAVAGEWIND_FG_MULT=2|3|4 overrides the setting (tests)
-    if (forced < 0) forced = getenv("SAVAGEWIND_FG_MULT") ? atoi(getenv("SAVAGEWIND_FG_MULT")) : 0;
+    static int forced = -1;  // RHOAM_FG_MULT=2|3|4 overrides the setting (tests)
+    if (forced < 0) forced = getenv("RHOAM_FG_MULT") ? atoi(getenv("RHOAM_FG_MULT")) : 0;
     int m = forced ? forced : g_settings.frame_gen_mult;
     if (m < FG_MULT_MIN) m = FG_MULT_MIN;
     if (m > FG_MULT_MAX) m = FG_MULT_MAX;
@@ -134,13 +134,13 @@ double upscale_mode_factor(int q) {
 }
 
 // Rendering below the window's size: the 3D scene's render targets at their own scale (vulkan/textures.c). Metal has
-// that only with SAVAGEWIND_SCALE_TARGETS=1 (untested with BOTW); SAVAGEWIND_NO_SCALE=1 turns it off (game sizes).
+// that only with RHOAM_SCALE_TARGETS=1 (untested with BOTW); RHOAM_NO_SCALE=1 turns it off (game sizes).
 bool upscale_modes_available(void) {
     static int on = -1;
 #ifdef SW_METAL
-    if (on < 0) on = getenv("SAVAGEWIND_SCALE_TARGETS") && !getenv("SAVAGEWIND_NO_SCALE");
+    if (on < 0) on = getenv("RHOAM_SCALE_TARGETS") && !getenv("RHOAM_NO_SCALE");
 #else
-    if (on < 0) on = !getenv("SAVAGEWIND_NO_SCALE");
+    if (on < 0) on = !getenv("RHOAM_NO_SCALE");
 #endif
     return on;
 }
@@ -149,7 +149,7 @@ bool upscale_modes_available(void) {
 // made to bring that to 2160 lines or more; at 1440 the scene is 853 x 480 and the whole image comes out blurred, for
 // hardly more frames than Performance where the CPU is the limit. So it is offered from a 4K window on, and below that
 // a stored Ultra Performance runs as Performance (the setting is kept: it comes back on a 4K window). FSR 1 keeps it at
-// any size. SAVAGEWIND_UPSCALE_ANY=1: offered at any size, as before.
+// any size. RHOAM_UPSCALE_ANY=1: offered at any size, as before.
 // DLSS's Native mode is NVIDIA's DLAA, and the menus call it so (as other games list it among DLSS's modes)
 bool upscale_mode_is_dlaa(int q) { return q == UPQ_NATIVE && g_settings.upscaler == UPSCALE_DLSS; }
 
@@ -160,7 +160,7 @@ bool upscale_mode_offered(int q) {
     //  of FSR 3 and FSR 4, which were the ones there then; DLSS's 1x is NVIDIA's DLAA, and the menus name it so)
     if (q == UPQ_NATIVE) return rt_temporal_upscaler();
     static int any = -1;
-    if (any < 0) any = getenv("SAVAGEWIND_UPSCALE_ANY") && atoi(getenv("SAVAGEWIND_UPSCALE_ANY")) != 0;
+    if (any < 0) any = getenv("RHOAM_UPSCALE_ANY") && atoi(getenv("RHOAM_UPSCALE_ANY")) != 0;
     if (q != UPQ_ULTRA_PERFORMANCE || any || !(rt_fsr3() || rt_xess() || rt_dlss())) return true;
     return !g_out_lines || g_out_lines >= 2160;
 }
@@ -237,7 +237,7 @@ double upscale_factor(void) {
 // does not is undone, and the scale goes back to full resolution and stays there for the rest of the run. That is
 // what makes this a feature on a GPU-bound machine and a no-op on the machine that withdrew #852, without a hardware
 // whitelist. A step is judged only after DYN_RES_HOLD frames, so a load spike or a shader compile cannot shrink the
-// picture. SAVAGEWIND_DYNAMIC_LOG=1: every step and what it decided.
+// picture. RHOAM_DYNAMIC_LOG=1: every step and what it decided.
 #define DYN_RES_STEPS 8        // 1.0 (Native) down to 3.0x, the upscaler's scale factors
 #define DYN_RES_HOLD 60        // presented frames a step is held before its rate is judged (1 s at 60 fps)
 #define DYN_RES_SHRINK 0.92    // under this share of the target, try one step smaller
@@ -301,7 +301,7 @@ double dynamic_res_target(void) {
 }
 
 // Keeps the governor's step in line with the setting, once per presented frame (dynamic_res_tick). Returns true while
-// SAVAGEWIND_DYNAMIC_RES_STEP=<0..7> holds one step, for testing sizes without waiting for the frame rate.
+// RHOAM_DYNAMIC_RES_STEP=<0..7> holds one step, for testing sizes without waiting for the frame rate.
 static bool dynamic_res_sync(void) {
     // (the mode was left and picked again, or the upscaler changed: the rates measured before belong to another
     // configuration, so start over at full size with a fresh chance to measure the limiter)
@@ -312,7 +312,7 @@ static bool dynamic_res_sync(void) {
     if (!active) { dyn_res_step = 0; return false; }
     static int forced = -2;
     if (forced == -2) {
-        const char *e = getenv("SAVAGEWIND_DYNAMIC_RES_STEP");
+        const char *e = getenv("RHOAM_DYNAMIC_RES_STEP");
         forced = e ? atoi(e) : -1;
         if (forced >= DYN_RES_STEPS) forced = DYN_RES_STEPS - 1;
     }
@@ -432,7 +432,7 @@ void dynamic_res_tick(float fps, float fps_generated, bool fg_on) {
         dyn_res_probe_step = ++dyn_res_step;  // (well under the target: try one step smaller, judge it next time)
         why = " (trying smaller)";
     }
-    if ((dyn_res_step != before || (dyn_res_no_gain && !dyn_res_logged)) && getenv("SAVAGEWIND_DYNAMIC_LOG")) {
+    if ((dyn_res_step != before || (dyn_res_no_gain && !dyn_res_logged)) && getenv("RHOAM_DYNAMIC_LOG")) {
         LOG("[dynamic-res] %.0f fps (%s) at a target of %.0f: %.2fx -> %.2fx%s\n", presented,
             fg_on ? "presented" : "real", target, k_dyn_res_factors[before], k_dyn_res_factors[dyn_res_step], why);
         if (dyn_res_no_gain) dyn_res_logged = 1;
@@ -466,8 +466,8 @@ void output_scale(double dw, double dh, bool reshape_allowed, OutScale *o) {
     g_out_lines = (int)dh;
     double fit = fmin(dw / 1920.0, dh / 1080.0);
     static double forced = -1, wide_test = -1;
-    if (forced < 0) forced = getenv("SAVAGEWIND_SCALE") ? atof(getenv("SAVAGEWIND_SCALE")) : 0;
-    if (wide_test < 0) wide_test = getenv("SAVAGEWIND_WIDE_TEST") ? atof(getenv("SAVAGEWIND_WIDE_TEST")) : 0;
+    if (forced < 0) forced = getenv("RHOAM_SCALE") ? atof(getenv("RHOAM_SCALE")) : 0;
+    if (wide_test < 0) wide_test = getenv("RHOAM_WIDE_TEST") ? atof(getenv("RHOAM_WIDE_TEST")) : 0;
     double shape = wide_test > 0 ? wide_test : (dw / dh) / (16.0 / 9.0);
     g_window_shape = (float)shape;
     // A wider window (21:9, 32:9) sees more to the sides, a taller one (16:10, 4:3: shape < 1) more above and below
@@ -549,7 +549,7 @@ void output_scale(double dw, double dh, bool reshape_allowed, OutScale *o) {
     float want = event ? 1.0f : g_settings.fov / 100.0f;
     static float logged = -1;
     static int log = -1;
-    if (log < 0) log = getenv("SAVAGEWIND_LOG_PROJ") != NULL;
+    if (log < 0) log = getenv("RHOAM_LOG_PROJ") != NULL;
     if (log && want != logged) {
         logged = want;
         LOG("[fov] %.2f (setting %d%%, event %d)\n", want, g_settings.fov, (int)event);
@@ -571,7 +571,7 @@ float output_pause_extra_y(void) {
     return 0;
 #else
     static int off = -1;
-    if (off < 0) off = getenv("SAVAGEWIND_NO_HUD_FIX") != NULL;
+    if (off < 0) off = getenv("RHOAM_NO_HUD_FIX") != NULL;
     float shape = g_view_shape;
     return !off && g_settings.hud_edges && shape >= 0.75f && shape < 1 &&
            framepace_menu_ui() && !framepace_map_ui() ? 360 * (1 / shape - 1) : 0;
@@ -586,7 +586,7 @@ bool output_tall_map(float shape) {
     return false;
 #else
     static int off = -1;
-    if (off < 0) off = getenv("SAVAGEWIND_NO_HUD_FIX") != NULL;
+    if (off < 0) off = getenv("RHOAM_NO_HUD_FIX") != NULL;
     return !off && shape >= 0.75f && shape < 1 && framepace_map_ui();
 #endif
 }
@@ -598,7 +598,7 @@ bool output_tall_map(float shape) {
 // (tan(fovy / 2) / shape, #125). The HUD's and menus' layers are 16:9 views too, so they keep their shape in
 // the middle. The field of view scales the world's
 // camera only: its far plane is 25000 (its near plane moves with the camera's distance), the HUD's layers', the
-// menus' 3D models' and the start screen's are 10000. SAVAGEWIND_LOG_PROJ=1: each kind of view the first time.
+// menus' 3D models' and the start screen's are 10000. RHOAM_LOG_PROJ=1: each kind of view the first time.
 //
 // The world's camera (far plane over 10000) also gets the widened values written back into its projection: widening
 // only the matrix left tan(fovy / 2) and the aspect there 16:9 (and at the game's field of view), and the game's own
@@ -606,11 +606,11 @@ bool output_tall_map(float shape) {
 // ultrawide window the shadows outside the 16:9 middle were missing or in the wrong place and slid as the camera
 // turned (issue #103). What the game set is kept per projection (wide_cam), so the next build, a change of the window
 // or of the field of view, and the screen-to-camera loads (tools/patches.py _persp_unproject) start from it again
-// instead of widening twice. SAVAGEWIND_NO_WIDE_CAMERA_FIX=1: the matrix only, as before.
+// instead of widening twice. RHOAM_NO_WIDE_CAMERA_FIX=1: the matrix only, as before.
 // The field of view also writes fovy and the sine and cosine of its half (+0xa0 / +0xa4 / +0xa8): the game copies the
 // camera's projection with getFovy and setFovy (which makes tan from the angle), and the cascades are fitted to that
 // copy; with tan alone a band of the far ground went dark and shadows were missing at the screen's edges above 100%
-// (#162, #203). The game sets fovy again every frame, so it doesn't build up. SAVAGEWIND_NO_FOV_CAMERA_FIX=1: tan and
+// (#162, #203). The game sets fovy again every frame, so it doesn't build up. RHOAM_NO_FOV_CAMERA_FIX=1: tan and
 // aspect only.
 static WorldProj g_world;
 static pthread_mutex_t world_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -636,9 +636,9 @@ void rt_persp(uint64_t proj, uint32_t *tan_fovy, uint32_t *aspect) {
     float t, a, nf[2];
     memcpy(nf, (const void *)(uintptr_t)(proj + 0x98), 8);
     static int wide_fix = -1;
-    if (wide_fix < 0) wide_fix = getenv("SAVAGEWIND_NO_WIDE_CAMERA_FIX") == NULL;
+    if (wide_fix < 0) wide_fix = getenv("RHOAM_NO_WIDE_CAMERA_FIX") == NULL;
     static int wide_fov = -1;
-    if (wide_fov < 0) wide_fov = getenv("SAVAGEWIND_NO_FOV_CAMERA_FIX") == NULL;
+    if (wide_fov < 0) wide_fov = getenv("RHOAM_NO_FOV_CAMERA_FIX") == NULL;
     bool world = nf[1] > 10001;
     if (world) {  // (values this wrote back: the game's own instead)
         pthread_mutex_lock(&wide_cam_lock);
@@ -652,7 +652,7 @@ void rt_persp(uint64_t proj, uint32_t *tan_fovy, uint32_t *aspect) {
     uint32_t set_t = *tan_fovy, set_a = *aspect;
     memcpy(&t, tan_fovy, 4), memcpy(&a, aspect, 4);
     static int log = -1;
-    if (log < 0) log = getenv("SAVAGEWIND_LOG_PROJ") != NULL;
+    if (log < 0) log = getenv("RHOAM_LOG_PROJ") != NULL;
     if (log) {  // (by what it is, not where: many are copies on a stack)
         static float seen[128][4];
         static int n;
@@ -720,7 +720,7 @@ void rt_frustum(uint64_t proj, float *f) {
     }
 }
 
-// Temporal anti-aliasing / upscaling jitter (Video > Anti-aliasing TAA, Upscaler FSR 3; SAVAGEWIND_JITTER=1 / 0 whatever
+// Temporal anti-aliasing / upscaling jitter (Video > Anti-aliasing TAA, Upscaler FSR 3; RHOAM_JITTER=1 / 0 whatever
 // the setting): the world camera's projection moved by a sub-pixel offset, a Halton (2, 3) sequence over 8 presented
 // frames (FSR 3: its own count, rt_jitter_set_phases) (framepace_shown_frame: every matrix made in one frame gets the
 // same, and the paused game's two updates a frame one phase), [-0.5, 0.5] pixels of the scene's render size
@@ -734,7 +734,7 @@ void rt_jitter_set_size(uint32_t w, uint32_t h) {
 
 bool rt_jitter_on(void) {
     static int env = -2;
-    if (env == -2) env = getenv("SAVAGEWIND_JITTER") ? atoi(getenv("SAVAGEWIND_JITTER")) != 0 : -1;
+    if (env == -2) env = getenv("RHOAM_JITTER") ? atoi(getenv("RHOAM_JITTER")) != 0 : -1;
     return env >= 0 ? env : rt_temporal();
 }
 
@@ -742,7 +742,7 @@ bool rt_jitter_on(void) {
 static uint32_t jitter_phases = 8;
 void rt_jitter_set_phases(uint32_t n) { __atomic_store_n(&jitter_phases, n ? n : 8, __ATOMIC_RELAXED); }
 
-// Video > Anti-aliasing (settings.h AA_*). Test override: SAVAGEWIND_AA_AT=<frame>:<off|smaa|taa>,... from that
+// Video > Anti-aliasing (settings.h AA_*). Test override: RHOAM_AA_AT=<frame>:<off|smaa|taa>,... from that
 // presented frame on (same-view A/B in one run).
 uint64_t renderer_present_count(void);
 int rt_antialias(void) {
@@ -751,7 +751,7 @@ int rt_antialias(void) {
     static int mode[8];
     if (n < 0) {
         n = 0;
-        for (const char *e = getenv("SAVAGEWIND_AA_AT"); e && *e && n < 8;) {
+        for (const char *e = getenv("RHOAM_AA_AT"); e && *e && n < 8;) {
             char name[16] = "";
             if (sscanf(e, "%llu:%15[^,]", &at[n], name) != 2) break;
             mode[n++] = !strcmp(name, "taa") ? AA_TAA : !strcmp(name, "smaa") ? AA_SMAA : AA_OFF;
@@ -803,7 +803,7 @@ void output_scale_screen(double sw, double sh, int iw, int ih, OutScale *o) {
 
 // Console: the game's own size (BOTW: 896 x 896 per cascade); High 2048, Ultra 4096, Extreme 8192; Potato 448, half the
 // game's (softer edges, a quarter of the pixels to draw: for weak GPUs). Test override:
-// SAVAGEWIND_SHADOW_AT=<frame>:<console|high|ultra|extreme|width>,... from that presented frame on (same-view A/B in one
+// RHOAM_SHADOW_AT=<frame>:<console|high|ultra|extreme|width>,... from that presented frame on (same-view A/B in one
 // run).
 unsigned shadow_map_size(unsigned long long frame) {
     static const unsigned size[SHADOW_COUNT] = {0, 2048, 4096, 8192, 448};
@@ -812,7 +812,7 @@ unsigned shadow_map_size(unsigned long long frame) {
     static unsigned w[8];
     if (n < 0) {
         n = 0;
-        for (const char *e = getenv("SAVAGEWIND_SHADOW_AT"); e && *e && n < 8;) {
+        for (const char *e = getenv("RHOAM_SHADOW_AT"); e && *e && n < 8;) {
             char name[16] = "";
             if (sscanf(e, "%llu:%15[^,]", &at[n], name) != 2) break;
             w[n++] = !strcmp(name, "console") ? 0 : !strcmp(name, "high") ? 2048 : !strcmp(name, "ultra") ? 4096
@@ -829,9 +829,9 @@ unsigned shadow_map_size(unsigned long long frame) {
     // the cascades above the console's size follow it: as many shadow texels per drawn pixel as without the upscaler
     // (Extreme at Quality: 5440 instead of 8192). The cascades cost the same at any scene resolution otherwise, and
     // where they are most of the frame the upscaler gained nothing. Never under the console's own 896.
-    // SAVAGEWIND_SHADOW_FOLLOW=0: the setting's size, as before.
+    // RHOAM_SHADOW_FOLLOW=0: the setting's size, as before.
     static int follow = -1;
-    if (follow < 0) follow = !getenv("SAVAGEWIND_SHADOW_FOLLOW") || atoi(getenv("SAVAGEWIND_SHADOW_FOLLOW")) != 0;
+    if (follow < 0) follow = !getenv("RHOAM_SHADOW_FOLLOW") || atoi(getenv("RHOAM_SHADOW_FOLLOW")) != 0;
     if (follow && r > 896 && (rt_fsr3() || rt_xess() || rt_dlss())) {
         r = (unsigned)(r / upscale_factor() / 64.0 + 0.5) * 64;
         if (r < 896) r = 896;

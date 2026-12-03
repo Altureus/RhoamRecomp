@@ -1,9 +1,9 @@
-// Savage Wind: read-only queries against an analyzed Ghidra program, driven by tools/ghidra/gq.py.
+// Rhoam: read-only queries against an analyzed Ghidra program, driven by tools/ghidra/gq.py.
 //
 // The only script argument is a request file: line 1 is the output path, line 2 the command, every
 // further line one argument (a file instead of command-line arguments keeps regexes and C++ names
 // intact through analyzeHeadless.bat on Windows). Nothing in the program is modified.
-//@category SavageWind
+//@category Rhoam
 
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;

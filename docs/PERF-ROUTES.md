@@ -7,7 +7,7 @@ scratch copy of a save that is not the player's.
 
 ## The routes
 
-Each route is its own boot. `SAVAGEWIND_TEST_WARP=<place>` (runtime/services/test_warp.c) rewrites where the save puts
+Each route is its own boot. `RHOAM_TEST_WARP=<place>` (runtime/services/test_warp.c) rewrites where the save puts
 Link, scripted input picks Continue, and the game loads straight into the place. A long `teleport` is not used: far from
 the loaded area it leaves the game waiting on its loading spinner. Two routes then hop a short way, inside the loaded
 area, and hover there with fly mode.
@@ -21,13 +21,13 @@ area, and hover there with fly mode.
 | castle | above castle town, hovering 145 m south of the castle gate | north at Hyrule Castle (yaw 180, pitch 0) |
 | hateno | Hateno Village, goddess statue | east over the village (yaw 90, pitch -8) |
 
-Every route: hour 10:00, held (`time set 10`, `time freeze`), clear weather (`SAVAGEWIND_TEST_WEATHER=0`), camera set with
+Every route: hour 10:00, held (`time set 10`, `time freeze`), clear weather (`RHOAM_TEST_WEATHER=0`), camera set with
 `look`, then 12 s to settle. Each run keeps a screenshot of its view next to its log, to check it is the same view.
 
 ## What is measured
 
 1. 20 s with nothing else running: `frames` (average fps, frame time p99 and max; "1% low" is 1000 / p99), the
-   `[vk] t=...` lines of `SAVAGEWIND_VK_PROF=2` (GPU time of the submissions per frame, compiles, `[hitch]` lines over
+   `[vk] t=...` lines of `RHOAM_VK_PROF=2` (GPU time of the submissions per frame, compiles, `[hitch]` lines over
    34 ms) and `threads` (CPU time per thread), with `nvidia-smi` read once a second (GPU clock, load, power).
 2. `gpuprof`: the GPU time per pass of one frame; the top three labels (same label summed) go in the CSV. Pass sizes in
    the labels are the game's own (1600x900 docked), before the runtime scales them.
@@ -64,14 +64,14 @@ they wait (an SDK event thread, the audio render thread and one game thread), so
 ## Running it
 
 ```
-python tools/perf_routes.py run --save <scratch save folder with save_0> --ini <savagewind.ini to start from> \
+python tools/perf_routes.py run --save <scratch save folder with save_0> --ini <rhoam.ini to start from> \
     --out <dir> --size 1920x1080 2560x1440 --runs 3 [--config <label>] [--affinity 0xff] [--env VAR=value ...]
 python tools/perf_routes.py table <dir> [<dir> ...]     markdown table: median and spread over the runs
 python tools/perf_routes.py boot --save ... --out <dir> --place kakariko    start one place and leave it running
 ```
 
 The settings are the given ini with the frame cap off, vsync off, frame generation off, the perf overlay off and the
-window size of `--size`; the game runs hidden (`SAVAGEWIND_HIDDEN=1`) on port 7790. `--affinity` starts the game on
+window size of `--size`; the game runs hidden (`RHOAM_HIDDEN=1`) on port 7790. `--affinity` starts the game on
 those logical processors only (the mask is set before any thread runs). Results append to `<dir>/results.csv`, one row
 per run and route; each run's folder holds the log, the settings and the screenshot. A route whose game crashed or
 lost its camera is tried once more, in a `<run>_attempt2` folder (the failed one keeps its log).
@@ -86,24 +86,24 @@ resolution whatever the ini says. Each of the limits can be given on its own. Th
 The script runs on the Deck itself (its python3; it needs only `tools/perf_routes.py`, `swctl.py` and
 `profile_samples.py`), started as a user systemd unit in the desktop session so it outlives the SSH session, under
 `systemd-inhibit --what=sleep:idle`. It takes the game as an AppImage with a data root of its own, set up once from
-the game files with `SAVAGEWIND_SETUP_FROM`:
+the game files with `RHOAM_SETUP_FROM`:
 
 ```
-python3 tools/perf_routes.py run --tree ~/sw-bench --exe ~/sw-bench/SavageWind-igpu.AppImage \
+python3 tools/perf_routes.py run --tree ~/sw-bench --exe ~/sw-bench/Rhoam-igpu.AppImage \
     --data-root ~/sw-bench/data --save ~/sw-bench/save-src --ini ~/sw-bench/deck-default.ini \
     --out ~/sw-bench/runs/deck --size 1280x800 --runs 3 --visible --fullscreen
 ```
 
 There is no stack sampler on Linux: main and render busy ms are their CPU time per frame (`busy_from` = cpu; neither
 thread spins while it waits). The GPU clock, load and power come from amdgpu's sysfs files. Before each boot the
-script waits while any `savagewind` it did not start runs (the player's game). `--cache-reset <dir>` puts the data
+script waits while any `rhoam` it did not start runs (the player's game). `--cache-reset <dir>` puts the data
 root's `cache/` back to a copy of `<dir>/cache` before each boot and starts the driver's on-disk shader cache (Mesa)
 from `<dir>/mesa`: a player's first boot after setup (copy both right after setup). `--visible` shows the window (a hidden window on a
 Wayland desktop is not a fair measure); `--fullscreen` keeps fullscreen, as a Deck player has it.
 
 Hidden runs get background GPU clocks while someone uses the desktop: compare interleaved runs, and look at the
 `gpu_clock_mhz` column (about 1950 MHz on an RTX 3060 when nobody is at the PC). The `others` column counts other
-`savagewind.exe` processes seen during the run; a run with any is not comparable.
+`rhoam.exe` processes seen during the run; a run with any is not comparable.
 
 ## Steam Deck baseline (2026-11-01)
 

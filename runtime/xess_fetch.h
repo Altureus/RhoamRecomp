@@ -1,6 +1,6 @@
-// Intel's XeSS library for Video > Upscaler's Intel XeSS (nvn/vulkan/xess.cpp), which Savage Wind doesn't ship: as
+// Intel's XeSS library for Video > Upscaler's Intel XeSS (nvn/vulkan/xess.cpp), which Rhoam doesn't ship: as
 // NVIDIA DLSS (dlss_fetch.h), downloaded by the setup from Intel's own repository, intel/xess on GitHub, at a pinned
-// release, checked by size and SHA-256, and written next to savagewind.exe with Intel's licence. Windows only.
+// release, checked by size and SHA-256, and written next to rhoam.exe with Intel's licence. Windows only.
 #pragma once
 
 #include <stdbool.h>
@@ -16,7 +16,7 @@ extern "C" {
 // An Intel graphics card (vendor 8086) is in this PC: XeSS is offered there, where it gains (on other cards it ran
 // as fast as FSR 3 or slower, docs/XESS.md)
 bool xess_fetch_offered(void);
-// The library and its licence are next to savagewind.exe at their recorded size
+// The library and its licence are next to rhoam.exe at their recorded size
 bool xess_fetch_present(void);
 // Offered here but the library not there (the game's menus: Intel XeSS greyed, pointing at the download); read once
 bool xess_fetch_missing(void);

@@ -2,7 +2,7 @@
 // flow (third_party/FidelityFX, MIT) on its Vulkan backend, driven directly instead of through the SDK's frame
 // interpolation swapchain (Windows only, and it would own the present: the runtime's present thread, its HDR10 pass
 // and VSync modes stay). exec.c vk_fg_generate gives it the frame's images and camera and presents the result
-// (device.c), see docs/SAVAGE-WIND.md "Frame generation".
+// (device.c), see docs/RHOAM.md "Frame generation".
 //
 // What the SDK's ffx-api provider (ffx_provider_framegeneration.cpp) does, in C: a shared backend context for the
 // resources the two effects exchange (optical flow vectors, scene change detection, dilated depth and motion

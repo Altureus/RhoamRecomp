@@ -1,4 +1,4 @@
-// savagewind <command> (runtime/cli.h, docs/cli.md): the command table and its help, shell completion, and the
+// rhoam <command> (runtime/cli.h, docs/cli.md): the command table and its help, shell completion, and the
 // commands that don't need the start screen: settings, launch-options, saves, paths, shaders, update, log.
 #include "cli.h"
 
@@ -34,13 +34,13 @@ void cli_keep_stdout(void) {
     cli_out = fd >= 0 ? _fdopen(fd, "w") : NULL;
 #else
     // Kept open across the restart that applies the launch options (plat_exec): by then stdout is the log, so the
-    // restarted program takes the copy made the first time (as SAVAGEWIND_LOG_ECHO_FD)
-    const char *e = getenv("SAVAGEWIND_CLI_OUT_FD");
+    // restarted program takes the copy made the first time (as RHOAM_LOG_ECHO_FD)
+    const char *e = getenv("RHOAM_CLI_OUT_FD");
     int fd = e && *e && fcntl(atoi(e), F_GETFD) != -1 ? atoi(e) : dup(1);
     if (fd >= 0 && !(e && *e)) {
         char v[16];
         snprintf(v, sizeof v, "%d", fd);
-        setenv("SAVAGEWIND_CLI_OUT_FD", v, 1);
+        setenv("RHOAM_CLI_OUT_FD", v, 1);
     }
     cli_out = fd >= 0 ? fdopen(fd, "w") : NULL;
 #endif
@@ -78,11 +78,11 @@ static const Command k_commands[] = {
     {"delete", "", "delete --yes", "delete the game files and the game code built from them",
      "Deletes the copy of the game files and the game code built from it. Never the saves, settings or shaders.", false},
     {"settings", "", "settings [list | get <key> | set <key> <value>] [--json]", "read and change the settings",
-     "list: every setting and its value, as savagewind.ini has them (the defaults when there's no file yet).\n"
-     "get <key>: one value. set <key> <value>: changes it in savagewind.ini; a value Savage Wind doesn't take is\n"
+     "list: every setting and its value, as rhoam.ini has them (the defaults when there's no file yet).\n"
+     "get <key>: one value. set <key> <value>: changes it in rhoam.ini; a value Rhoam doesn't take is\n"
      "refused and the file stays as it was. Takes effect at the next start; a running game may write over it.", true},
     {"launch-options", "flags", "launch-options [list | available [--all] | set <NAME> [<value>] | remove <NAME> | clear] [--json]",
-     "the launch options Savage Wind starts with",
+     "the launch options Rhoam starts with",
      "list: the saved launch options (launch-flags.txt), as Settings > Launch options shows them.\n"
      "available: the ones that can be added, with what they do (--all: the developer ones too).\n"
      "set <NAME> [<value>]: adds or changes one (a switch without a value is turned on). remove <NAME>, clear.", true},
@@ -93,27 +93,27 @@ static const Command k_commands[] = {
      "use <profile>: makes it the active profile. create <profile>: a new, empty one.\n"
      "restore <backup> --yes: puts a backup back. The current saves aren't deleted: they're moved into the backups\n"
      "first, as a new dated backup. Refused while the game runs.", true},
-    {"paths", "", "paths [--json]", "where Savage Wind keeps its files",
+    {"paths", "", "paths [--json]", "where Rhoam keeps its files",
      "The data root, the game files, the settings, the launch options, the active saves and their backups, the log and\n"
      "the shader cache.", true},
     {"shaders", "", "shaders [--json]", "whether the shaders are precompiled",
      "Whether all the shaders were precompiled, how many, when, and whether that was for this version and driver\n"
      "(outdated: precompile them again).", true},
     {"precompile-shaders", "", "precompile-shaders", "precompile all the game's shaders", "", false},
-    {"update", "", "update [--json]", "check for a newer version of Savage Wind",
+    {"update", "", "update [--json]", "check for a newer version of Rhoam",
      "Asks SW Update whether there's a newer release (releases only; a source build has none). Doesn't install it:\n"
-     "Savage Wind Configuration does. Exit status 0: checked (available says whether there is one); 1: couldn't check.",
+     "Rhoam Configuration does. Exit status 0: checked (available says whether there is one); 1: couldn't check.",
      true},
     {"log", "", "log [--follow | --previous]", "show the log",
-     "Prints savagewind.log. --follow: keep printing what's added until Ctrl+C. --previous: the run before's.", true},
-    {"config", "", "config", "open Savage Wind Configuration", "", false},
-    {"add-to-steam", "", "add-to-steam", "add Savage Wind to Steam as a non-Steam game", "", false},
+     "Prints rhoam.log. --follow: keep printing what's added until Ctrl+C. --previous: the run before's.", true},
+    {"config", "", "config", "open Rhoam Configuration", "", false},
+    {"add-to-steam", "", "add-to-steam", "add Rhoam to Steam as a non-Steam game", "", false},
     {"completion", "", "completion bash | zsh | fish", "print a shell completion script",
-     "bash:  savagewind completion bash > ~/.local/share/bash-completion/completions/savagewind\n"
-     "zsh:   savagewind completion zsh > \"${fpath[1]}/_savagewind\"\n"
-     "fish:  savagewind completion fish > ~/.config/fish/completions/savagewind.fish", false},
+     "bash:  rhoam completion bash > ~/.local/share/bash-completion/completions/rhoam\n"
+     "zsh:   rhoam completion zsh > \"${fpath[1]}/_rhoam\"\n"
+     "fish:  rhoam completion fish > ~/.config/fish/completions/rhoam.fish", false},
     {"help", "", "help [<command>]", "this help, or a command's", "", false},
-    {"version", "", "version", "Savage Wind's version", "", false},
+    {"version", "", "version", "Rhoam's version", "", false},
 };
 enum { N_COMMANDS = sizeof k_commands / sizeof *k_commands };
 
@@ -152,18 +152,18 @@ int cli_help(const char *topic) {
     if (topic) {
         const Command *c = find_command(topic);
         if (!c) {
-            fprintf(stderr, "savagewind help: no command %s (savagewind help lists them)\n", topic);
+            fprintf(stderr, "rhoam help: no command %s (rhoam help lists them)\n", topic);
             return 2;
         }
-        printf("usage: savagewind %s\n\n%s.\n", c->usage, c->summary);
+        printf("usage: rhoam %s\n\n%s.\n", c->usage, c->summary);
         if (c->aliases[0]) printf("Also: %s\n", c->aliases);
         if (c->details[0]) printf("\n%s\n", c->details);
         return 0;
     }
-    printf("usage: savagewind [<command>] [options]\n\n"
-           "With no command, Savage Wind starts as usual: the game when it's set up, the start screen when not.\n\n");
+    printf("usage: rhoam [<command>] [options]\n\n"
+           "With no command, Rhoam starts as usual: the game when it's set up, the start screen when not.\n\n");
     for (int i = 0; i < N_COMMANDS; i++) printf("  %-20s %s\n", k_commands[i].name, k_commands[i].summary);
-    printf("\nsavagewind help <command> says more. --json (where a command has it) is for launchers: JSON on stdout.\n"
+    printf("\nrhoam help <command> says more. --json (where a command has it) is for launchers: JSON on stdout.\n"
            "A first argument that isn't a command is the game files folder, as before; --play (--skip-launcher / "
            "--no-launcher), --config and the\n"
            "other flags work as they always have.\n");
@@ -194,7 +194,7 @@ int cli_completion(const char *shell) {
     char names[1024];
     all_names(names, sizeof names);
     if (shell && !strcmp(shell, "bash")) {
-        printf("# savagewind completion bash\n_savagewind() {\n"
+        printf("# rhoam completion bash\n_rhoam() {\n"
                "    local cur=${COMP_WORDS[COMP_CWORD]}\n"
                "    if [ \"$COMP_CWORD\" -eq 1 ]; then COMPREPLY=($(compgen -W \"%s\" -- \"$cur\")); return; fi\n"
                "    case ${COMP_WORDS[1]} in\n", names);
@@ -202,11 +202,11 @@ int cli_completion(const char *shell) {
             printf("        %s) COMPREPLY=($(compgen -W \"%s\" -- \"$cur\")) ;;\n", k_commands[i].name,
                    !strcmp(k_commands[i].name, "help") ? names : subwords(k_commands[i].name));
         printf("        setup|install|build) COMPREPLY=($(compgen -d -- \"$cur\")) ;;\n"
-               "    esac\n}\ncomplete -F _savagewind savagewind\n");
+               "    esac\n}\ncomplete -F _rhoam rhoam\n");
         return 0;
     }
     if (shell && !strcmp(shell, "zsh")) {
-        printf("#compdef savagewind\n_savagewind() {\n"
+        printf("#compdef rhoam\n_rhoam() {\n"
                "    if (( CURRENT == 2 )); then compadd -- %s; return; fi\n"
                "    case $words[2] in\n", names);
         for (int i = 0; i < N_COMMANDS; i++) {
@@ -214,21 +214,21 @@ int cli_completion(const char *shell) {
             if (!strcmp(k_commands[i].name, "setup")) printf("        setup|install|build) _files -/ ;;\n");
             else if (*w) printf("        %s) compadd -- %s ;;\n", k_commands[i].name, w);
         }
-        printf("    esac\n}\ncompdef _savagewind savagewind\n");
+        printf("    esac\n}\ncompdef _rhoam rhoam\n");
         return 0;
     }
     if (shell && !strcmp(shell, "fish")) {
-        printf("# savagewind completion fish\ncomplete -c savagewind -f\n");
+        printf("# rhoam completion fish\ncomplete -c rhoam -f\n");
         for (int i = 0; i < N_COMMANDS; i++)
-            printf("complete -c savagewind -n '__fish_use_subcommand' -a %s -d '%s'\n", k_commands[i].name, k_commands[i].summary);
+            printf("complete -c rhoam -n '__fish_use_subcommand' -a %s -d '%s'\n", k_commands[i].name, k_commands[i].summary);
         for (int i = 0; i < N_COMMANDS; i++) {
             const char *w = !strcmp(k_commands[i].name, "help") ? names : subwords(k_commands[i].name);
-            if (*w) printf("complete -c savagewind -n '__fish_seen_subcommand_from %s' -a '%s'\n", k_commands[i].name, w);
+            if (*w) printf("complete -c rhoam -n '__fish_seen_subcommand_from %s' -a '%s'\n", k_commands[i].name, w);
         }
-        printf("complete -c savagewind -n '__fish_seen_subcommand_from setup install build' -F\n");
+        printf("complete -c rhoam -n '__fish_seen_subcommand_from setup install build' -F\n");
         return 0;
     }
-    fprintf(stderr, "usage: savagewind completion bash | zsh | fish\n");
+    fprintf(stderr, "usage: rhoam completion bash | zsh | fish\n");
     return 2;
 }
 
@@ -288,7 +288,7 @@ typedef struct {
     char key[64], value[1100];
 } Setting;
 
-// Every setting as settings_save would write it now (in another file: savagewind.ini isn't touched). The count.
+// Every setting as settings_save would write it now (in another file: rhoam.ini isn't touched). The count.
 static int settings_now(Setting **out) {
     char tmp[1100];
     snprintf(tmp, sizeof tmp, "%s.cli-%d", settings_file(), (int)SDL_GetTicks());
@@ -339,7 +339,7 @@ static bool write_file(const char *path, const char *data, size_t len) {
     return fclose(f) == 0 && ok;
 }
 
-// savagewind.ini with `key = value` in place of that key's line (added at the end when there's none)
+// rhoam.ini with `key = value` in place of that key's line (added at the end when there's none)
 static char *ini_with(const char *ini, const char *key, const char *value) {
     size_t cap = strlen(ini) + strlen(key) + strlen(value) + 8, n = 0;
     char *out = malloc(cap);
@@ -391,7 +391,7 @@ static int cmd_settings(int argc, char **argv) {
         if (json) fprintf(cli_out, "%s\n", first ? "{}" : "}");
     } else if (!strcmp(sub, "get") && na == 2) {
         const Setting *f = find_setting(s, n, a[1]);
-        if (!f) fprintf(cli_out, "No setting %s (savagewind settings list shows them)\n", a[1]), rc = 1;
+        if (!f) fprintf(cli_out, "No setting %s (rhoam settings list shows them)\n", a[1]), rc = 1;
         else if (json) { bool first = true; json_field(&first, f->key, f->value); fprintf(cli_out, "}\n"); }
         else fprintf(cli_out, "%s\n", f->value);
     } else if (!strcmp(sub, "set") && na == 3) {
@@ -401,7 +401,7 @@ static int cmd_settings(int argc, char **argv) {
         char *before = read_file(path, &len);
         char *after = NULL;
         if (!was) {
-            fprintf(cli_out, "No setting %s (savagewind settings list shows them)\n", a[1]);
+            fprintf(cli_out, "No setting %s (rhoam settings list shows them)\n", a[1]);
             rc = 1;
         } else if (strchr(a[2], '\n') || strlen(a[2]) >= sizeof was->value) {
             fprintf(cli_out, "That value can't be used for %s\n", a[1]);
@@ -416,7 +416,7 @@ static int cmd_settings(int argc, char **argv) {
             fprintf(cli_out, "%s couldn't be written\n", path);
             rc = 1;
         } else {
-            // read back as Savage Wind reads it at a start, then written out as it saves it: what it made of the value
+            // read back as Rhoam reads it at a start, then written out as it saves it: what it made of the value
             settings_reload();
             settings_save();
             Setting *now;
@@ -425,7 +425,7 @@ static int cmd_settings(int argc, char **argv) {
             bool refused = !is || (!strcmp(is->value, was->value) && strcmp(a[2], was->value));
             if (refused) {
                 write_file(path, before, len);  // (the file as it was)
-                fprintf(cli_out, "Savage Wind doesn't take %s for %s; it stays %s\n", a[2], a[1], was->value);
+                fprintf(cli_out, "Rhoam doesn't take %s for %s; it stays %s\n", a[2], a[1], was->value);
                 rc = 1;
             } else if (json) {
                 bool first = true;
@@ -437,7 +437,7 @@ static int cmd_settings(int argc, char **argv) {
         free(before);
         free(after);
     } else {
-        fprintf(cli_out, "usage: savagewind settings [list | get <key> | set <key> <value>] [--json]\n");
+        fprintf(cli_out, "usage: rhoam settings [list | get <key> | set <key> <value>] [--json]\n");
         rc = 2;
     }
     free(s);
@@ -512,7 +512,7 @@ static int cmd_launch_options(int argc, char **argv) {
             if (e != LF_OK) { fprintf(cli_out, "%s: %s\n", name, lf_error_text(e)); return 1; }
         }
         if (!lf_save(&l, path)) { fprintf(cli_out, "%s couldn't be written\n", path); return 1; }
-        fprintf(cli_out, "Saved. Savage Wind starts with them from its next start.\n");
+        fprintf(cli_out, "Saved. Rhoam starts with them from its next start.\n");
         return 0;
     }
     if (!strcmp(sub, "clear")) {
@@ -521,7 +521,7 @@ static int cmd_launch_options(int argc, char **argv) {
         fprintf(cli_out, "No launch options now.\n");
         return 0;
     }
-    fprintf(cli_out, "usage: savagewind launch-options [list | available [--all] | set <NAME> [<value>] | remove <NAME> | clear]\n");
+    fprintf(cli_out, "usage: rhoam launch-options [list | available [--all] | set <NAME> [<value>] | remove <NAME> | clear]\n");
     return 2;
 }
 
@@ -644,7 +644,7 @@ static int cmd_saves(int argc, char **argv) {
     }
     if (!strcmp(sub, "restore") && na == 2) {
         if (!cli_has(argc, argv, "--yes")) {
-            fprintf(cli_out, "savagewind saves restore: add --yes to put %s back (your current saves become a backup)\n", a[1]);
+            fprintf(cli_out, "rhoam saves restore: add --yes to put %s back (your current saves become a backup)\n", a[1]);
             return 2;
         }
         char from[1100];
@@ -652,7 +652,7 @@ static int cmd_saves(int argc, char **argv) {
         SDL_PathInfo in;
         if (strchr(a[1], '/') || strchr(a[1], '\\') || !strcmp(a[1], "..") || !SDL_GetPathInfo(from, &in) ||
             in.type != SDL_PATHTYPE_DIRECTORY) {
-            fprintf(cli_out, "No backup %s (savagewind saves backups lists them)\n", a[1]);
+            fprintf(cli_out, "No backup %s (rhoam saves backups lists them)\n", a[1]);
             return 1;
         }
         ScLock *lock = NULL;
@@ -680,7 +680,7 @@ static int cmd_saves(int argc, char **argv) {
         else fprintf(cli_out, "The backup couldn't be copied (%s): your saves are as they were.\n", SDL_GetError());
         return ok ? 0 : 1;
     }
-    fprintf(cli_out, "usage: savagewind saves [list | backups | backup | use <profile> | create <profile> | restore <backup> --yes]\n");
+    fprintf(cli_out, "usage: rhoam saves [list | backups | backup | use <profile> | create <profile> | restore <backup> --yes]\n");
     return 2;
 }
 
@@ -694,7 +694,7 @@ static int cmd_paths(int argc, char **argv) {
     sp_active_save_dir(NULL, save, sizeof save);
     absolute(save, saves, sizeof saves);
     backups_dir(saves, backups, sizeof backups);
-    const char *c = getenv("SAVAGEWIND_CACHE_DIR");
+    const char *c = getenv("RHOAM_CACHE_DIR");
     absolute(c && *c ? c : "cache", cache, sizeof cache);
     const char *rows[][2] = {{"data_root", rt_data_root()}, {"game_files", game}, {"settings", settings},
                              {"launch_options", flags}, {"saves", saves}, {"save_backups", backups},
@@ -719,10 +719,10 @@ static int cmd_shaders(int argc, char **argv) {
     int st = shader_precompile_status(&count, date, sizeof date);
     const char *state = st == 1 ? "done" : st == 2 ? "outdated" : "never";
     if (json) fprintf(cli_out, "{\"available\":true,\"state\":\"%s\",\"shaders\":%d,\"date\":\"%s\"}\n", state, count, date);
-    else if (st == 0) fprintf(cli_out, "Not precompiled yet (savagewind precompile-shaders).\n");
+    else if (st == 0) fprintf(cli_out, "Not precompiled yet (rhoam precompile-shaders).\n");
     else
         fprintf(cli_out, "%d shaders precompiled on %s%s\n", count, date,
-                st == 2 ? ", for an older version or driver: precompile them again (savagewind precompile-shaders)" : ".");
+                st == 2 ? ", for an older version or driver: precompile them again (rhoam precompile-shaders)" : ".");
     return 0;
 }
 
@@ -748,8 +748,8 @@ static int cmd_update(int argc, char **argv) {
         fprintf(cli_out, ",\"message\":");
         cli_json_str(cli_out, message);
         fprintf(cli_out, "}\n");
-    } else if (s == UPDATE_AVAILABLE) fprintf(cli_out, "Savage Wind %s is out. Savage Wind Configuration installs it.\n", version);
-    else if (s == UPDATE_CURRENT) fprintf(cli_out, "Savage Wind is up to date.\n");
+    } else if (s == UPDATE_AVAILABLE) fprintf(cli_out, "Rhoam %s is out. Rhoam Configuration installs it.\n", version);
+    else if (s == UPDATE_CURRENT) fprintf(cli_out, "Rhoam is up to date.\n");
     else fprintf(cli_out, "Couldn't check for updates%s%s\n", message[0] ? ": " : ".", message);
     return checked ? 0 : 1;
 }
@@ -758,11 +758,11 @@ static int cmd_log(int argc, char **argv) {
     char path[1100];
     snprintf(path, sizeof path, "%s", plat_log_path());
 #ifdef _WIN32
-    // (run from a terminal this process logs to it, not to a file: the game's log is still savagewind.log next to the
+    // (run from a terminal this process logs to it, not to a file: the game's log is still rhoam.log next to the
     // exe, where a run without a console writes it - platform/windows.c log_to_file_without_console)
     if (!path[0] && plat_exe_path(path, sizeof path)) {
         char *slash = strrchr(path, '\\');
-        if (slash) snprintf(slash + 1, sizeof path - (size_t)(slash + 1 - path), "savagewind.log");
+        if (slash) snprintf(slash + 1, sizeof path - (size_t)(slash + 1 - path), "rhoam.log");
         else path[0] = 0;
     }
 #endif

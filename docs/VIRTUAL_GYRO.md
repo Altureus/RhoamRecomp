@@ -2,7 +2,7 @@
 
 Some shrines are solved by tilting a platform with the controller's motion sensors (the game's DungeonRotateGyro
 mechanisms). A controller with a gyroscope (DualSense, DualShock 4, Switch Pro, Joy-Con, the Steam Deck) works as on
-the Switch. Without one, Savage Wind turns a virtual controller instead, while the player controls such a mechanism
+the Switch. Without one, Rhoam turns a virtual controller instead, while the player controls such a mechanism
 (game version 1.9.0):
 
 - **Keyboard**: the gyro keys turn it at 90 degrees per second while held, and it keeps its pose when they are let go.
@@ -27,9 +27,9 @@ Options > Controls:
   (I / J / K / L turn the camera by default) work as they always do.
 - **Shrine mouse drag** (on): enables left and right drag. The tilt key and gyro keys also work with it off.
 
-`SAVAGEWIND_PC_GYRO=0|1` and `SAVAGEWIND_GYRO_SCENE=0|1` set the two switches at start.
+`RHOAM_PC_GYRO=0|1` and `RHOAM_GYRO_SCENE=0|1` set the two switches at start.
 
-Options > Keyboard (sticks) binds the gyro keys (`savagewind.ini`: `bind_key_gyro_*`):
+Options > Keyboard (sticks) binds the gyro keys (`rhoam.ini`: `bind_key_gyro_*`):
 
 | Action | Default |
 | --- | --- |

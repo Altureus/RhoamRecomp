@@ -79,7 +79,7 @@ HLE_FUNC("_ZNK5movie9MediaData9FindInt32EPKcPi", md_find_int32) {
     MediaData *m = md(c->x[0]);
     const char *k = (const char *)(uintptr_t)c->x[1];
     static int nlog;
-    if (getenv("SAVAGEWIND_MOVIE_DEBUG") && nlog++ < 60) LOG("[movie] FindInt32 \"%s\" (lr=%llx)\n", k, c->x[30]);
+    if (getenv("RHOAM_MOVIE_DEBUG") && nlog++ < 60) LOG("[movie] FindInt32 \"%s\" (lr=%llx)\n", k, c->x[30]);
     for (int i = 0; i < m->n; i++)
         if (!m->e[i].is_str && !strcmp(m->e[i].key, k)) { *(int32_t *)(uintptr_t)c->x[2] = (int32_t)m->e[i].ival; c->x[0] = 1; return; }
     c->x[0] = 0;
@@ -250,7 +250,7 @@ static void ex_set_data_source(Cpu *c) {
     if (e->skippable) g_skip_pressed_at = 0;  // (a press that ended the title's attract replay isn't for this one)
     for (unsigned i = 0; i < e->fmt->nb_streams && e->ntracks < 16; i++)
         if (e->fmt->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_VIDEO ||
-            (e->fmt->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO && g_settings.movie_audio && !getenv("SAVAGEWIND_NO_MOVIE_AUDIO")))
+            (e->fmt->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO && g_settings.movie_audio && !getenv("RHOAM_NO_MOVIE_AUDIO")))
             e->map[e->ntracks++] = (int)i;
     c->x[0] = 0;
 }
@@ -560,14 +560,14 @@ static void dec_get_output_buffer_format(Cpu *c) { dec_output_format(self_state(
 
 // Video decoders started and not stopped: a movie is playing. The game shows a new picture every frame it gets one,
 // so the pictures are paced by their time (movie_paced, dec_acquire_output) and the game keeps its frame rate, as Cemu
-// does; without the pacing (SAVAGEWIND_MOVIE_PACE=0) the frame rate is held at the movie's own meanwhile
+// does; without the pacing (RHOAM_MOVIE_PACE=0) the frame rate is held at the movie's own meanwhile
 // (runtime/hle/framepace.c): 30 for the game's, 60 for a 60 fps replacement in the RomFS overlay.
 volatile int g_movie_playing;
 volatile int g_movie_fps = 30;
 
 bool movie_paced(void) {
     static int on = -1;
-    if (on < 0) on = !getenv("SAVAGEWIND_MOVIE_PACE") || atoi(getenv("SAVAGEWIND_MOVIE_PACE")) != 0;
+    if (on < 0) on = !getenv("RHOAM_MOVIE_PACE") || atoi(getenv("RHOAM_MOVIE_PACE")) != 0;
     return on;
 }
 
@@ -819,7 +819,7 @@ static void dec_get_output_buffer(Cpu *c) {
     MBuffer *b = BUF(c->x[2]);
     if (i < 0 || i >= NOUT) { c->x[0] = 1; return; }
     static int nlog;
-    if (d->video && getenv("SAVAGEWIND_MOVIE_DEBUG") && nlog++ < 4) {
+    if (d->video && getenv("RHOAM_MOVIE_DEBUG") && nlog++ < 4) {
         LOG("[movie] GetOutputBuffer %d: base %llx capacity %llu (lr=%llx)\n", i, (unsigned long long)b->base,
             (unsigned long long)b->capacity, c->x[30]);
         if (b->base && b->capacity == 8) {
@@ -848,9 +848,9 @@ static void dec_get_output_buffer(Cpu *c) {
     if (d->video && b->base && b->capacity >= (uint64_t)w * h * 3 / 2) {
         // the game's own buffer (BOTW: output format 4, mode 1, two buffers of width x height x 1.5): the picture
         // goes into it packed, the luma at a stride of the width and the chroma right after it (NV12, or I420 with
-        // SAVAGEWIND_MOVIE_PLANAR=1)
+        // RHOAM_MOVIE_PLANAR=1)
         static int planar = -1;
-        if (planar < 0) planar = getenv("SAVAGEWIND_MOVIE_PLANAR") && *getenv("SAVAGEWIND_MOVIE_PLANAR") != '0';
+        if (planar < 0) planar = getenv("RHOAM_MOVIE_PLANAR") && *getenv("RHOAM_MOVIE_PLANAR") != '0';
         const uint8_t *src = d->out_mem[i], *src_uv = src + d->stride * ((h + 15) & ~15);
         uint8_t *dst = (uint8_t *)(uintptr_t)b->base, *dst_uv = dst + (size_t)w * h;
         for (int y = 0; y < h; y++) memcpy(dst + (size_t)y * w, src + (size_t)y * d->stride, (size_t)w);
@@ -938,7 +938,7 @@ HLE_FUNC("_ZN5movie7DecoderC1ENS_11DecoderTypeENS_19DecoderOutputFormatENS_11Dec
         vt = g_dec_vt = make_vtable(f, 19, "Decoder");
     }
     uint64_t *self = (uint64_t *)(uintptr_t)c->x[0];
-    if (getenv("SAVAGEWIND_MOVIE_DEBUG"))
+    if (getenv("RHOAM_MOVIE_DEBUG"))
         LOG("[movie] Decoder(type %llu, output format %llu, mode %llu, %lld) (lr=%llx)\n", c->x[1], c->x[2], c->x[3],
             (long long)c->x[4], c->x[30]);
     Decoder *d = calloc(1, sizeof *d);

@@ -1,4 +1,4 @@
-# Savage Wind build
+# Rhoam build
 # macOS: Homebrew clang/SDL3/FFmpeg + Vulkan renderer on MoltenVK (see docs/macos.md).
 # Windows: MSYS2 UCRT64 shell (see docs/BUILD-windows.md), clang + Vulkan renderer.
 # Linux: clang + Vulkan renderer, x86-64 or aarch64 (see docs/linux.md).
@@ -81,7 +81,7 @@ ifeq ($(PLATFORM),macos)
 SDL      := $(or $(DEPS),/opt/homebrew/opt/sdl3)
 FFMPEG   := $(or $(DEPS),/opt/homebrew/opt/ffmpeg)
 VULKAN   := $(or $(DEPS),/opt/homebrew)
-EXE      := $(B)/savagewind
+EXE      := $(B)/rhoam
 DEPINC   := -I$(SDL)/include -I$(FFMPEG)/include
 LDFLAGS  := -L$(SDL)/lib -lSDL3 -Wl,-rpath,$(SDL)/lib -L$(FFMPEG)/lib -lavformat -lavcodec -lavutil -lswscale -Wl,-rpath,$(FFMPEG)/lib -lz \
             -framework CoreFoundation -framework Foundation -framework QuartzCore -framework AppKit -framework ImageIO -framework CoreGraphics -framework UniformTypeIdentifiers -framework IOKit
@@ -103,7 +103,7 @@ GAMELIB  := $(B)/swgame.dylib
 GAMELIB_LDFLAGS := -dynamiclib -undefined dynamic_lookup  # (the runtime functions it calls: the app's own)
 GAMELIB_SHARED := -shared -Wl,-undefined,dynamic_lookup  # (the same, for the start screen's build: zig cc)
 else ifeq ($(PLATFORM),linux)
-EXE      := $(B)/savagewind
+EXE      := $(B)/rhoam
 DEPINC   := $(if $(DEPS),-I$(DEPS)/include,$(shell pkg-config --cflags libavformat 2>/dev/null))  # (openSUSE has them in /usr/include/ffmpeg)
 ifeq ($(ARCH),x86_64)
 GENARCH  ?= -march=x86-64-v3  # as on Windows: AVX2 + FMA for the lifted FP/SIMD code (checked at startup)
@@ -133,7 +133,7 @@ GAMELIB  := $(B)/swgame.so
 GAMELIB_LDFLAGS := -shared -fuse-ld=lld  # (the runtime functions it calls: the app's own, -rdynamic)
 GAMELIB_SHARED := -shared
 else
-EXE      := $(B)/savagewind.exe
+EXE      := $(B)/rhoam.exe
 DEPINC   := $(if $(DEPS),-I$(DEPS)/include)
 OSFLAGS  := -D_FILE_OFFSET_BITS=64 -D_POSIX_THREAD_SAFE_FUNCTIONS -D_CRT_RAND_S -DWIN32_LEAN_AND_MEAN -DNOMINMAX
 GENARCH  ?= -march=x86-64-v3  # AVX2 + FMA for the lifted FP/SIMD code (simd.h)
@@ -143,7 +143,7 @@ GENFLAGS += -D_FILE_OFFSET_BITS=64 $(GENARCH)
 # it (runtime/kernel.c thread_start)
 LDFLAGS  := -fuse-ld=lld -Wl,--stack,268435456 $(if $(DEPS),-L$(DEPS)/lib) -lSDL3 -lavformat -lavcodec -lavutil -lswscale \
             -lvulkan-1 -lwinmm -lole32 -lshell32 -lcomdlg32 -luuid -lgdi32 -ladvapi32 -lshaderc_shared -lpdh -lws2_32 -lwinhttp -l:libz.a -lpthread \
-            $(if $(RELEASE),-Wl$(comma)--subsystem$(comma)windows)  # release: no console window (log -> savagewind.log)
+            $(if $(RELEASE),-Wl$(comma)--subsystem$(comma)windows)  # release: no console window (log -> rhoam.log)
 BACKEND_SRC := $(wildcard runtime/nvn/vulkan/*.c) $(wildcard runtime/nvn/vulkan/*.cpp)
 BACKEND_OBJ := $(patsubst runtime/%.cpp,$(B)/rt/%.o,$(patsubst runtime/%.c,$(B)/rt/%.o,$(BACKEND_SRC)))
 BACKEND_OBJ += $(B)/rt/platform/windows_rc.o  # the .exe's icon (Explorer, taskbar)
@@ -152,11 +152,11 @@ IMGUI_OBJ += $(B)/imgui/imgui_impl_vulkan.o
 UIFLAGS  := -x c++ $(OSFLAGS)  # the .mm UI sources are plain C++ apart from __APPLE__ blocks
 GAMELIB  := $(B)/swgame.dll
 # the runtime functions it calls: exported by the .exe, linked through its import library
-LDFLAGS  += -Wl,--export-all-symbols -Wl,--out-implib,$(B)/savagewind.dll.a
-GAMELIB_LDFLAGS := -shared -fuse-ld=lld $(B)/savagewind.dll.a
+LDFLAGS  += -Wl,--export-all-symbols -Wl,--out-implib,$(B)/rhoam.dll.a
+GAMELIB_LDFLAGS := -shared -fuse-ld=lld $(B)/rhoam.dll.a
 GAMELIB_SHARED := -shared  # (+ the import library: runtime/gamebuild.c)
-# "Savage Wind Configuration.exe" in the release: starts savagewind.exe --config (runtime/platform/windows_config.c)
-CONFIG_EXE := $(B)/savagewind-config.exe
+# "Rhoam Configuration.exe" in the release: starts rhoam.exe --config (runtime/platform/windows_config.c)
+CONFIG_EXE := $(B)/rhoam-config.exe
 endif
 
 # GAMELIB_ID: what the game code library is built from (the generator, the headers it is compiled against, the
@@ -214,8 +214,8 @@ CXXFLAGS := -O2 -g -std=c++17 -I$(IMGUI) -I$(IMGUI)/backends -Iruntime -Iruntime
 #   make PGO=use B=build-pgo            optimized build, no training needed
 # is all most people need. To make a new profile (a profile only fits the clang that wrote it, and goes stale as
 # the runtime changes; see tools/pgo/README.md), each step with its own B:
-#   make PGO=gen B=build-gen            instrumented savagewind.exe
-#   run it (a scripted walk ending with SAVAGEWIND_EXIT_AT=<frame>, or by hand) with LLVM_PROFILE_FILE=<dir>/rt-%p.profraw
+#   make PGO=gen B=build-gen            instrumented rhoam.exe
+#   run it (a scripted walk ending with RHOAM_EXIT_AT=<frame>, or by hand) with LLVM_PROFILE_FILE=<dir>/rt-%p.profraw
 #   llvm-profdata merge -o tools/pgo/runtime.profdata <dir>/*.profraw
 PGO ?=
 LTO ?=
@@ -357,7 +357,7 @@ $(B)/imgui/imgui_impl_metal.o: $(IMGUI)/backends/imgui_impl_metal.mm
 # Python: tools/venv (macOS, Linux: bin/python, Windows: Scripts/python.exe)
 PY := $(firstword $(wildcard tools/venv/bin/python) $(wildcard tools/venv/Scripts/python.exe))
 
-# GENARGS=--any-version: a game version not supported yet (tools/game_sites.py; docs/SAVAGE-WIND.md)
+# GENARGS=--any-version: a game version not supported yet (tools/game_sites.py; docs/RHOAM.md)
 gen:  # every module of the exefs, at the addresses tools/layout.py gives them
 	cd tools && ../$(PY) gen.py all ../extracted/exefs ../$(GEN) --hle ../runtime/hle/hle_symbols.txt $(GENSIMD) $(GENLOCALS) $(GENARGS)
 
@@ -381,7 +381,7 @@ $(B)/rt/platform/windows_rc.o: runtime/platform/windows.rc runtime/platform/wind
 $(B)/rt/platform/windows_config.o: runtime/platform/windows_config.c
 	@mkdir -p $(dir $@)
 	$(CC) -O2 -Wall $(OSFLAGS) -c $< -o $@
-$(B)/savagewind-config.exe: $(B)/rt/platform/windows_config.o $(B)/rt/platform/windows_rc.o
+$(B)/rhoam-config.exe: $(B)/rt/platform/windows_config.o $(B)/rt/platform/windows_rc.o
 	$(CC) -o $@ $^ -fuse-ld=lld -Wl,--subsystem,windows
 
 # "SW Update.exe" in the release (runtime/platform/windows_update.c): static, it replaces every DLL next to it
@@ -398,9 +398,9 @@ $(B)/rt/platform/sw_update_core.o: runtime/update_core.c runtime/update_core.h
 $(B)/sw-update.exe: $(B)/rt/platform/windows_update.o $(B)/rt/platform/sw_update_core.o $(B)/rt/platform/sw_update_rc.o
 	$(CC) -o $@ $^ $(SW_UPDATE_LIBS)
 
-VERSION  := $(shell sed -n 's/^\#define SAVAGEWIND_VERSION "\(.*\)"/\1/p' runtime/ui/launcher.mm)
+VERSION  := $(shell sed -n 's/^\#define RHOAM_VERSION "\(.*\)"/\1/p' runtime/ui/launcher.mm)
 
-# macOS: build/Savage Wind.app, runs on macOS $(APP_MIN)+: the game rebuilt for that in build/mac15 against build/deps
+# macOS: build/Rhoam.app, runs on macOS $(APP_MIN)+: the game rebuilt for that in build/mac15 against build/deps
 # (`make deps`: SDL3, LGPL FFmpeg, Python, from pinned sources), the generator helper when built
 # (`make gen-helper` after `make deps`), packaged by tools/bundle_macos.sh. No game files or fonts.
 APP_MIN  := 15.0
@@ -411,23 +411,23 @@ deps:
 app:
 	@[ -f build/deps/lib/libSDL3.0.dylib ] || { echo "make deps first"; exit 1; }
 	@[ "$(RENDERER)" != vulkan ] || [ -f build/deps/lib/libvulkan.1.dylib ] || { echo "make deps first (it builds the Vulkan loader too)"; exit 1; }
-	$(MAKE) RENDERER=$(RENDERER) B=$(APP_B) MACOS_MIN=$(APP_MIN) DEPS=build/deps $(APP_B)/savagewind  # (relative: a checkout under a path with spaces, common on a Mac)
-	MACOS_MIN=$(APP_MIN) tools/bundle_macos.sh $(APP_B)/savagewind
+	$(MAKE) RENDERER=$(RENDERER) B=$(APP_B) MACOS_MIN=$(APP_MIN) DEPS=build/deps $(APP_B)/rhoam  # (relative: a checkout under a path with spaces, common on a Mac)
+	MACOS_MIN=$(APP_MIN) tools/bundle_macos.sh $(APP_B)/rhoam
 
-# macOS release disk image (the .app + an Applications shortcut to drag it onto): build/dist/Savage Wind-<v>-macOS.dmg
+# macOS release disk image (the .app + an Applications shortcut to drag it onto): build/dist/Rhoam-<v>-macOS.dmg
 dmg: app
 	tools/make_dmg.sh
 
-# Windows: build/dist/SavageWind-<version>-windows.zip, top folder "Savage Wind/": the exe, what the start screen
+# Windows: build/dist/Rhoam-<version>-windows.zip, top folder "Rhoam/": the exe, what the start screen
 # builds the game code with on the player's machine (make gen-helper, tools/fetch_zig.sh slimmed by
 # tools/zig_slim.sh: its runtime built ahead of time, gamelib-src/, the exe's import library)
 # and the DLLs they load (runs without MSYS2). No game code. The exe is a release build in $(WIN_B):
 # linked against the LGPL FFmpeg from `make deps-windows` (MSYS2's is a GPLv3 build) and without a console window
-# (RELEASE=1: the log goes to savagewind.log next to the exe, fatal errors show a message box). Its DLLs are looked up
+# (RELEASE=1: the log goes to rhoam.log next to the exe, fatal errors show a message box). Its DLLs are looked up
 # with build/deps-win/bin first (the FFmpeg DLL names are the same as MSYS2's GPL ones). vulkan-1.dll is left
 # out: every Vulkan driver installs the loader in System32. Saves and game files go next to the exe at run time.
 # Needs: Windows 10+ x64, a Vulkan 1.3 driver, an SSE4.2 CPU (GENARCH_COMPAT x86-64-v2; checked at startup).
-DIST     := build/dist/Savage Wind
+DIST     := build/dist/Rhoam
 WIN_B    := build/win-release
 # The release runtime is profile-guided with ThinLTO (tools/pgo/runtime.profdata: +19..33% fps at 1080p/1440p TAA on a
 # 5700X3D + 3080 Ti, see tools/pgo/README.md). DIST_PGO= and DIST_LTO= (empty) build it plain, e.g. with a clang other
@@ -442,11 +442,11 @@ dist:
 	@! find tools -maxdepth 1 -name '*.py' -newer build/helper/swgen/swgen.exe | grep -q . || \
 	    { echo "make gen-helper first: tools/*.py changed since build/helper/swgen was frozen"; exit 1; }
 	@[ -x build/zig/zig.exe ] || { echo "tools/fetch_zig.sh first (the compiler)"; exit 1; }
-	$(MAKE) B=$(WIN_B) DEPS=$(CURDIR)/build/deps-win RELEASE=1 PGO=$(DIST_PGO) LTO=$(DIST_LTO) $(WIN_B)/savagewind.exe $(WIN_B)/savagewind-config.exe $(WIN_B)/sw-update.exe
-	! nm $(WIN_B)/savagewind.exe | grep ' f_70' >/dev/null  # (no game code inside)
+	$(MAKE) B=$(WIN_B) DEPS=$(CURDIR)/build/deps-win RELEASE=1 PGO=$(DIST_PGO) LTO=$(DIST_LTO) $(WIN_B)/rhoam.exe $(WIN_B)/rhoam-config.exe $(WIN_B)/sw-update.exe
+	! nm $(WIN_B)/rhoam.exe | grep ' f_70' >/dev/null  # (no game code inside)
 	rm -rf build/dist && mkdir -p "$(DIST)/gamelib-src"
-	cp $(WIN_B)/savagewind.exe $(WIN_B)/savagewind.dll.a "$(DIST)/"
-	cp $(WIN_B)/savagewind-config.exe "$(DIST)/Savage Wind Configuration.exe"
+	cp $(WIN_B)/rhoam.exe $(WIN_B)/rhoam.dll.a "$(DIST)/"
+	cp $(WIN_B)/rhoam-config.exe "$(DIST)/Rhoam Configuration.exe"
 	cp $(WIN_B)/sw-update.exe "$(DIST)/SW Update.exe"
 	tools/zig_slim.sh $(strip $(filter-out -Iruntime,$(GENFLAGS))) \
 	    $(if $(GENFLAGS_COMPAT),-- $(strip $(filter-out -Iruntime,$(GENFLAGS_COMPAT))))  # (zig, its runtime built ahead of time)
@@ -471,18 +471,18 @@ dist:
 	mkdir "$(DIST)/colour-luts" && cp third_party/luts/*.cube third_party/luts/README.md "$(DIST)/colour-luts/"  # (CC0: Video > Colour)
 	cp README.md LICENSE "$(DIST)/"  # (licenses and source links of the bundled components: README "License")
 	cp recomplauncher.json "$(DIST)/"  # (RecompLauncher reads it from the release to set the game up: next to the exe)
-	PATH="$(CURDIR)/build/deps-win/bin:$$PATH" ldd $(WIN_B)/savagewind.exe | awk '(/ucrt64/ || /deps-win/) && !/vulkan-1/ {print $$3}' | sort -u | \
+	PATH="$(CURDIR)/build/deps-win/bin:$$PATH" ldd $(WIN_B)/rhoam.exe | awk '(/ucrt64/ || /deps-win/) && !/vulkan-1/ {print $$3}' | sort -u | \
 	    xargs -I{} cp -u {} "$(DIST)/"
 	! ls "$(DIST)" | grep -iE 'x264|x265|xvid|postproc'  # (no GPL codec libraries in the release)
-	! ls "$(DIST)" | grep -i splash | grep -vx default_splash.jpg  # (no start screen picture of the player's: only Savage Wind's own default)
+	! ls "$(DIST)" | grep -i splash | grep -vx default_splash.jpg  # (no start screen picture of the player's: only Rhoam's own default)
 	python3 tools/make_update_manifest.py "$(DIST)" "$(VERSION)"  # (what SW Update checks and replaces: this list, nothing else)
-	cd build/dist && if command -v zip >/dev/null; then zip -qr "SavageWind-$(VERSION)-windows.zip" "Savage Wind"; \
-	    else /c/Windows/System32/tar.exe -a -cf "SavageWind-$(VERSION)-windows.zip" "Savage Wind"; fi
-	@echo "build/dist/SavageWind-$(VERSION)-windows.zip"
+	cd build/dist && if command -v zip >/dev/null; then zip -qr "Rhoam-$(VERSION)-windows.zip" "Rhoam"; \
+	    else /c/Windows/System32/tar.exe -a -cf "Rhoam-$(VERSION)-windows.zip" "Rhoam"; fi
+	@echo "build/dist/Rhoam-$(VERSION)-windows.zip"
 
 # The game code generator as a standalone helper, so players need no Python: build/helper/swgen/ (swgen[.exe] +
 # _internal/), frozen by PyInstaller from tools/swgen.spec in its own venv (build/gen-venv). Shipped as swgen/ next to
-# the exe (Windows, Linux) or in "Savage Wind.app"/Contents/Resources. The start screen's setup runs it on the player's own
+# the exe (Windows, Linux) or in "Rhoam.app"/Contents/Resources. The start screen's setup runs it on the player's own
 # game files (runtime/gamebuild.c). PyInstaller only builds for the OS it runs on.
 # macOS arm64: the relocatable Python 3.12 from `make deps` (macOS 11+ / 15+: the helper runs where the app does);
 #   without it Homebrew's python@3.12 (then only on the macOS it was built for).
@@ -508,7 +508,7 @@ build/gen-venv/.ok:
 	$(GEN_VPY) -m pip install -q capstone==5.0.9 unicorn==2.1.4 lz4==4.4.5 pyinstaller==6.22.3
 	touch $@
 
-# Linux: build/dist/Savage_Wind-<version>-<arch>.AppImage, built in Ubuntu 22.04 containers (podman) with SDL3, LGPL
+# Linux: build/dist/Rhoam-<version>-<arch>.AppImage, built in Ubuntu 22.04 containers (podman) with SDL3, LGPL
 # FFmpeg, shaderc and the game code generator helper inside; the Vulkan loader and GPU drivers are the system's.
 # `make appimage` (ARCH: this machine's, or aarch64 cross-compiled), `make appimages` both. See docs/linux.md.
 appimage:
@@ -544,7 +544,7 @@ test-blood-moon: $(B)/test_blood_moon
 .PHONY: test-blood-moon
 
 # Per-action bindings (docs/ACTIONS.md): the answers to the game's hold / pressed queries, menus, shared keys, capture and
-# savagewind.ini, then the patch the hook is written with (no game files)
+# rhoam.ini, then the patch the hook is written with (no game files)
 $(B)/test_actions: tools/test_actions.c runtime/hle/bindings.c runtime/input_bind.h runtime/settings.h
 	@mkdir -p $(B)
 	$(CC) -O1 -DSDL_STATIC_LIB $(OSFLAGS) $(DEPINC) -Iruntime -o $@ tools/test_actions.c runtime/hle/bindings.c -lSDL3
@@ -606,7 +606,7 @@ test-pc-controls: $(B)/test_pc_controls $(B)/test_pc_settings $(B)/test_options_
 	 printf 'settings_version = 3\npc_cursor = 1\n' > "$$tmp"; \
 	 $(B)/test_pc_settings "$$tmp" 1 1 0 0; \
 	 $(B)/test_pc_settings "$$tmp" 0 0 1 1; \
-	 SAVAGEWIND_PC_CURSOR=0 $(B)/test_pc_settings "$$tmp" 0 1 2 2
+	 RHOAM_PC_CURSOR=0 $(B)/test_pc_settings "$$tmp" 0 1 2 2
 
 .PHONY: test-pc-controls
 
@@ -715,7 +715,7 @@ test-gyro: $(B)/test_gyro_bindings $(B)/test_gyro_settings $(B)/test_motion_keyb
 	 printf 'settings_version = 3\npc_gyro = 0\ngyro_scene = 1\n' > "$$tmp"; \
 	 $(B)/test_gyro_settings "$$tmp" 0 1; \
 	 $(B)/test_gyro_settings "$$tmp" 1 0 saved; \
-	 SAVAGEWIND_PC_GYRO=1 SAVAGEWIND_GYRO_SCENE=0 $(B)/test_gyro_settings "$$tmp" 1 0
+	 RHOAM_PC_GYRO=1 RHOAM_GYRO_SCENE=0 $(B)/test_gyro_settings "$$tmp" 1 0
 	$(B)/test_motion_keyboard
 	$(B)/test_motion_sensors
 	$(B)/test_gyro_activation
@@ -815,9 +815,9 @@ $(B)/test_control: tools/test_control.c runtime/control.c runtime/control.h
 	    $(if $(filter windows,$(PLATFORM)),-lws2_32)
 
 test-control: $(B)/test_control
-	env -u SAVAGEWIND_CONTROL -u SAVAGEWIND_DEV $(B)/test_control
-	env -u SAVAGEWIND_CONTROL SAVAGEWIND_DEV=1 $(B)/test_control dev
-	env -u SAVAGEWIND_CONTROL -u SAVAGEWIND_DEV SAVAGEWIND_COMPANION=47977 $(B)/test_control companion
+	env -u RHOAM_CONTROL -u RHOAM_DEV $(B)/test_control
+	env -u RHOAM_CONTROL RHOAM_DEV=1 $(B)/test_control dev
+	env -u RHOAM_CONTROL -u RHOAM_DEV RHOAM_COMPANION=47977 $(B)/test_control companion
 
 .PHONY: test-control
 
@@ -846,8 +846,8 @@ $(B)/test_hour: tools/test_hour.c runtime/services/test_warp.c runtime/game_site
 	$(CC) -O1 -g -Wall -Wno-unused-function $(OSFLAGS) -Iruntime -o $@ tools/test_hour.c -lm
 
 test-hour: $(B)/test_hour
-	env -u SAVAGEWIND_TEST_TIME $(B)/test_hour
-	env SAVAGEWIND_TEST_TIME=18 $(B)/test_hour env
+	env -u RHOAM_TEST_TIME $(B)/test_hour
+	env RHOAM_TEST_TIME=18 $(B)/test_hour env
 
 .PHONY: test-hour
 
@@ -856,7 +856,7 @@ test-hour: $(B)/test_hour
 # the link allows them.
 GC_TEST_UNDEF := $(if $(filter windows,$(PLATFORM)),-Wl$(comma)-Xlink=-force:unresolved)
 
-# The BC5 view format (NVN 0x4C, SAVAGEWIND_BC5_UNORM): vk_format is the only function the section GC keeps from
+# The BC5 view format (NVN 0x4C, RHOAM_BC5_UNORM): vk_format is the only function the section GC keeps from
 # textures.c, so no Vulkan device is needed. Run twice so both initial environment states cache the right format.
 ifneq ($(PLATFORM),macos)
 $(B)/test_textures_format: tests/test_textures_format.c runtime/nvn/vulkan/textures.c $(RT_HDRS)
@@ -866,8 +866,8 @@ $(B)/test_textures_format: tests/test_textures_format.c runtime/nvn/vulkan/textu
 	    $(if $(filter windows,$(PLATFORM)),-Wl$(comma)--exclude-all-symbols) $(GC_TEST_UNDEF) -lpthread -lm
 
 test-textures: $(B)/test_textures_format
-	env -u SAVAGEWIND_BC5_UNORM $(B)/test_textures_format
-	env SAVAGEWIND_BC5_UNORM=1 $(B)/test_textures_format
+	env -u RHOAM_BC5_UNORM $(B)/test_textures_format
+	env RHOAM_BC5_UNORM=1 $(B)/test_textures_format
 
 bench-textures: $(B)/test_textures_format
 	$(B)/test_textures_format --bench
@@ -910,9 +910,9 @@ $(B)/test_glide_both: tests/test_glide_both.c $(B)/glide_both_helper.c
 	$(CC) -O2 -ffp-contract=off -Wall -Wextra -Werror -o $@ $^ -lm
 
 test-glide-both: $(B)/test_glide_both
-	env -u SAVAGEWIND_GLIDE_DECAY $(B)/test_glide_both
-	env SAVAGEWIND_GLIDE_DECAY=0 $(B)/test_glide_both
-	env SAVAGEWIND_GLIDE_DECAY=1 $(B)/test_glide_both
+	env -u RHOAM_GLIDE_DECAY $(B)/test_glide_both
+	env RHOAM_GLIDE_DECAY=0 $(B)/test_glide_both
+	env RHOAM_GLIDE_DECAY=1 $(B)/test_glide_both
 
 .PHONY: test-glide-both
 
@@ -928,9 +928,9 @@ $(B)/test_glide_add: tests/test_glide_add.c $(B)/glide_add_helper.c
 	$(CC) -O2 -ffp-contract=off -Wall -Wextra -Werror -o $@ $^ -lm
 
 test-glide-add: $(B)/test_glide_add
-	env -u SAVAGEWIND_GLIDE_DECAY $(B)/test_glide_add
-	env SAVAGEWIND_GLIDE_DECAY=0 $(B)/test_glide_add
-	env SAVAGEWIND_GLIDE_DECAY=1 $(B)/test_glide_add
+	env -u RHOAM_GLIDE_DECAY $(B)/test_glide_add
+	env RHOAM_GLIDE_DECAY=0 $(B)/test_glide_add
+	env RHOAM_GLIDE_DECAY=1 $(B)/test_glide_add
 
 .PHONY: test-glide-add
 
@@ -980,7 +980,7 @@ $(B)/test_steam_shortcuts: tools/test_steam_shortcuts.c runtime/steam_shortcuts.
 	$(CC) -O1 -Wall -DSTEAM_VDF_ONLY -c runtime/steam_shortcuts.c -o $@-s.o
 	$(CC) -o $@ $@-t.o $@-s.o
 
-# savagewind <command> (runtime/cli.c): every command against a scratch data root, no game files
+# rhoam <command> (runtime/cli.c): every command against a scratch data root, no game files
 .PHONY: test-cli
 test-cli: all
 	python3 tools/test_cli.py $(EXE)

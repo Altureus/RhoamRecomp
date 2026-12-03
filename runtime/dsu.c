@@ -156,7 +156,7 @@ bool dsu_init(DsuClient *c, const char *endpoint, uint32_t client) {
     fprintf(stderr, "[dsu] enabled: %s:%u (nonblocking)\n", host, c->port);
     return true;
 bad:
-    fprintf(stderr, "[dsu] invalid SAVAGEWIND_DSU_ENDPOINT; use numeric IPv4:port\n");
+    fprintf(stderr, "[dsu] invalid RHOAM_DSU_ENDPOINT; use numeric IPv4:port\n");
     return false;
 }
 

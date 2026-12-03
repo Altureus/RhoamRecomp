@@ -19,7 +19,7 @@ bool rtr_supported(void) { return g_rt_card; }  // (settings.c: the ray-traced p
 
 int main(int argc, char **argv) {
     assert(argc == 6);
-    setenv("SAVAGEWIND_SETTINGS", argv[1], 1);
+    setenv("RHOAM_SETTINGS", argv[1], 1);
     settings_load();
     assert(g_settings.pc_cursor == (atoi(argv[2]) != 0));
     assert(g_settings.rumble == (atoi(argv[3]) != 0));

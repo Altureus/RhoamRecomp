@@ -1,17 +1,17 @@
 // Start a test run somewhere else: values of game_data.sav rewritten as the game
-// reads the file, which itself stays as it is. With a scratch save folder (SAVAGEWIND_SAVE_DIR) and "Continue", a
+// reads the file, which itself stays as it is. With a scratch save folder (RHOAM_SAVE_DIR) and "Continue", a
 // scripted test run loads straight into another region, at another hour or in other weather.
 //
-//   SAVAGEWIND_TEST_WARP=<place> | <x>,<y>,<z>[,<map type>/<map name>]   where Link appears (PlayerSavePos and the
+//   RHOAM_TEST_WARP=<place> | <x>,<y>,<z>[,<map type>/<map name>]   where Link appears (PlayerSavePos and the
 //       map it is on; for MainField the section, e.g. D-6, follows from x and z). Places: see warp_places below.
 //       A warp also hands Link the paraglider (IsGet_PlayerStole2), which opens the Great Plateau.
-//   SAVAGEWIND_TEST_TIME=<hour 0-24>         the hour of the day, held there: the game takes no time of day from
+//   RHOAM_TEST_TIME=<hour 0-24>         the hour of the day, held there: the game takes no time of day from
 //                                            the save on Continue (WM_Time is ignored), so test_warp_frame writes
 //                                            both WM_Time buffers and stops TimeMgr's native clock
-//   SAVAGEWIND_TEST_WEATHER=<n>              every forecast (climateWeather*): 0 clear, 1 cloudy, 2 rain,
+//   RHOAM_TEST_WEATHER=<n>              every forecast (climateWeather*): 0 clear, 1 cloudy, 2 rain,
 //                                            3 heavy rain, 4 snow, 5 heavy snow, 6 thunderstorm, 7 thunder rain
 //                                            (the weather at load does not follow them either)
-//   SAVAGEWIND_TEST_FLAGS=<name>=<value>[,...]  any other s32 / bool (integer) or f32 (with a '.') value
+//   RHOAM_TEST_FLAGS=<name>=<value>[,...]  any other s32 / bool (integer) or f32 (with a '.') value
 //
 // game_data.sav: a 0xC-byte header, then 8-byte entries (crc32 of the flag name, 32-bit value). Vectors, arrays and
 // strings are runs of entries with the same hash (x, y, z / one per element / 4 characters each).
@@ -79,12 +79,12 @@ static void set_str(uint8_t *d, uint64_t size, const char *name, const char *s) 
 }
 
 bool test_warp_active(void) {
-    return getenv("SAVAGEWIND_TEST_WARP") || getenv("SAVAGEWIND_TEST_TIME") || getenv("SAVAGEWIND_TEST_WEATHER") ||
-           getenv("SAVAGEWIND_TEST_FLAGS");
+    return getenv("RHOAM_TEST_WARP") || getenv("RHOAM_TEST_TIME") || getenv("RHOAM_TEST_WEATHER") ||
+           getenv("RHOAM_TEST_FLAGS");
 }
 
 void test_warp_patch(uint8_t *d, uint64_t size) {
-    const char *w = getenv("SAVAGEWIND_TEST_WARP");
+    const char *w = getenv("RHOAM_TEST_WARP");
     if (w && *w) {
         WarpPlace p = {0};
         bool found = false;
@@ -116,13 +116,13 @@ void test_warp_patch(uint8_t *d, uint64_t size) {
             LOG("[warp] Link starts at %.1f, %.1f, %.1f on %s/%s\n", p.x, p.y, p.z, p.map_type, p.map_name);
         }
     }
-    const char *t = getenv("SAVAGEWIND_TEST_TIME");
+    const char *t = getenv("RHOAM_TEST_TIME");
     if (t && *t) {
         float wm = (float)atof(t) * 15.0f;
         set_f32(d, size, "WM_Time", &wm, 1);
         LOG("[warp] hour %s (WM_Time %.1f)\n", t, wm);
     }
-    const char *wx = getenv("SAVAGEWIND_TEST_WEATHER");
+    const char *wx = getenv("RHOAM_TEST_WEATHER");
     if (wx && *wx) {
         uint32_t v = (uint32_t)atoi(wx);
         set_entries(d, size, "climateWeather", &v, 1, true);
@@ -130,7 +130,7 @@ void test_warp_patch(uint8_t *d, uint64_t size) {
         set_entries(d, size, "climateWeather3", &v, 1, true);
         LOG("[warp] weather %u in every forecast\n", v);
     }
-    const char *fl = getenv("SAVAGEWIND_TEST_FLAGS");
+    const char *fl = getenv("RHOAM_TEST_FLAGS");
     for (const char *s = fl; s && *s;) {
         char name[128], val[64];
         if (sscanf(s, "%127[^=]=%63[^,]", name, val) != 2) break;
@@ -148,7 +148,7 @@ static uint64_t read_pointer(uint64_t addr) {
 }
 
 // TimeMgr's time of day, 0..360 = 24 h (NULL until the world exists). ksys::world::Manager [world_mgr]
-// (+0x5c0 count, +0x5c8 its managers; [0] = TimeMgr, the time at +0xb8), as SAVAGEWIND_CLOCK_PROBE reads it
+// (+0x5c0 count, +0x5c8 its managers; [0] = TimeMgr, the time at +0xb8), as RHOAM_CLOCK_PROBE reads it
 // (runtime/hle/framepace.c).
 static uint64_t time_manager(void) {
     if (!g_site.world_mgr) return 0;
@@ -163,7 +163,7 @@ static float *time_of_day(void) {
     return tm ? (float *)(uintptr_t)(tm + 0xb8) : NULL;
 }
 
-// The requested held hour (-2: SAVAGEWIND_TEST_TIME not read yet, -1: not held).
+// The requested held hour (-2: RHOAM_TEST_TIME not read yet, -1: not held).
 static float held_tod = -2;
 static uint64_t frozen_manager;
 static float saved_speed, pending_tod = -1;
@@ -272,7 +272,7 @@ static bool write_time(float *now, float tod) {
 
 static void read_test_time(void) {
     if (held_tod != -2) return;
-    const char *t = getenv("SAVAGEWIND_TEST_TIME");
+    const char *t = getenv("RHOAM_TEST_TIME");
     held_tod = t && *t ? (float)atof(t) * 15.0f : -1;
 }
 

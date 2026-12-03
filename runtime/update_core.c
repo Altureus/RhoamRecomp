@@ -296,7 +296,7 @@ bool uc_path_safe(const char *path) {
 }
 
 const char *uc_strip_top(const char *zip_path) {
-    static const char top[] = "Savage Wind/";
+    static const char top[] = "Rhoam/";
     size_t l = sizeof top - 1;
     return !strncmp(zip_path, top, l) && zip_path[l] ? zip_path + l : NULL;
 }
@@ -320,7 +320,7 @@ bool uc_hex_decode(const char *hex, uint8_t *out, size_t n) {
 //                                                   selected_executable.txt; Quiver's older versions wrote it too
 //   RecompLauncher (elripalda/RecompLauncher)      RECOMPLAUNCHER=1 in every game it starts; its library is
 //                                                   "Recomp Library" (C:\Recomp Library, ~/Games/Recomp Library)
-// The folder above counts too, for a launcher that kept the zip's "Savage Wind/" - but a lone version.txt there doesn't:
+// The folder above counts too, for a launcher that kept the zip's "Rhoam/" - but a lone version.txt there doesn't:
 // that is too common a name.
 const char *uc_launcher_installed(const char *dir, const char *up, bool (*has)(const char *dir, const char *name),
                                   const char *recomplauncher) {
@@ -365,7 +365,7 @@ bool uc_manifest_parse(const char *text, UcManifest *out, char *why, size_t why_
         s = *e ? e + 1 : e;
         if (!l) continue;
         if (!header) {
-            if (strcmp(line, "savagewind-update-manifest 1")) { snprintf(why, why_size, "not a file list of a known format"); goto bad; }
+            if (strcmp(line, "rhoam-update-manifest 1")) { snprintf(why, why_size, "not a file list of a known format"); goto bad; }
             header = true;
         } else if (!strncmp(line, "version ", 8)) {
             snprintf(out->version, sizeof out->version, "%s", line + 8);

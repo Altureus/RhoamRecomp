@@ -1,6 +1,6 @@
 // PC handhelds (included by runtime/settings.c only; settings.h has what the rest uses): this machine by its firmware's
 // maker and model, and the size of its screen. A handheld not in the table but of a maker that only makes them takes
-// the desktop's size (w 0). SAVAGEWIND_HANDHELD=0, 1, deck or WxH decides it (tests).
+// the desktop's size (w 0). RHOAM_HANDHELD=0, 1, deck or WxH decides it (tests).
 #pragma once
 #include <stdbool.h>
 #include <stdio.h>
@@ -62,7 +62,7 @@ typedef struct { bool on, deck; int w, h; } Handheld;
 
 static Handheld handheld_detect(void) {
     Handheld h = {0};
-    const char *e = getenv("SAVAGEWIND_HANDHELD");
+    const char *e = getenv("RHOAM_HANDHELD");
     if (e && *e) {
         int w, ht;
         if (!strcmp(e, "deck")) h = (Handheld){true, true, 1280, 800};

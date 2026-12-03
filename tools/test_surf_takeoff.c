@@ -10,8 +10,8 @@ static void step(uint64_t controller, unsigned flags, float ratio) {
 }
 
 int main(void) {
-    setenv("SAVAGEWIND_FRAMEPACE", "1", 1);
-    setenv("SAVAGEWIND_SURF_TAKEOFF", "1", 1);
+    setenv("RHOAM_FRAMEPACE", "1", 1);
+    setenv("RHOAM_SURF_TAKEOFF", "1", 1);
     const uint64_t player = 123;
     const float unchanged[] = {1, 0.5f, 1.0f / 3};
     for (unsigned i = 0; i < sizeof unchanged / sizeof *unchanged; i++) {
@@ -42,7 +42,7 @@ int main(void) {
     step(456, 2, 0.25f);
     assert(!rt_surf_takeoff_pending(456));  // a different controller cannot inherit protection
     assert(rt_surf_jump_request(456));
-    setenv("SAVAGEWIND_SURF_TAKEOFF", "0", 1);
+    setenv("RHOAM_SURF_TAKEOFF", "0", 1);
     assert(!rt_surf_takeoff_pending(456));
     assert(rt_surf_jump_request(456));
     puts("ok: surf takeoff baseline rates, grace, duplicate launch, airborne, timeout, reset and disable");

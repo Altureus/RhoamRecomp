@@ -1,11 +1,11 @@
-# Intel XeSS on Savage Wind (Windows, Vulkan)
+# Intel XeSS on Rhoam (Windows, Vulkan)
 
 `Video > Upscaler > Intel XeSS` runs Intel's XeSS-SR through `libxess.dll`, loaded at run time from
 the game's folder (as AMD's FSR DLLs are, `vulkan/fsr_api.cpp`). The library ships nowhere: as with
 NVIDIA DLSS, on a PC with an Intel graphics card the setup downloads it from Intel's own repository
 (intel/xess v3.0.2, `runtime/xess_fetch.c`: size and SHA-256 checked, Intel's licence next to it), and
-Savage Wind Configuration's game files page can download it again. On any other card a player can
-still drop an official `libxess.dll` (XeSS 2.x, Windows x64) next to `savagewind.exe` and the entry
+Rhoam Configuration's game files page can download it again. On any other card a player can
+still drop an official `libxess.dll` (XeSS 2.x, Windows x64) next to `rhoam.exe` and the entry
 appears; without it everything is as before. Nothing of Intel's is committed here but the
 MIT-licensed API headers (`third_party/xess/xess.h`, `xess_vk.h`).
 
@@ -63,14 +63,14 @@ the game has today (AMD FSR 3, `vulkan/framegen.cpp`) stays.
 - `runtime/nvn/vulkan/exec.c` - `fsr3_scene`'s XeSS branch (inputs, fallback), TAA/SMAA stand-down.
 - `runtime/nvn/vulkan/device.c` - instance/device extension and feature plumbing, probe, settings
   fallback.
-- `runtime/settings.h` / `settings.c` - `UPSCALE_XESS`, `upscaler = xess` in `savagewind.ini`.
+- `runtime/settings.h` / `settings.c` - `UPSCALE_XESS`, `upscaler = xess` in `rhoam.ini`.
 - `runtime/ui/menu.mm`, `runtime/ui/game_options.mm` - the menu entries, overlay line.
 - `runtime/ui/i18n/*.inc` - the texts in all menu languages.
 - `Makefile` - `xess.o` build rule (`third_party/xess` on the include path).
 
 ## Testing notes
 
-- `make -j8` builds and links `savagewind.exe` with the integration in; `python tools/i18n_check.py`:
+- `make -j8` builds and links `rhoam.exe` with the integration in; `python tools/i18n_check.py`:
   0 missing, 0 unused in every language; `git diff --check` clean.
 - Run on an Intel Arc B580 (driver 101.8864, Vulkan 1.4.348) on Windows, `libxess.dll` 2.0.2 next to the
   executable, a hidden start with a warp into the Great Plateau: the log's `[xess] libxess.dll 2.0.2

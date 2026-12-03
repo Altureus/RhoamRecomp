@@ -190,14 +190,14 @@ def main():
     if os.name != 'nt':
         sys.exit('ram_map.py walks a Windows process; on Linux read /proc/<pid>/smaps')
     os.environ['PATH'] = r'C:\msys64\ucrt64\bin;' + os.environ.get('PATH', '')
-    args.ini = args.ini or os.path.join(args.tree, 'savagewind.ini')
+    args.ini = args.ini or os.path.join(args.tree, 'rhoam.ini')
     for k, v in (('potato', False), ('visible', False), ('fullscreen', False), ('data_root', None), ('cache_reset', None),
                  ('vram_mb', 0), ('ram_mb', 0)):
         setattr(args, k, v)
     run_dir = os.path.join(args.out, args.tag)
     shutil.rmtree(run_dir, ignore_errors=True)
     os.makedirs(run_dir)
-    proc, log = perf_routes.launch(args, run_dir, args.size, 0, args.env + ['SAVAGEWIND_TEST_WARP=' + args.place])
+    proc, log = perf_routes.launch(args, run_dir, args.size, 0, args.env + ['RHOAM_TEST_WARP=' + args.place])
     game = None
     tour = []
     try:
