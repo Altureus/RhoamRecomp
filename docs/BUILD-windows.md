@@ -60,6 +60,10 @@ next to its zip. After `make dist`, sign the zip and upload the `.sig` with it:
 
     tools/sign_update.py build/dist/Rhoam-<version>-windows.zip <private key .pem>
 
+Rhoam's key (made 2026-12-03) lives on the maintainer's PC, outside the repository, at
+`%USERPROFILE%\.rhoam-signing\update-signing-key.pem`. Keep an offline backup: a release signed with any other key is
+refused by every install that has this public key, so losing it means players have to update by hand once.
+
 Sign the AppImages the same way, or Linux players won't be offered the release. The private key is never in this repository; its public half is `runtime/platform/sw_update_key.h`. `make test-update-core`
 and `make test-sw-update` cover the updater: the second one goes through every failure it knows against a local server.
 
