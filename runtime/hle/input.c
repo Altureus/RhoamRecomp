@@ -96,10 +96,10 @@ static SDL_Gamepad *pad;
 static _Atomic int64_t sampling;
 static _Atomic bool win_focused = true;  // main thread writes; guest input polls read
 
-// Host keys / buttons held by a test script (SAVAGEWIND_HOST_INPUT, input_frame): they go through the bindings
+// Host keys / buttons held by a test script (RHOAM_HOST_INPUT, input_frame): they go through the bindings
 static uint8_t test_keys[SDL_SCANCODE_COUNT];
 static _Atomic uint32_t test_pad;
-static _Atomic int32_t test_lx, test_ly;  // (a resting stick's drift: "lstick" in SAVAGEWIND_HOST_INPUT)
+static _Atomic int32_t test_lx, test_ly;  // (a resting stick's drift: "lstick" in RHOAM_HOST_INPUT)
 static _Atomic bool host_test;  // (then a real controller is left out: the player's own pad must not spoil the test)
 static _Atomic int last_device;  // DEVICE_*: what the player used last
 static _Atomic bool user_touched_kbd;
@@ -309,8 +309,8 @@ void input_reset(void) {
 // mode). Its motion turns the camera through the game's own camera input (below) when the game code has the patches
 // for it (tools/patches.py _cam_stick, _cam_pitch), else, and wherever no camera reads it (the map), it becomes the
 // right stick: speed in pixels per second, scaled so that about 1200 px/s is a full tilt at sensitivity 1, plus a
-// small offset past the game's own stick dead zone so slow motion still turns it. SAVAGEWIND_MOUSE_SCALE (px/s for
-// a full tilt) and SAVAGEWIND_MOUSE_DEADZONE (0..1) tune that.
+// small offset past the game's own stick dead zone so slow motion still turns it. RHOAM_MOUSE_SCALE (px/s for
+// a full tilt) and RHOAM_MOUSE_DEADZONE (0..1) tune that.
 static _Atomic int64_t mouse_dx_milli, mouse_dy_milli;  // motion since the last stick sample, 1/1000 pixel
 static _Atomic int64_t cam_dx_milli, cam_dy_milli;      // motion since the last camera frame (input_cam_frame)
 static _Atomic bool mouse_held;                         // relative mode on (main thread decides, game thread reads)
@@ -331,13 +331,13 @@ static _Atomic bool mouse_held;                         // relative mode on (mai
 // vertical part the horizontal part's scale. Each camera's own speed stays (the bow's 0.7, its zoom's 0.42, the
 // scope's 0.5...), and so do the game's camera speed setting and its Camera X-axis / Y-axis options (Inverted: the
 // cameras' controller turns the stick around for them, the runtime the mouse's motion, rt_cam_reverse).
-// SAVAGEWIND_MOUSE_NATIVE=0 moves the right stick instead; SAVAGEWIND_MOUSE_LOG=<n> logs n camera input reads (the
+// RHOAM_MOUSE_NATIVE=0 moves the right stick instead; RHOAM_MOUSE_LOG=<n> logs n camera input reads (the
 // caller, the input and, from CameraChase's main update, the angles it starts from).
 #define CAM_DEG_PER_COUNT 0.022
 #define CAM_YAW_PER_PITCH 1.78
 #define CAM_DEG_PER_TILT (1.6 * CAM_YAW_PER_PITCH)
 #define CAM_PITCH_LINEAR (float)(CAM_DEG_PER_TILT / (2.0892 * CAM_YAW_PER_PITCH))
-static bool test_mouse;               // SAVAGEWIND_HOST_INPUT moves the mouse ("mouse:"): taken as held
+static bool test_mouse;               // RHOAM_HOST_INPUT moves the mouse ("mouse:"): taken as held
 static _Atomic uint64_t cam_read_ns;  // the last camera input read (rt_cam_stick): a camera runs, through the patch
 static _Atomic bool cam_mouse;        // the mouse gives this frame's camera input ...
 static float cam_vx, cam_vy;          // ... this one (game thread, input_cam_frame)
@@ -345,13 +345,13 @@ static _Atomic int cam_reverse;       // the game's Camera X-axis / Y-axis optio
 
 static int cam_log_left(void) {
     static int n = -1;
-    if (n < 0) n = getenv("SAVAGEWIND_MOUSE_LOG") ? atoi(getenv("SAVAGEWIND_MOUSE_LOG")) : 0;
+    if (n < 0) n = getenv("RHOAM_MOUSE_LOG") ? atoi(getenv("RHOAM_MOUSE_LOG")) : 0;
     return n > 0 ? n-- : 0;
 }
 
 static bool cam_native_on(void) {
     static int on = -1;
-    if (on < 0) on = !getenv("SAVAGEWIND_MOUSE_NATIVE") || atoi(getenv("SAVAGEWIND_MOUSE_NATIVE")) != 0;
+    if (on < 0) on = !getenv("RHOAM_MOUSE_NATIVE") || atoi(getenv("RHOAM_MOUSE_NATIVE")) != 0;
     return on;
 }
 
@@ -439,7 +439,7 @@ int rt_cam_stick(uint64_t out, uint64_t lr) {
         LOG("[mouse] camera input from %llx: %s %.3f %.3f inverted %d (chase: pitch %.3f yaw %.3f)\n",
             (unsigned long long)lr, mouse ? "mouse" : "stick", mouse ? cam_vx : 0.0f, mouse ? cam_vy : 0.0f,
             (int)cam_reverse, p[3], p[4]);
-        const char *o = getenv("SAVAGEWIND_MOUSE_LOG_X19");  // (debug) <caller lr>:<off>,...: floats of its x19
+        const char *o = getenv("RHOAM_MOUSE_LOG_X19");  // (debug) <caller lr>:<off>,...: floats of its x19
         if (o && strtoull(o, (char **)&o, 16) == lr) {
             const uint8_t *obj = (const uint8_t *)(uintptr_t)kernel_current_cpu()->x[19];
             char line[256];
@@ -535,8 +535,8 @@ static void mouse_stick(int32_t *x, int32_t *y) {
     last_ns = now;
     if (dt > 0.1) dt = 0.1;
     static double full = -1, dz = -1;
-    if (full < 0) full = getenv("SAVAGEWIND_MOUSE_SCALE") ? atof(getenv("SAVAGEWIND_MOUSE_SCALE")) : 1200.0;
-    if (dz < 0) dz = getenv("SAVAGEWIND_MOUSE_DEADZONE") ? atof(getenv("SAVAGEWIND_MOUSE_DEADZONE")) : 0.12;
+    if (full < 0) full = getenv("RHOAM_MOUSE_SCALE") ? atof(getenv("RHOAM_MOUSE_SCALE")) : 1200.0;
+    if (dz < 0) dz = getenv("RHOAM_MOUSE_DEADZONE") ? atof(getenv("RHOAM_MOUSE_DEADZONE")) : 0.12;
     double dx = (double)atomic_exchange(&mouse_dx_milli, 0) / 1000.0, dy = (double)atomic_exchange(&mouse_dy_milli, 0) / 1000.0;
     double scale = full / g_settings.mouse_sens;
     double vx = dx / dt / scale, vy = -dy / dt / scale * g_settings.mouse_sens_y;
@@ -582,9 +582,9 @@ void input_mouse_update(SDL_Window *w) {
     vibration_update(pad, win_focused && !host_test);
     static bool cur;
     pc_cursor_window(w);
-    if (w) sheikah_cursor_use(w);  // (the pointer the F1 menu and a free mouse show: Savage Wind's, not the system's)
+    if (w) sheikah_cursor_use(w);  // (the pointer the F1 menu and a free mouse show: Rhoam's, not the system's)
     bool want = w && win_focused && g_settings.mouse_camera && !pc_cursor_active() && !menu_input_captured() && !menu_cursor_free() &&
-                !getenv("SAVAGEWIND_INPUT") && !getenv("SAVAGEWIND_HOST_INPUT");
+                !getenv("RHOAM_INPUT") && !getenv("RHOAM_HOST_INPUT");
     // Absolute map input needs its coordinates but already draws the game's own pointer.
     // Visibility changes independently of relative mode: opening the map keeps relative mode off.
     bool hide = want || (w && win_focused && !menu_input_captured() && !menu_cursor_free() && pc_cursor_hide_system());
@@ -611,9 +611,9 @@ void input_mouse_update(SDL_Window *w) {
 
 volatile int g_debug_frame_request;  // F9, developer mode only: dump the next frame's passes (build/pass_*.png) + draw log
 volatile int g_record_frames;        // F12: (debugging) save every other game image to build/frames/ until F12 again
-volatile int g_skip_fs_off;          // F8: (debugging) draw the shaders SAVAGEWIND_SKIP_FSHASH names, until F8 again
+volatile int g_skip_fs_off;          // F8: (debugging) draw the shaders RHOAM_SKIP_FSHASH names, until F8 again
 
-// Events a test pushes (SAVAGEWIND_HOST_INPUT type: / sdlkey: / sdlpad: / mclick:) carry this device id: they go the whole way, menu first.
+// Events a test pushes (RHOAM_HOST_INPUT type: / sdlkey: / sdlpad: / mclick:) carry this device id: they go the whole way, menu first.
 #define TEST_DEVICE 0x7E57u
 static bool test_event(const SDL_Event *e) {
     switch (e->type) {
@@ -626,8 +626,8 @@ static bool test_event(const SDL_Event *e) {
 }
 
 // Scripted test runs ignore the user's own input (a key or stick touched while a test drives the player spoils it):
-// SAVAGEWIND_NO_USER_INPUT=1, on by default whenever SAVAGEWIND_INPUT is set (or SAVAGEWIND_HOST_INPUT /
-// SAVAGEWIND_BIND_TEST; SAVAGEWIND_NO_USER_INPUT=0 lets it through again).
+// RHOAM_NO_USER_INPUT=1, on by default whenever RHOAM_INPUT is set (or RHOAM_HOST_INPUT /
+// RHOAM_BIND_TEST; RHOAM_NO_USER_INPUT=0 lets it through again).
 bool input_user_blocked(const SDL_Event *e) {
     if (test_event(e)) return false;  // synthetic events are also usable in unattended tests
     if (!win_focused) switch (e->type) {
@@ -638,8 +638,8 @@ bool input_user_blocked(const SDL_Event *e) {
     }
     static int on = -1;
     if (on < 0) {
-        const char *v = getenv("SAVAGEWIND_NO_USER_INPUT");
-        on = v ? atoi(v) != 0 : (getenv("SAVAGEWIND_INPUT") || getenv("SAVAGEWIND_HOST_INPUT") || getenv("SAVAGEWIND_BIND_TEST"));
+        const char *v = getenv("RHOAM_NO_USER_INPUT");
+        on = v ? atoi(v) != 0 : (getenv("RHOAM_INPUT") || getenv("RHOAM_HOST_INPUT") || getenv("RHOAM_BIND_TEST"));
         if (on) LOG("[input] scripted run: keyboard, mouse and controllers ignored\n");
     }
     if (!on) return false;
@@ -659,15 +659,15 @@ bool input_user_blocked(const SDL_Event *e) {
 // The device the player used last (button icons, runtime/nvn/glyphs.c): a key, a mouse button or a mouse turn, or a
 // controller's button or stick
 int input_last_device(void) {
-    static int test = -1;  // (SAVAGEWIND_TEST_PAD_ICONS=1: as if a controller were in use, for checking its icons in tests)
-    if (test < 0) test = getenv("SAVAGEWIND_TEST_PAD_ICONS") && atoi(getenv("SAVAGEWIND_TEST_PAD_ICONS"));
+    static int test = -1;  // (RHOAM_TEST_PAD_ICONS=1: as if a controller were in use, for checking its icons in tests)
+    if (test < 0) test = getenv("RHOAM_TEST_PAD_ICONS") && atoi(getenv("RHOAM_TEST_PAD_ICONS"));
     if (test) return DEVICE_PAD;
     return pad ? last_device : DEVICE_KEYBOARD;
 }
 
 // Controller family for the Controls tab labels (runtime/hle/bindings.c): 0 Nintendo / other / none, 1 Xbox, 2 PlayStation,
 // 3 Steam Deck (a Valve pad - the Deck's own controls, or Steam Input's virtual one - in Steam Deck mode).
-// SAVAGEWIND_PAD_TYPE=xbox|playstation|nintendo|steamdeck pretends one is attached (tests).
+// RHOAM_PAD_TYPE=xbox|playstation|nintendo|steamdeck pretends one is attached (tests).
 static _Atomic int pad_family;
 static SDL_JoystickID first_valve;  // the first Valve pad opened: in Gaming Mode, Steam Input's one for the Deck's controls
 static void note_family(void) {
@@ -682,7 +682,7 @@ static void note_family(void) {
 int input_pad_family(void) {
     static int env = -2;
     if (env == -2) {
-        const char *e = getenv("SAVAGEWIND_PAD_TYPE");
+        const char *e = getenv("RHOAM_PAD_TYPE");
         env = !e ? -1 : !strcmp(e, "xbox") ? 1 : !strcmp(e, "playstation") || !strcmp(e, "ps") ? 2 : !strcmp(e, "steamdeck") ? 3 : 0;
     }
     return env >= 0 ? env : pad_family;
@@ -793,7 +793,7 @@ void input_handle_event(const SDL_Event *e) {
             g_record_frames = !g_record_frames;
         if (e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F8 && !e->key.repeat) {
             g_skip_fs_off = !g_skip_fs_off;
-            LOG("[input] F8: SAVAGEWIND_SKIP_FSHASH shaders %s\n", g_skip_fs_off ? "drawn" : "skipped");
+            LOG("[input] F8: RHOAM_SKIP_FSHASH shaders %s\n", g_skip_fs_off ? "drawn" : "skipped");
         }
         if (e->type == SDL_EVENT_KEY_DOWN && !e->key.repeat &&
             ((g_bind_key[BIND_FLY] && e->key.scancode == g_bind_key[BIND_FLY]) ||
@@ -897,7 +897,7 @@ void input_handle_event(const SDL_Event *e) {
     vibration_update(pad, win_focused && !host_test);
 }
 
-// Scripted input for testing: SAVAGEWIND_INPUT="frame:BUTTON:frames,..." (BUTTON = A,B,X,Y,L,R,ZL,ZR,PLUS,
+// Scripted input for testing: RHOAM_INPUT="frame:BUTTON:frames,..." (BUTTON = A,B,X,Y,L,R,ZL,ZR,PLUS,
 // MINUS,LEFT,UP,RIGHT,DOWN, or STICK_UP/DOWN/LEFT/RIGHT, RSTICK_UP/DOWN/LEFT/RIGHT, STICK_<degrees>: full tilt at
 // that angle, 0 = right, 90 = up; motion: TILT_UP/DOWN/LEFT/RIGHT hold the controller tilted 30 degrees that way,
 // TURN_LEFT/RIGHT turn it 90 degrees per second, TURN_UP/DOWN 60).
@@ -905,8 +905,8 @@ static _Atomic uint64_t script_buttons;
 static _Atomic int32_t script_lx, script_ly, script_rx, script_ry;
 
 // Tests of the bindings, through them like a real player:
-// SAVAGEWIND_HOST_INPUT="frame:key:<SDL key name>:frames,frame:pad:<button>:frames,..." holds a host key / controller
-//   button (names as in savagewind.ini's bind_* lines: "Z", "Keypad 0", "south", "ltrigger"...);
+// RHOAM_HOST_INPUT="frame:key:<SDL key name>:frames,frame:pad:<button>:frames,..." holds a host key / controller
+//   button (names as in rhoam.ini's bind_* lines: "Z", "Keypad 0", "south", "ltrigger"...);
 //   "frame:lstick:<x>/<y>:frames" holds the controller's left stick there (raw SDL units, y up: a drifting stick).
 //   "frame:mouse:<dx>/<dy>:frames" moves the mouse by that many counts each frame (the mouse is then taken as held
 //   in the window throughout: the mouse camera).
@@ -917,7 +917,7 @@ static _Atomic int32_t script_lx, script_ly, script_rx, script_ry;
 //   "frame:mclick:left|middle|right|x1|x2:frames" does the same with a mouse button (with "mouse:" the mouse counts
 //   as held in the window, as the camera's).
 // "frame:shot:<name>" saves the window (game + menus) to build/<name>.png.
-// SAVAGEWIND_BIND_TEST="frame:pad|key:<input>:<host>,..." starts a rebind capture of <input> (bind_* name: a, zl,
+// RHOAM_BIND_TEST="frame:pad|key:<input>:<host>,..." starts a rebind capture of <input> (bind_* name: a, zl,
 //   ls_up...) at that frame (the Controls tab shows it waiting) and presses <host> 90 frames later ("esc" cancels,
 //   "wait" lets it time out); "frame:reset:pad|key" resets to the defaults.
 static void push_key(SDL_Scancode sc, SDL_Keymod mod, bool down) {
@@ -989,8 +989,8 @@ static void host_test_frame(uint64_t frame) {
     static int init;
     if (!init) {
         init = 1;
-        hspec = getenv("SAVAGEWIND_HOST_INPUT");
-        bspec = getenv("SAVAGEWIND_BIND_TEST");
+        hspec = getenv("RHOAM_HOST_INPUT");
+        bspec = getenv("RHOAM_BIND_TEST");
         host_test = hspec;
         test_mouse = hspec && strstr(hspec, ":mouse:");
     }
@@ -1011,7 +1011,7 @@ static void host_test_frame(uint64_t frame) {
                 test_push(frame, start, len, dev, name);
                 continue;
             }
-            if (!strcmp(dev, "mouse")) {  // once per frame of the script's clock (SAVAGEWIND_SCRIPT_CLOCK: one may
+            if (!strcmp(dev, "mouse")) {  // once per frame of the script's clock (RHOAM_SCRIPT_CLOCK: one may
                 double mx = 0, my = 0;    // last two presents, or be skipped)
                 sscanf(name, "%lf/%lf", &mx, &my);
                 uint64_t lo = mouse_done + 1 > start ? mouse_done + 1 : start, hi = frame + 1 < start + len ? frame + 1 : start + len;
@@ -1102,7 +1102,7 @@ static uint64_t auto_continue_buttons(uint64_t player) {
 void input_frame(uint64_t frame) {
     extern uint64_t renderer_present_count(void);
     control_input_frame(renderer_present_count());
-    if (g_pad_obj && getenv("SAVAGEWIND_DUMP_PAD") && frame % 600 == 0) {
+    if (g_pad_obj && getenv("RHOAM_DUMP_PAD") && frame % 600 == 0) {
         const uint8_t *m = (const uint8_t *)(uintptr_t)(g_pad_obj - 0x98);
         LOG("[pad] mgr %llx 4e0=%u 4e4=%u 4e8=%u 548=%#x 54c..=%02x %02x %02x 56c=%02x\n", (unsigned long long)(g_pad_obj - 0x98),
             *(uint32_t *)(m + 0x4e0), *(uint32_t *)(m + 0x4e4), *(uint32_t *)(m + 0x4e8), *(uint32_t *)(m + 0x548),
@@ -1118,7 +1118,7 @@ void input_frame(uint64_t frame) {
     extern void watch_arm(void);
     watch_arm();
     host_test_frame(frame);
-    const char *spec = getenv("SAVAGEWIND_INPUT");
+    const char *spec = getenv("RHOAM_INPUT");
     if (!spec) return;
     static const char *const names[] = {"A", "B", "X", "Y", "LSTICK", "RSTICK", "L", "R", "ZL", "ZR", "PLUS",
                                         "MINUS", "LEFT", "UP", "RIGHT", "DOWN"};
@@ -1242,9 +1242,9 @@ static void fill_state(Cpu *c) {
     if (id != 0) return;  // docked: only player 1 (FullKey); Handheld stays disconnected
     extern uint64_t g_watch_lo, g_watch_hi;
     if (id == 0 && !g_pad_obj) g_pad_obj = c->x[1] - 8;
-    if (id == 0 && !g_watch_lo && getenv("SAVAGEWIND_WATCH_PAD")) {
+    if (id == 0 && !g_watch_lo && getenv("RHOAM_WATCH_PAD")) {
         unsigned lo = 0x98 + 0x10, hi = 0x98 + 0x48;  // offsets from the controller manager
-        sscanf(getenv("SAVAGEWIND_WATCH_PAD"), "%x,%x", &lo, &hi);
+        sscanf(getenv("RHOAM_WATCH_PAD"), "%x,%x", &lo, &hi);
         g_watch_lo = c->x[1] - 8 - 0x98 + lo;
         g_watch_hi = c->x[1] - 8 - 0x98 + hi;
         LOG("[input] watching controller object %llx\n", (unsigned long long)(c->x[1] - 8));
@@ -1320,7 +1320,7 @@ static void fill_state(Cpu *c) {
     if (ry < -16000) b |= 1ull << 23;
     *(uint64_t *)(s + 8) = b;
     static uint64_t last_b;
-    if (b != last_b && getenv("SAVAGEWIND_INPUT")) LOG("[input] id %#x buttons %#llx (sampling %lld, lr %llx)\n", id, (unsigned long long)b, (long long)sampling, (unsigned long long)c->x[30]);
+    if (b != last_b && getenv("RHOAM_INPUT")) LOG("[input] id %#x buttons %#llx (sampling %lld, lr %llx)\n", id, (unsigned long long)b, (long long)sampling, (unsigned long long)c->x[30]);
     last_b = b;
     *(int32_t *)(s + 16) = lx;
     *(int32_t *)(s + 20) = ly;

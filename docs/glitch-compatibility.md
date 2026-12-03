@@ -1,11 +1,11 @@
 # Glitch compatibility tracker
 
 Use this checklist to record which Breath of the Wild glitches and speedrun techniques behave like the
-Nintendo Switch **1.9.0** game in Savage Wind. Only include glitches with a documented working 1.9.0
+Nintendo Switch **1.9.0** game in Rhoam. Only include glitches with a documented working 1.9.0
 baseline or a successful test using the supported 1.9.0 game in the recomp. `Untested` refers to the
 recomp result, not whether the glitch exists in 1.9.0.
 
-Savage Wind targets **Switch version 1.9.0**. Record the exact Switch version used as a baseline: an older
+Rhoam targets **Switch version 1.9.0**. Record the exact Switch version used as a baseline: an older
 video or a Wii U result alone does not establish expected behavior on the supported version.
 
 ## Filling in the tables

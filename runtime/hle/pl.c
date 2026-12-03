@@ -1,5 +1,5 @@
 // nn::pl shared system fonts. The Switch's system fonts are not part of the game; in order of preference:
-//  1. SAVAGEWIND_FONT=<file> (.ttf / .otf / .ttc face 0 / .bfttf) for the Standard type, and SAVAGEWIND_CJK_FONT=<file>
+//  1. RHOAM_FONT=<file> (.ttf / .otf / .ttc face 0 / .bfttf) for the Standard type, and RHOAM_CJK_FONT=<file>
 //     for the Chinese and Korean types (they need hanzi/hangul the Standard font does not have)
 //  2. a dump from the user's own console in fonts/: nintendo_udsg-r_std_003.bfttf (Standard, Morisawa UD Shin Go)
 //     and nintendo_ext_003.bfttf (NintendoExt button glyphs); plain .ttf versions of those names also work
@@ -114,8 +114,8 @@ RT_ON_RESET(pl_reset) { g_fonts_loaded = 0; memset(fonts, 0, sizeof fonts); }  /
 static void load_fonts(void) {
     if (g_fonts_loaded) return;
     g_fonts_loaded = 1;
-    const char *env = getenv("SAVAGEWIND_FONT");
-    const char *cjk_env = getenv("SAVAGEWIND_CJK_FONT");
+    const char *env = getenv("RHOAM_FONT");
+    const char *cjk_env = getenv("RHOAM_CJK_FONT");
     const char *std[] = {env, "fonts/nintendo_udsg-r_std_003.bfttf", "fonts/nintendo_udsg-r_std_003.ttf",
                          "fonts/nintendo_udsgr_std_003.ttf", "fonts/nintendo_udsgr_std_003.bfttf",
                          "/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc", "C:/Windows/Fonts/YuGothR.ttc",
@@ -132,7 +132,7 @@ static void load_fonts(void) {
 
     // Chinese (ChineseSimple/Ext, ChineseTraditional) and Korean: the Standard font above is a Japanese gothic or
     // Arial and has no hanzi or hangul. Only TrueType outlines (glyf): the game's font engine crashes on CFF, and
-    // Noto Sans CJK (.otf / most .ttc) is CFF, so it is not listed here. SAVAGEWIND_CJK_FONT first (one font for
+    // Noto Sans CJK (.otf / most .ttc) is CFF, so it is not listed here. RHOAM_CJK_FONT first (one font for
     // both, as WenQuanYi has hanzi and hangul), then a TrueType font a system already has. Not found: those types
     // keep the Standard font, as before.
     const char *cjk_zh[] = {cjk_env,

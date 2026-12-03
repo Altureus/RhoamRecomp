@@ -22,7 +22,7 @@ TMP = tempfile.mkdtemp(prefix='update_appimage_test_')
 OLD = '0.5.1-alpha.5'
 NEW = '0.5.2-alpha.5'
 ARCH = os.uname().machine
-NAME = f'Savage_Wind-{NEW}-{ARCH}.AppImage'
+NAME = f'Rhoam-{NEW}-{ARCH}.AppImage'
 
 
 def run(cmd, **kw):
@@ -127,7 +127,7 @@ class App:
         self.dir = os.path.join(TMP, name)
         shutil.rmtree(self.dir, ignore_errors=True)
         os.makedirs(self.dir)
-        self.path = os.path.join(self.dir, 'Savage_Wind-old.AppImage')
+        self.path = os.path.join(self.dir, 'Rhoam-old.AppImage')
         self.old = script('old')
         with open(self.path, 'wb') as f:
             f.write(self.old)

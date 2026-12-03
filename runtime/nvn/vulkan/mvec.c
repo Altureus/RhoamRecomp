@@ -14,8 +14,8 @@
 // holding one frame's copies; a frame's copies are read again during the next frame (as "previous"), so a slot is
 // reused only once the GPU is done with the frames that read it. A frame that fills its slot stops recording (its
 // remaining draws get no motion) and the slot is grown before its next use.
-// On with Video > Anti-aliasing TAA (mvec_enabled; SAVAGEWIND_MVEC=1 / 0 whatever the setting).
-// SAVAGEWIND_MVEC_LOG=<frames>: statistics every that many frames (default: none).
+// On with Video > Anti-aliasing TAA (mvec_enabled; RHOAM_MVEC=1 / 0 whatever the setting).
+// RHOAM_MVEC_LOG=<frames>: statistics every that many frames (default: none).
 //
 // Threads. The thread that translates the game's command lists (T, exec.c draw_) only describes each scene draw
 // (mvec_draw_begin / mvec_draw_commit: 64-byte cells of a ring, two for most draws) and goes on; a thread of its own (W, w_run) does the work:
@@ -28,7 +28,7 @@
 // T reads or resets W's state only after mvec_sync (W has done everything handed on and is idle): at a new frame, for
 // the cameras at the composite. W reads guest memory after T handed the draw on, so T also syncs before it changes
 // memory a pending draw reads (mvec_guest_write, exec.c guest_copy_flush) and at the end of each command list.
-// SAVAGEWIND_MVEC_THREAD=0 (or fewer than 6 logical processors): no thread, the work is done at the commit.
+// RHOAM_MVEC_THREAD=0 (or fewer than 6 logical processors): no thread, the work is done at the commit.
 #include <math.h>
 #include <pthread.h>
 #include <stdatomic.h>
@@ -217,24 +217,24 @@ static void camera_finish(Slot *s) {
 
 
 uint64_t renderer_present_count(void);
-// Whether frame generation interpolates with these vectors: only with SAVAGEWIND_FG_OBJECT_VECTORS=1. By default it
+// Whether frame generation interpolates with these vectors: only with RHOAM_FG_OBJECT_VECTORS=1. By default it
 // takes the camera's and Link's box (exec.c fg_mv.frag): on grass, trees and other instanced foliage some draws match
 // the wrong draw of the previous frame and get motion they don't have, and the generated frames broke them up (a
 // flicker in the grass around Link while the camera turned, 2026-10-28 captures); making them also cost ~1.5-2 ms of
 // CPU and ~0.6 ms of GPU a frame (RTX 3060, 1440p) with frame generation alone.
 bool mvec_for_framegen(void) {
     static int on = -1;
-    if (on < 0) on = getenv("SAVAGEWIND_FG_OBJECT_VECTORS") && atoi(getenv("SAVAGEWIND_FG_OBJECT_VECTORS")) != 0 &&
-                     !getenv("SAVAGEWIND_FG_CAMERA_VECTORS");
+    if (on < 0) on = getenv("RHOAM_FG_OBJECT_VECTORS") && atoi(getenv("RHOAM_FG_OBJECT_VECTORS")) != 0 &&
+                     !getenv("RHOAM_FG_CAMERA_VECTORS");
     return on;
 }
 
 // On with Video > Anti-aliasing TAA or Upscaler FSR 3 (output_scale.h rt_temporal), or frame generation when it takes
 // them (mvec_for_framegen), read once a presented frame so a frame is all on or all off;
-// SAVAGEWIND_MVEC=1 / 0 turns it on or off whatever the setting.
+// RHOAM_MVEC=1 / 0 turns it on or off whatever the setting.
 bool mvec_enabled(void) {
     static int env = -2;
-    if (env == -2) env = getenv("SAVAGEWIND_MVEC") ? atoi(getenv("SAVAGEWIND_MVEC")) != 0 : -1;
+    if (env == -2) env = getenv("RHOAM_MVEC") ? atoi(getenv("RHOAM_MVEC")) != 0 : -1;
     if (env >= 0) return env;
     static uint64_t at = ~0ull;
     static bool on;
@@ -264,11 +264,11 @@ static void slot_alloc(Slot *s, uint64_t cap) {
     s->cap = cap;
 }
 
-// SAVAGEWIND_MVEC_LOG=<frames>: the statistics every that many frames (0, the default: none, and the costlier ones,
+// RHOAM_MVEC_LOG=<frames>: the statistics every that many frames (0, the default: none, and the costlier ones,
 // the matching checks, are not gathered)
 static int log_every(void) {
     static int every = -1;
-    if (every < 0) every = getenv("SAVAGEWIND_MVEC_LOG") ? atoi(getenv("SAVAGEWIND_MVEC_LOG")) : 0;
+    if (every < 0) every = getenv("RHOAM_MVEC_LOG") ? atoi(getenv("RHOAM_MVEC_LOG")) : 0;
     return every;
 }
 static void log_stats(uint64_t frame) {
@@ -312,10 +312,10 @@ static void sort_prev_by(const Slot *p, bool second, uint64_t *keys, int32_t *id
     for (int i = 0; i < npk; i++) keys[i] = a[i].key, idx[i] = a[i].idx;
 }
 
-// SAVAGEWIND_MVEC_MATCH=order: (testing) match by draw order alone
+// RHOAM_MVEC_MATCH=order: (testing) match by draw order alone
 static bool match_by_order(void) {
     static int on = -1;
-    if (on < 0) on = getenv("SAVAGEWIND_MVEC_MATCH") && !strcmp(getenv("SAVAGEWIND_MVEC_MATCH"), "order");
+    if (on < 0) on = getenv("RHOAM_MVEC_MATCH") && !strcmp(getenv("RHOAM_MVEC_MATCH"), "order");
     return on;
 }
 
@@ -410,8 +410,8 @@ static void q_init(void) {
     mq = calloc(MQ, sizeof *mq);
     res = calloc(RES, sizeof *res);
     if (!mq || !res) FATAL("[mvec] out of memory\n");
-    if (getenv("SAVAGEWIND_MVEC_SPIN")) q_spin_ns = (uint64_t)atol(getenv("SAVAGEWIND_MVEC_SPIN")) * 1000;
-    const char *e = getenv("SAVAGEWIND_MVEC_THREAD");
+    if (getenv("RHOAM_MVEC_SPIN")) q_spin_ns = (uint64_t)atol(getenv("RHOAM_MVEC_SPIN")) * 1000;
+    const char *e = getenv("RHOAM_MVEC_THREAD");
     threaded = 0;
     if (e ? atoi(e) != 0 : plat_cpu_count() >= 6) {
         pthread_t th;
@@ -603,8 +603,8 @@ static int32_t prev_match(MvecRec *r) {
         if (d < bd) bd = d, best = i;
     }
     if (best < 0) return -1;
-    static float limit = -1;  // SAVAGEWIND_MVEC_MATCH_LIMIT: the largest fingerprint distance of a match (default 0.2)
-    if (limit < 0) limit = getenv("SAVAGEWIND_MVEC_MATCH_LIMIT") ? (float)atof(getenv("SAVAGEWIND_MVEC_MATCH_LIMIT")) : 0.2f;
+    static float limit = -1;  // RHOAM_MVEC_MATCH_LIMIT: the largest fingerprint distance of a match (default 0.2)
+    if (limit < 0) limit = getenv("RHOAM_MVEC_MATCH_LIMIT") ? (float)atof(getenv("RHOAM_MVEC_MATCH_LIMIT")) : 0.2f;
     float max_d = r->ninst ? fminf(limit, 0.05f) : limit;
     if (bd >= max_d) { mstat.dist_hist[ncand > 1][5]++; return -1; }  // (a new object: the camera's vector)
     ptaken[best] = true;
@@ -815,8 +815,8 @@ static void w_draw(const MvecDrawIn *d, uint32_t *pc) {
     r->ord = next_ordinal(key);
     bool by_order = match_by_order();
     r->prev = by_order ? prev_lookup(key, r->ord) : prev_match(r);
-    static int loose = -1;  // SAVAGEWIND_MVEC_LOOSE=0: (testing) no prev_match_loose
-    if (loose < 0) loose = !getenv("SAVAGEWIND_MVEC_LOOSE") || atoi(getenv("SAVAGEWIND_MVEC_LOOSE")) != 0;
+    static int loose = -1;  // RHOAM_MVEC_LOOSE=0: (testing) no prev_match_loose
+    if (loose < 0) loose = !getenv("RHOAM_MVEC_LOOSE") || atoi(getenv("RHOAM_MVEC_LOOSE")) != 0;
     if (r->prev < 0 && !by_order && loose && !r->ninst) r->prev = prev_match_loose(r);
     if (log_every() > 0) {  // (statistics) the object's world position (slot 4's translation) against each matching's previous draw
         int32_t po = prev_lookup(key, r->ord), pf = by_order ? -1 : r->prev;
@@ -840,17 +840,17 @@ static void w_draw(const MvecDrawIn *d, uint32_t *pc) {
     const MvecRec *p = &slots[w_prev].rec[r->prev];
     // its inputs are its match's (the hash): it stood still, and the camera's motion is its vector (most of the world
     // stands still, and a vertex shader run twice costs the GPU: ~5% fps when every matched draw did)
-    static int still = -1;  // SAVAGEWIND_MVEC_STILL=0: (testing) every matched draw runs its vertex shader twice
-    if (still < 0) still = !getenv("SAVAGEWIND_MVEC_STILL") || atoi(getenv("SAVAGEWIND_MVEC_STILL")) != 0;
+    static int still = -1;  // RHOAM_MVEC_STILL=0: (testing) every matched draw runs its vertex shader twice
+    if (still < 0) still = !getenv("RHOAM_MVEC_STILL") || atoi(getenv("RHOAM_MVEC_STILL")) != 0;
     if (still && p->hash == r->hash) { mstat.still++; return; }
     // Its vertex shader samples a texture the GPU draws into: run again on the previous frame's inputs, it still reads
     // this frame's texels. BOTW's grass is drawn so: while Link ran, its vectors went wrong over half the screen every
     // 10th frame (150 px and more, blades taking other blades' places) and were a few pixels off between those, and
     // DLSS threw its history away there (the grass shimmering while running; RTX 5070 Ti, 1440p DLAA, 2026-11-22).
     // The camera's motion instead: the grass stands, but for its sway. Trees and cloth, whose vertex textures are the
-    // game's own, keep theirs. SAVAGEWIND_MVEC_DRAWN=0: (testing) such draws keep their own motion.
+    // game's own, keep theirs. RHOAM_MVEC_DRAWN=0: (testing) such draws keep their own motion.
     static int drawn = -1;
-    if (drawn < 0) drawn = !getenv("SAVAGEWIND_MVEC_DRAWN") || atoi(getenv("SAVAGEWIND_MVEC_DRAWN")) != 0;
+    if (drawn < 0) drawn = !getenv("RHOAM_MVEC_DRAWN") || atoi(getenv("RHOAM_MVEC_DRAWN")) != 0;
     if ((d->h.flags & MVEC_DRAWN_TEXTURE) && drawn) { mstat.drawn++; return; }
     for (int k = 0; k < r->ncb; k++) {
         int j = -1;
@@ -877,7 +877,7 @@ VkDescriptorBufferInfo mvec_history_info(void) {
 
 int mvec_camera_only(void) {
     static int on = -1;
-    if (on < 0) on = getenv("SAVAGEWIND_MVEC_CAMONLY") ? atoi(getenv("SAVAGEWIND_MVEC_CAMONLY")) : 0;
+    if (on < 0) on = getenv("RHOAM_MVEC_CAMONLY") ? atoi(getenv("RHOAM_MVEC_CAMONLY")) : 0;
     return on;
 }
 
@@ -886,7 +886,7 @@ float mvec_view_enabled(void) {
     static bool init;
     if (!init) {  // (a negative value: raw, red = written, green / blue = |x| / |y| times its size)
         init = true;
-        const char *e = getenv("SAVAGEWIND_MVEC_VIEW");
+        const char *e = getenv("RHOAM_MVEC_VIEW");
         px = e ? (atof(e) != 0 ? (float)atof(e) : 16.0f) : 0.0f;
     }
     return px;

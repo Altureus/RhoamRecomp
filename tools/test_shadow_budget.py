@@ -5,7 +5,7 @@ The real shadow_budget_choose and shadow_budget_skip are extracted from exec.c a
 the cascade image (layers in a random order, a clear and draws each, several frames apart or on the same frame), passes
 that are not a cascade (a color target, a depth image of another shape), and a new image appearing. A model written here,
 not taken from the code, says what must be drawn:
-  - a layer outside the set (SAVAGEWIND_SHADOW_BUDGET_LAYERS) is always drawn,
+  - a layer outside the set (RHOAM_SHADOW_BUDGET_LAYERS) is always drawn,
   - a layer in the set is drawn when it was not drawn in one of the last (PERIOD - 1) frames, and otherwise left out,
   - the answer is the same for the clear and every draw of a layer in a frame,
   - a new image starts with every layer drawn, a pass that is no cascade is never touched,
@@ -109,9 +109,9 @@ static void call(TexBackend *b,int layer,bool is_draw,bool fresh_image) {
 }
 
 int main(void) {
-    const char *e=getenv("SAVAGEWIND_SHADOW_BUDGET_LAYERS");
+    const char *e=getenv("RHOAM_SHADOW_BUDGET_LAYERS");
     want_layers=e ? (uint32_t)strtoul(e,NULL,0)&0xff : 4;
-    e=getenv("SAVAGEWIND_SHADOW_BUDGET_PERIOD");
+    e=getenv("RHOAM_SHADOW_BUDGET_PERIOD");
     want_period=e ? (uint32_t)strtoul(e,NULL,0) : 2;
     if(want_period<1) want_period=1;
     if(want_period>8) want_period=8;
@@ -204,10 +204,10 @@ def build(src, mutate=None):
     return text
 
 
-ENVS = [{}, {'SAVAGEWIND_SHADOW_BUDGET_LAYERS': '7'}, {'SAVAGEWIND_SHADOW_BUDGET_LAYERS': '5', 'SAVAGEWIND_SHADOW_BUDGET_PERIOD': '3'},
-        {'SAVAGEWIND_SHADOW_BUDGET_LAYERS': '0'}, {'SAVAGEWIND_SHADOW_BUDGET_LAYERS': '1', 'SAVAGEWIND_SHADOW_BUDGET_PERIOD': '8'},
-        {'SAVAGEWIND_SHADOW_BUDGET_PERIOD': '1'}, {'SAVAGEWIND_SHADOW_BUDGET_LAYERS': '0xff', 'SAVAGEWIND_SHADOW_BUDGET_PERIOD': '2'},
-        {'SAVAGEWIND_SHADOW_BUDGET_PERIOD': '0'}, {'SAVAGEWIND_SHADOW_BUDGET_PERIOD': '99'}]
+ENVS = [{}, {'RHOAM_SHADOW_BUDGET_LAYERS': '7'}, {'RHOAM_SHADOW_BUDGET_LAYERS': '5', 'RHOAM_SHADOW_BUDGET_PERIOD': '3'},
+        {'RHOAM_SHADOW_BUDGET_LAYERS': '0'}, {'RHOAM_SHADOW_BUDGET_LAYERS': '1', 'RHOAM_SHADOW_BUDGET_PERIOD': '8'},
+        {'RHOAM_SHADOW_BUDGET_PERIOD': '1'}, {'RHOAM_SHADOW_BUDGET_LAYERS': '0xff', 'RHOAM_SHADOW_BUDGET_PERIOD': '2'},
+        {'RHOAM_SHADOW_BUDGET_PERIOD': '0'}, {'RHOAM_SHADOW_BUDGET_PERIOD': '99'}]
 
 
 def run(text, tmp, envs, quiet=False):
@@ -219,7 +219,7 @@ def run(text, tmp, envs, quiet=False):
     if r.returncode:
         sys.exit(r.stderr)
     for extra in envs:
-        env = {k: v for k, v in os.environ.items() if not k.startswith('SAVAGEWIND_')}
+        env = {k: v for k, v in os.environ.items() if not k.startswith('RHOAM_')}
         env.update(extra, ASAN_OPTIONS='detect_leaks=0')
         r = subprocess.run([str(exe)], capture_output=True, text=True, env=env)
         if r.returncode:

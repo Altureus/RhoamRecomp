@@ -9,19 +9,19 @@ or developer only.
 | | player safe commands | developer commands |
 |---|---|---|
 | normal start | yes | no |
-| `SAVAGEWIND_DEV=1`, or `-dev` on the command line | yes | yes |
-| `SAVAGEWIND_CONTROL=<port>` | yes | yes |
-| Companion apps switch or `SAVAGEWIND_COMPANION=<port>` | console: yes; companion socket: only the read-only ones | no |
+| `RHOAM_DEV=1`, or `-dev` on the command line | yes | yes |
+| `RHOAM_CONTROL=<port>` | yes | yes |
+| Companion apps switch or `RHOAM_COMPANION=<port>` | console: yes; companion socket: only the read-only ones | no |
 
 A normal start has no socket and no developer commands: they are not listed by `help`, not run, and answer
-`Unknown command`. `SAVAGEWIND_CONTROL=<port>` also opens the socket, `SAVAGEWIND_DEV=1` only unlocks the developer
+`Unknown command`. `RHOAM_CONTROL=<port>` also opens the socket, `RHOAM_DEV=1` only unlocks the developer
 commands in the in-game console.
 
 The socket listens on `127.0.0.1` only (not reachable from the network). A connection whose first line is an HTTP
 request (a web page in a browser on the same machine can send one to `127.0.0.1`) is closed before anything runs.
 
 ```
-SAVAGEWIND_CONTROL=7777 ./savagewind        (Windows: set the variable, then start savagewind.exe)
+RHOAM_CONTROL=7777 ./rhoam        (Windows: set the variable, then start rhoam.exe)
 python tools/swctl.py state
 ```
 
@@ -33,14 +33,14 @@ off for anything that writes memory or files, moves things or ends the game.
 Map and tracker apps can show where Link is while
 you play. They connect to a second kind of socket that only reads:
 
-- **Companion apps** on the start screen (Savage Wind Configuration) turns it on, on `127.0.0.1:7777`. It opens at once;
-  turning it off takes effect the next time Savage Wind starts. It is saved as `companion_apps` in `savagewind.ini`.
-- The launch option `SAVAGEWIND_COMPANION=<port>` does the same on another port.
+- **Companion apps** on the start screen (Rhoam Configuration) turns it on, on `127.0.0.1:7777`. It opens at once;
+  turning it off takes effect the next time Rhoam starts. It is saved as `companion_apps` in `rhoam.ini`.
+- The launch option `RHOAM_COMPANION=<port>` does the same on another port.
 
 The companion socket runs only the commands with the `CONTROL_READ` flag: `help`, `ping`, `version`, `state`, `pos`,
 `camera` and `get`. Everything else, `exit` included, answers `Unknown command`, and developer mode stays off. It listens
 on `127.0.0.1` only, refuses HTTP requests like the developer socket, and speaks the same protocol (one line in, one
-JSON line out). When `SAVAGEWIND_CONTROL` is set as well, the developer socket is used instead and the companion socket
+JSON line out). When `RHOAM_CONTROL` is set as well, the developer socket is used instead and the companion socket
 is not opened.
 
 Give a new command `CONTROL_READ` only when it reads state and nothing else: no memory or file writes, no input, no
@@ -72,13 +72,13 @@ game the way the window's close button does.
 
 ## Developer commands
 
-Only with `SAVAGEWIND_CONTROL` or `SAVAGEWIND_DEV=1`. Anything that writes memory, moves things or presses buttons is here.
+Only with `RHOAM_CONTROL` or `RHOAM_DEV=1`. Anything that writes memory, moves things or presses buttons is here.
 Most of them rely on addresses found in game version 1.9.0 and are untested on other versions.
 
 | command | what it does |
 |---|---|
 | `ping` | Check that the game answers (data: `pong` = true) |
-| `time [freeze \| unfreeze \| set <0-24> \| <0-24>]` | Show the hour of the day. `set <hour>` or just `<hour>` sets it and keeps the clock running or frozen as it was. `freeze` holds the current hour, `unfreeze` continues from it at the normal speed. It writes both `WM_Time` buffers and lifts the early game 11:00 clock cap, without touching the paraglider quest flag. `SAVAGEWIND_TEST_TIME` still holds its configured hour |
+| `time [freeze \| unfreeze \| set <0-24> \| <0-24>]` | Show the hour of the day. `set <hour>` or just `<hour>` sets it and keeps the clock running or frozen as it was. `freeze` holds the current hour, `unfreeze` continues from it at the normal speed. It writes both `WM_Time` buffers and lifts the early game 11:00 clock cap, without touching the paraglider quest flag. `RHOAM_TEST_TIME` still holds its configured hour |
 | `bloodmoon` | The game's own blood moon (runtime/blood_moon.c, Cheats > Blood moon now): the request waits until play resumes (console and menus closed, no loading screen or cutscene), then the game plays its cutscene and brings back the monsters and materials. An error outside the open world |
 | `collectibles` | Cheat. The Korok seeds and shrines found, in all of Hyrule and by region, and the towers activated: the counts Collectible hints on the map uses (data: `state`, `koroks`, `shrines_found`, `shrines_cleared`, `towers`). The first call after a load may say `reading` while the game's files and memory are read (`runtime/collectibles.c`) |
 | `rupees [<0-9999> \| lock \| unlock]` | Cheat. Without an argument: whether Infinite rupees is on and the last wallet count read. `<n>` sets the wallet once; `lock` turns on Infinite rupees (the wallet kept at 9999, the same as the overlay's Cheats tab) and `unlock` turns it off. The rupee count is found in the game's memory by a background thread, so the first write takes a few seconds (`runtime/rupees.c`). Like `set`, no settings file is written |
@@ -96,8 +96,8 @@ Most of them rely on addresses found in game version 1.9.0 and are untested on o
 | `frames [seconds]` | Frame intervals of the last seconds (default 5, max 60): count, fps average, frame time average, p50, p95, p99 and max, and the number of frames over 33 and 50 ms. Includes pacing and hitches, not GPU time alone |
 | `prof [start \| stop \| toggle \| status \| report]` | The on-demand profiler: records zones, counters, GPU time and stack samples into a capture file, reported with `tools/swprof.py` (see `docs/profiling.md`). `status` shows the state and the last file |
 | `sample start <seconds> [interval_us]` \| `sample status` | Windows only: background stack capture, written to `build/samples.txt` (analyse with `tools/profile_samples.py`). Refuses overlapping captures |
-| `vkprof` | Only explains how to turn the Vulkan timers on, with `SAVAGEWIND_VK_PROF` at startup, because they cannot be switched safely at runtime |
-| `gpuprof` | GPU time per pass, dispatch and copy of the next frame, as `[gpuprof]` lines in the log (the capture `SAVAGEWIND_GPUPROF_AT` takes at a fixed frame). The capture waits for the GPU once, a short hitch. The `prof` command's capture has the same rows in the `gpu` thread |
+| `vkprof` | Only explains how to turn the Vulkan timers on, with `RHOAM_VK_PROF` at startup, because they cannot be switched safely at runtime |
+| `gpuprof` | GPU time per pass, dispatch and copy of the next frame, as `[gpuprof]` lines in the log (the capture `RHOAM_GPUPROF_AT` takes at a fixed frame). The capture waits for the GPU once, a short hitch. The `prof` command's capture has the same rows in the `gpu` thread |
 | `threads` | CPU time used so far (ms) by each guest thread (`guest.<handle>_<entry>`) and by the render threads (`host.render`, the NVN queue thread; `host.recorder` when the recorder runs), with `now_ms` and `presents`. Two calls give each thread's CPU time per frame. Some threads spin while they wait, so CPU time is not work: `tools/perf_routes.py` takes the work share from `sample` |
 | `mem regions` | Readable mappings inside the guest window |
 | `mem read <addr> <len> [u8\|u16\|u32\|u64\|s32\|f32\|f64\|hex]` | Read 1 to 4096 bytes |
@@ -145,11 +145,11 @@ The coordinates are the game's world coordinates, the same frame as `pos`. The t
 
 After a far jump the screen can look wrong for a second or two (dark or stale picture, camera low in the grass or inside the terrain): the game pauses the world while it loads the map around the new spot and only then settles the camera. It corrects itself. The camera values (`camera.eye` and the rest) cannot be read yet at that point, so `goto` cannot fix it earlier.
 
-Known crash: the game itself can crash on a loader thread while it builds a model (`access violation: write at 0x8`). It is not caused by `goto`: it also happens on a plain load of a save in the Gerudo desert, about one load in five. The model loader makes a temporary heap from the model's ResourceSizeTable entry and does not check when an allocation in it fails; a few big models (`FldObj_RuinStatueKnight_A-03`) overflow it. Giving every model's entry 64 KB more stopped it in 40 loads in a row. The fix is in PR #524 (`SAVAGEWIND_RSTB_MODEL_KB`); without it, start the game again.
+Known crash: the game itself can crash on a loader thread while it builds a model (`access violation: write at 0x8`). It is not caused by `goto`: it also happens on a plain load of a save in the Gerudo desert, about one load in five. The model loader makes a temporary heap from the model's ResourceSizeTable entry and does not check when an allocation in it fails; a few big models (`FldObj_RuinStatueKnight_A-03`) overflow it. Giving every model's entry 64 KB more stopped it in 40 loads in a row. The fix is in PR #524 (`RHOAM_RSTB_MODEL_KB`); without it, start the game again.
 
 Limits: places that still use marker data can put Link inside a wall, a rock or under the ground, or high above it. Use `pos` afterwards to check where he is. Move him with `teleport` if he is stuck.
 
-`savagewind.log` gets the same line every 30 seconds while Link moves (`[place] swr:1 ...`; none while he stands still), so the log attached to an issue says where its bug happened. `SAVAGEWIND_PLACE_LOG=0` turns these lines off.
+`rhoam.log` gets the same line every 30 seconds while Link moves (`[place] swr:1 ...`; none while he stands still), so the log attached to an issue says where its bug happened. `RHOAM_PLACE_LOG=0` turns these lines off.
 
 ## Using swctl
 
@@ -162,13 +162,13 @@ swctl pos                  where Link is
 swctl time set 18          set 18:00 (developer)
 swctl shot out.png         save a screenshot (developer)
 swctl --json state         raw reply, for scripts
-swctl --port 7777 ...      other port (default: SAVAGEWIND_CONTROL, else 7777)
+swctl --port 7777 ...      other port (default: RHOAM_CONTROL, else 7777)
 swctl --host 127.0.0.1 ... other host (default: 127.0.0.1)
 swctl --timeout 5 ...      connect and reply timeout in seconds (default: 5)
 swctl --wait 10 state      retry connecting for up to 10 seconds (default: 0)
 ```
 
-Options go before the command. The default port uses `SAVAGEWIND_CONTROL` only when it is numeric, else 7777.
+Options go before the command. The default port uses `RHOAM_CONTROL` only when it is numeric, else 7777.
 Ports must be from 1 to 65535. `--wait` retries only connecting, so it never sends a command twice.
 
 Output is plain `key: value` lines, with dotted keys for nested objects and one line per object in a list.

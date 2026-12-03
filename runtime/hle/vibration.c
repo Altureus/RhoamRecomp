@@ -31,7 +31,7 @@ void vibration_send(uint32_t handle, const VibrationValue *value) {
         values[i].low_amplitude = amplitude(value->low_amplitude);
         values[i].high_amplitude = amplitude(value->high_amplitude);
         if ((previous.low_amplitude != values[i].low_amplitude || previous.high_amplitude != values[i].high_amplitude) &&
-            getenv("SAVAGEWIND_VIBRATION"))
+            getenv("RHOAM_VIBRATION"))
             LOG("[vibration] handle %#x low %.3f high %.3f\n", handle, values[i].low_amplitude, values[i].high_amplitude);
     }
     pthread_mutex_unlock(&lock);
@@ -151,9 +151,9 @@ void vibration_update(SDL_Gamepad *pad, bool focused) {
     uint64_t now = SDL_GetTicks();
     // A short lease stops the motors if the event loop stalls; refresh unchanged effects while it is alive.
     if (!changed && low == last_low && high == last_high && (!(low || high) || now - last_ms < 50)) return;
-    static int nlog;  // (SAVAGEWIND_MOTION_LOG: rumble going on and off, next to the sensor stream's health - a
+    static int nlog;  // (RHOAM_MOTION_LOG: rumble going on and off, next to the sensor stream's health - a
                       // controller might change its sensor reports once it rumbles, #220)
-    if (!(low || high) != !(last_low || last_high) && ENV("SAVAGEWIND_MOTION_LOG") && nlog < 200) {
+    if (!(low || high) != !(last_low || last_high) && ENV("RHOAM_MOTION_LOG") && nlog < 200) {
         nlog++;
         LOG("[motion] rumble %s\n", low || high ? "on" : "off");
     }

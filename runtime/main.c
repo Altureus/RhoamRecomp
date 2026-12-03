@@ -1,4 +1,4 @@
-// Savage Wind entry: load modules, set up the kernel, run nn::init::Start on the main thread.
+// Rhoam entry: load modules, set up the kernel, run nn::init::Start on the main thread.
 #include <SDL3/SDL.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -83,7 +83,7 @@ static void rtld_fini_main(Cpu *c) {
 // regions at random addresses in the same window; on a collision, re-exec for a fresh layout.
 __attribute__((constructor(101))) static void reserve_guest_space(void) {
     if (plat_reserve_guest(GUEST_LO, GUEST_HI)) return;
-    const char *tries = getenv("SAVAGEWIND_REEXEC");
+    const char *tries = getenv("RHOAM_REEXEC");
     int n = tries ? atoi(tries) : 0;
     if (n >= 20) {
         fprintf(stderr, "FATAL: guest address range %llx-%llx is not free\n", GUEST_LO, GUEST_HI);
@@ -91,7 +91,7 @@ __attribute__((constructor(101))) static void reserve_guest_space(void) {
     }
     char buf[16];
     snprintf(buf, sizeof buf, "%d", n + 1);
-    setenv("SAVAGEWIND_REEXEC", buf, 1);
+    setenv("RHOAM_REEXEC", buf, 1);
     plat_exec_wait(NULL);
     perror("re-exec");
     exit(1);
@@ -110,13 +110,13 @@ void rt_request_reboot(int kind) {
 }
 int rt_reboot_requested(void) { return g_reboot; }
 
-// SAVAGEWIND_REBOOT_AT=<frame>:<game | title>[,...] (test): at that presented frame, reboot the game in place, or go
-// back to the start screen (with SAVAGEWIND_LAUNCHER_AUTOPLAY it plays again). Frames count on across reboots. Called
+// RHOAM_REBOOT_AT=<frame>:<game | title>[,...] (test): at that presented frame, reboot the game in place, or go
+// back to the start screen (with RHOAM_LAUNCHER_AUTOPLAY it plays again). Frames count on across reboots. Called
 // by the presenter every frame.
 void reboot_test_frame(uint64_t frame) {
     static const char *next;
     static int init;
-    if (!init) { init = 1; next = getenv("SAVAGEWIND_REBOOT_AT"); }
+    if (!init) { init = 1; next = getenv("RHOAM_REBOOT_AT"); }
     long at;
     char what[128];
     if (!next || !*next || sscanf(next, "%ld:%127[^,]", &at, what) != 2 || (long)frame < at) return;
@@ -235,7 +235,7 @@ static int scan_shaders(const char *root) {
             (plat_now_ns() - t0) / 1e9, set.nsources, set.nprograms, prog[2], set.nshaders, n[STAGE_VERTEX], n[STAGE_FRAGMENT],
             n[STAGE_COMPUTE]);
 #ifndef SW_METAL
-    {   // the shader key log of earlier sessions (SAVAGEWIND_CACHE_DIR): which of the shaders the game drew are in the
+    {   // the shader key log of earlier sessions (RHOAM_CACHE_DIR): which of the shaders the game drew are in the
         // archives found, and the vertex attribute kinds they were drawn with, by archive and attribute
         VkKeyLogEntry *e;
         int n = vk_keylog_read(&e), found[6] = {0}, all[6] = {0};
@@ -264,10 +264,10 @@ static int scan_shaders(const char *root) {
         free(e);
     }
 #endif
-    if (getenv("SAVAGEWIND_SCAN_LIST")) {
+    if (getenv("RHOAM_SCAN_LIST")) {
         int *per = calloc((size_t)set.nsources, sizeof *per);
         for (int i = 0; i < set.nshaders; i++) per[set.shaders[i].source]++;
-        for (int i = 0; i < set.nsources; i++) if (per[i] || getenv("SAVAGEWIND_SCAN_LIST")[0] == '2') fprintf(stderr, "  %5d %s\n", per[i], set.sources[i]);
+        for (int i = 0; i < set.nsources; i++) if (per[i] || getenv("RHOAM_SCAN_LIST")[0] == '2') fprintf(stderr, "  %5d %s\n", per[i], set.sources[i]);
         free(per);
     }
     shader_archive_free(&set);
@@ -277,7 +277,7 @@ static int scan_shaders(const char *root) {
 #ifndef SW_METAL
 // --precompile-shaders: the shader precompilation without the start screen (runtime/nvn/precompile.h);
 // --precompile-shaders-if-needed: only when they aren't precompiled for this GPU and driver yet. The pipelines
-// need the Vulkan device: a window is made for it (SAVAGEWIND_PRECOMPILE_NO_PIPELINES=1: translations and SPIR-V
+// need the Vulkan device: a window is made for it (RHOAM_PRECOMPILE_NO_PIPELINES=1: translations and SPIR-V
 // only, no window).
 static void *precompile_progress(void *arg) {
     ShaderPrecompile *p = arg;
@@ -289,8 +289,8 @@ static void *precompile_progress(void *arg) {
 }
 
 static int precompile_shaders(const char *root, bool if_needed) {
-    extern void ui_window_init(void);  // (the Vulkan device, for the pipelines; SAVAGEWIND_HIDDEN keeps the window hidden)
-    if (!getenv("SAVAGEWIND_PRECOMPILE_NO_PIPELINES")) ui_window_init();
+    extern void ui_window_init(void);  // (the Vulkan device, for the pipelines; RHOAM_HIDDEN keeps the window hidden)
+    if (!getenv("RHOAM_PRECOMPILE_NO_PIPELINES")) ui_window_init();
     // --precompile-shaders-if-needed: nothing to do when they were made for this translator, GPU and driver (the
     // status needs the device made above: without it a new driver isn't seen). For a launcher or script that calls
     // it before every start: a run on precompiled shaders still makes every library again (about a minute).
@@ -311,7 +311,7 @@ static int precompile_shaders(const char *root, bool if_needed) {
     pthread_join(t, NULL);
     fprintf(stderr, "\n[precompile] %s: %d shaders, %d translations (%d made, %d cached, %d failed) in %.1f s%s%s\n",
             ok ? "done" : "stopped", p.shaders, p.keys, p.made, p.cached, p.failed, p.seconds, ok ? "" : ": ", ok ? "" : p.why);
-    if (!getenv("SAVAGEWIND_PRECOMPILE_NO_PIPELINES")) {  // the seeded pipelines' pre-warm it started: built and kept
+    if (!getenv("RHOAM_PRECOMPILE_NO_PIPELINES")) {  // the seeded pipelines' pre-warm it started: built and kept
         extern bool vk_pso_prewarm_running(void);
         extern void vk_pipeline_cache_save(void);
         double w0 = plat_now_ns() / 1e9;
@@ -363,7 +363,7 @@ static int dump_romfs(const char *root, const char *out_path) {
 
 // The start screen (runtime/ui/launcher.mm), in one of two modes: SETUP sets the game files up and nothing else (a
 // plain start before they're ready; the game starts once they are), CONFIG is the whole configuration screen - Play,
-// Settings, the game files, Quit ("Savage Wind Configuration", --config; Quit to Start Screen comes back to it).
+// Settings, the game files, Quit ("Rhoam Configuration", --config; Quit to Start Screen comes back to it).
 // SHADERS is SETUP's flow with only the shader precompilation: a plain start whose shaders aren't precompiled for
 // this GPU and driver (below).
 enum { LAUNCHER_SETUP, LAUNCHER_CONFIG, LAUNCHER_NONE, LAUNCHER_SHADERS };  // (SHADERS: precompile them, then play)
@@ -376,12 +376,12 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++)
         if (!strcmp(argv[i], "--update-health")) return POST_UPDATE_HEALTH_EXIT;
     if (post_update_recover_if_cut()) return 0;  // (a new copy of this program is running now, with its files put back)
-    const char *cmd = argc > 1 ? cli_command(argv[1]) : NULL;  // savagewind <command> (runtime/cli.h)
+    const char *cmd = argc > 1 ? cli_command(argv[1]) : NULL;  // rhoam <command> (runtime/cli.h)
     if (cmd && !strcmp(cmd, "help")) return cli_help(argc > 2 ? argv[2] : NULL);
     if (cmd && !strcmp(cmd, "completion")) return cli_completion(argc > 2 ? argv[2] : NULL);
     if (cmd && !strcmp(cmd, "version")) {
         extern const char *rt_version(void);
-        printf("Savage Wind %s (%s)\n", rt_version(), SW_SOURCE);
+        printf("Rhoam %s (%s)\n", rt_version(), SW_SOURCE);
         return 0;
     }
     cli_out = stdout;
@@ -390,8 +390,8 @@ int main(int argc, char **argv) {
         cli_keep_stdout();
         // A command adds to the log instead of starting a new one (the game's last log stays), and in a terminal its
         // own output isn't mixed with the log's lines (--verbose shows them)
-        if (strcmp(cmd, "run")) setenv("SAVAGEWIND_LOG_APPEND", "1", 1);
-        if (quiet) setenv("SAVAGEWIND_LOG_QUIET", "1", 1);
+        if (strcmp(cmd, "run")) setenv("RHOAM_LOG_APPEND", "1", 1);
+        if (quiet) setenv("RHOAM_LOG_QUIET", "1", 1);
     }
     plat_init();
 #ifdef _WIN32
@@ -399,16 +399,16 @@ int main(int argc, char **argv) {
 #else
     setvbuf(stderr, NULL, _IOLBF, 0);
 #endif
-    // every log starts with which Savage Wind made it: the version and the source it was built from (Makefile SW_SOURCE)
+    // every log starts with which Rhoam made it: the version and the source it was built from (Makefile SW_SOURCE)
     extern const char *rt_version(void);  // (runtime/ui/launcher.mm)
-    fprintf(stderr, "[savagewind] Savage Wind %s (%s)\n", rt_version(), SW_SOURCE);
+    fprintf(stderr, "[rhoam] Rhoam %s (%s)\n", rt_version(), SW_SOURCE);
     if (cli_applies_launch_options(cmd)) launch_flags_boot(argc, argv);  // the saved launch options (runtime/launch_flags.h): in the environment before anything reads it
-    // -dev (or --dev; a Steam launch option too): the console's developer commands and cheats, as SAVAGEWIND_DEV=1
+    // -dev (or --dev; a Steam launch option too): the console's developer commands and cheats, as RHOAM_DEV=1
     for (int i = 1; i < argc; i++)
-        if (!strcmp(argv[i], "-dev") || !strcmp(argv[i], "--dev")) setenv("SAVAGEWIND_DEV", "1", 1);
+        if (!strcmp(argv[i], "-dev") || !strcmp(argv[i], "--dev")) setenv("RHOAM_DEV", "1", 1);
     control_init();
     const char *root = "extracted";  // (in the data root)
-    bool skip_launcher = getenv("SAVAGEWIND_NO_LAUNCHER") || getenv("SAVAGEWIND_INPUT");  // tests boot straight in
+    bool skip_launcher = getenv("RHOAM_NO_LAUNCHER") || getenv("RHOAM_INPUT");  // tests boot straight in
     bool config = false, game_first = false;
     static char arg_root[1024];
     const char *dump = NULL, *seed_out = NULL, *game_src = NULL;
@@ -424,7 +424,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--verbose")) {}
         else if (!strcmp(argv[i], "--profile") && i + 1 < argc) profile = argv[++i];
         else if (cmd && !strcmp(cmd, "setup") && argv[i][0] != '-' && !cmd_src[0]) {
-            if (!realpath(argv[i], cmd_src)) { fprintf(cli_out, "savagewind setup: %s doesn't exist\n", argv[i]); return 2; }
+            if (!realpath(argv[i], cmd_src)) { fprintf(cli_out, "rhoam setup: %s doesn't exist\n", argv[i]); return 2; }
         }
         else if (!strcmp(argv[i], "--play") || !strcmp(argv[i], "--skip-launcher") ||
                  !strcmp(argv[i], "--no-launcher")) skip_launcher = true;
@@ -443,23 +443,23 @@ int main(int argc, char **argv) {
         else if (argv[i][0] != '-') root = arg_root;
     }
 #ifdef __APPLE__
-    if (launcher_config_key_held()) config = true;  // (the Mac's "Savage Wind Configuration": Option held)
+    if (launcher_config_key_held()) config = true;  // (the Mac's "Rhoam Configuration": Option held)
 #endif
-    // Started by SWMM+ (its Launch sets SWMM_LAUNCHED=1, with SAVAGEWIND_ROMFS_OVERLAY): straight into the game with the
+    // Started by SWMM+ (its Launch sets SWMM_LAUNCHED=1, with RHOAM_ROMFS_OVERLAY): straight into the game with the
     // mods, as Steam's game entry - not Configuration, which "Open this screen first" would show. (A new version still
     // sets itself up first; --config still opens Configuration.)
     const char *swmm = getenv("SWMM_LAUNCHED");
     bool from_swmm = swmm && !strcmp(swmm, "1");
     if (from_swmm) game_first = true;
     rt_paths_init();  // the data root becomes the working directory (runtime/paths.h)
-    // (after it: savagewind.ini is in the data root; before it the file wasn't found where that isn't where we started)
+    // (after it: rhoam.ini is in the data root; before it the file wasn't found where that isn't where we started)
     settings_load();
     if (from_swmm) LOG("[launcher] started by SWMM+: straight into the game%s\n", config ? " (--config: Configuration)" : "");
-    // Savage Wind Configuration's Companion apps switch: the read-only companion socket (runtime/control.h)
+    // Rhoam Configuration's Companion apps switch: the read-only companion socket (runtime/control.h)
     if (g_settings.companion_apps) control_companion_start(CONTROL_COMPANION_PORT);
-    {   // (before the renderer: it sizes its view of the heap by HEAP_MAX). SAVAGEWIND_GAME_MEMORY_MB=<MB> overrides
+    {   // (before the renderer: it sizes its view of the heap by HEAP_MAX). RHOAM_GAME_MEMORY_MB=<MB> overrides
         // game_memory_mb for one run (a launcher starting the game with an HD texture pack)
-        const char *e = getenv("SAVAGEWIND_GAME_MEMORY_MB");
+        const char *e = getenv("RHOAM_GAME_MEMORY_MB");
         kernel_memory_setup(e && *e ? atoi(e) : g_settings.game_memory_mb);
     }
     static const char *const sparse_heap_modes[SPARSE_HEAP_COUNT] = {"auto", "on", "off"};
@@ -472,19 +472,19 @@ int main(int argc, char **argv) {
         if (!strcmp(cmd, "status")) return launcher_status_cli(root, json);
         if (!strcmp(cmd, "verify")) return launcher_verify_cli(root, json);
         if (!strcmp(cmd, "delete")) {
-            if (!yes) { fprintf(cli_out, "savagewind delete: add --yes to delete the game files\n"); return 2; }
+            if (!yes) { fprintf(cli_out, "rhoam delete: add --yes to delete the game files\n"); return 2; }
             return launcher_delete_cli(root);
         }
         if (!strcmp(cmd, "run")) {
             if (!launcher_game_ready(root)) {
                 launcher_status_cli(root, false);
-                fprintf(cli_out, "savagewind run: the game files aren't ready (savagewind setup <folder>)\n");
+                fprintf(cli_out, "rhoam run: the game files aren't ready (rhoam setup <folder>)\n");
                 fflush(cli_out);
                 return 1;
             }
             if (profile) {
                 SpCode c = sp_set_active(NULL, profile);
-                if (c != SP_OK) { fprintf(cli_out, "savagewind run: can't use the save profile %s (code %d)\n", profile, (int)c); return 1; }
+                if (c != SP_OK) { fprintf(cli_out, "rhoam run: can't use the save profile %s (code %d)\n", profile, (int)c); return 1; }
             }
             skip_launcher = true;
         }
@@ -496,7 +496,7 @@ int main(int argc, char **argv) {
     if (scan) return scan_shaders(root);
     if (add_steam) {  // what Configuration's Add to Steam does, from a terminal (runtime/steam_shortcuts.h)
         char msg[800];
-        bool ok = steam_add_savage_wind(msg, sizeof msg);
+        bool ok = steam_add_rhoam(msg, sizeof msg);
         fprintf(stderr, "[steam] %s\n", msg);
         printf("%s\n", msg);
         return ok ? 0 : 1;
@@ -521,8 +521,8 @@ int main(int argc, char **argv) {
     // matches this build; the start screen only when there is something to set up, or when asked for.
     int mode = config ? LAUNCHER_CONFIG : skip_launcher || launcher_game_ready(root) ? LAUNCHER_NONE : LAUNCHER_SETUP;
     // A release (runtime/post_update.h): the first start of a new version finishes setting it up first (the shader caches
-    // go now, before Vulkan opens them), and a plain start opens Savage Wind Configuration, where updates are offered.
-    if (!skip_launcher && !getenv("SAVAGEWIND_HIDDEN")) {
+    // go now, before Vulkan opens them), and a plain start opens Rhoam Configuration, where updates are offered.
+    if (!skip_launcher && !getenv("RHOAM_HIDDEN")) {
         bool new_version = post_update_pending(rt_version());
         if (new_version) post_update_reset_shaders(rt_version());
         else post_update_tidy(rt_version());
@@ -535,7 +535,7 @@ int main(int argc, char **argv) {
     // folder from another PC): with Precompile all shaders on, the start screen precompiles them first, on its
     // overlay (Esc / B stops it: what is done stays), and goes on into the game. Otherwise the first play stutters
     // while they compile, and only Game Files says why.
-    if (mode == LAUNCHER_NONE && !skip_launcher && !getenv("SAVAGEWIND_HIDDEN") && g_settings.precompile_shaders &&
+    if (mode == LAUNCHER_NONE && !skip_launcher && !getenv("RHOAM_HIDDEN") && g_settings.precompile_shaders &&
         shader_precompile_available()) {
         extern void ui_window_init_hidden(void);
         ui_window_init_hidden();  // (the status needs the device: the GPU and driver the libraries were made for)
@@ -547,10 +547,10 @@ int main(int argc, char **argv) {
     }
 #endif
     // (tests of the start screen - screenshots, setup and delete runs - show it: the configuration screen, or
-    // SAVAGEWIND_LAUNCHER_MODE=setup / config)
-    const char *test_mode = getenv("SAVAGEWIND_LAUNCHER_MODE");
-    if (test_mode || getenv("SAVAGEWIND_LAUNCHER_SHOT") || getenv("SAVAGEWIND_LAUNCHER_EXTRACT") ||
-        getenv("SAVAGEWIND_LAUNCHER_SETUP") || getenv("SAVAGEWIND_LAUNCHER_DELETE"))
+    // RHOAM_LAUNCHER_MODE=setup / config)
+    const char *test_mode = getenv("RHOAM_LAUNCHER_MODE");
+    if (test_mode || getenv("RHOAM_LAUNCHER_SHOT") || getenv("RHOAM_LAUNCHER_EXTRACT") ||
+        getenv("RHOAM_LAUNCHER_SETUP") || getenv("RHOAM_LAUNCHER_DELETE"))
         mode = test_mode && !strcmp(test_mode, "setup") ? LAUNCHER_SETUP : LAUNCHER_CONFIG;
 #ifdef _WIN32
     if (mode == LAUNCHER_NONE) {
@@ -565,7 +565,7 @@ int main(int argc, char **argv) {
             launcher_run(root, mode);
             launch_flags_play(root);  // changed launch options: restart straight into the game with them
         }
-        // The game holds the lock on its save folder while it runs, so the Saves tab of another Savage Wind refuses to
+        // The game holds the lock on its save folder while it runs, so the Saves tab of another Rhoam refuses to
         // swap or copy saves under it. Not getting it (somebody else has it, or no lock file can be made) never stops
         // the game; it is let go before the start screen of a reboot, which is this same process.
         ScLock *save_lock = NULL;
@@ -573,7 +573,7 @@ int main(int argc, char **argv) {
         // (Saves > Back up at each start: the session's profile, so after sp_session_begin; before the lock)
         { extern void save_backup_at_start(void); save_backup_at_start(); }
         if (sc_lock_take(sp_session_save_dir(), &save_lock) == SC_LOCK_BUSY)
-            fprintf(stderr, "[saves] another Savage Wind is running with this save folder; saving from both can overwrite saves\n");
+            fprintf(stderr, "[saves] another Rhoam is running with this save folder; saving from both can overwrite saves\n");
 #ifndef SW_METAL
         // the start screen's picture, moving, until the game's title screen is up (vulkan/device.c; a window made
         // already: Windows, or back from the start screen)

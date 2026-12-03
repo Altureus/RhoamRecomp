@@ -32,7 +32,7 @@ bool gamelib_compat(void) {
 #ifdef GAMELIB_ID_COMPAT
     static int compat = -1;
     if (compat < 0) {
-        const char *e = getenv("SAVAGEWIND_COMPAT_CPU");
+        const char *e = getenv("RHOAM_COMPAT_CPU");
         compat = (e && *e && strcmp(e, "0")) || !game_cpu_runs(GAMELIB_ARCH);
     }
     return compat;
@@ -179,7 +179,7 @@ bool gamelib_damaged(const char *game_dir) {
 // The places to look, in order (gamelib.h). Returns how many were filled.
 static int candidates(const char *game_dir, char out[3][1100]) {
     int n = 0;
-    const char *env = getenv("SAVAGEWIND_GAME_LIB");
+    const char *env = getenv("RHOAM_GAME_LIB");
     if (env && *env) snprintf(out[n++], 1100, "%s", env);
     char exe_side[1024];
     if (rt_resource(GAMELIB_NAME, NULL, exe_side, sizeof exe_side) && exists(exe_side))
@@ -223,16 +223,16 @@ bool gamelib_load(const char *game_dir, char *why, size_t why_size) {
         snprintf(g_error, sizeof g_error, "the game code hasn't been built: set up the game files on the start screen");
         char c[3][1100];
         int n = candidates(game_dir, c);
-        const char *env = getenv("SAVAGEWIND_GAME_LIB");
+        const char *env = getenv("RHOAM_GAME_LIB");
         for (int i = 0; i < n && !g_tables; i++) {
             if (!exists(c[i])) continue;
-            bool given = i == 0 && env && *env;  // SAVAGEWIND_GAME_LIB: loaded as given, the library's own id decides
+            bool given = i == 0 && env && *env;  // RHOAM_GAME_LIB: loaded as given, the library's own id decides
             if (!given && !id_matches(c[i])) {
                 snprintf(g_error, sizeof g_error, "%s was built for another version", c[i]);
                 continue;
             }
             if (!lib_intact(c[i])) {
-                snprintf(g_error, sizeof g_error, "%s is damaged: in Savage Wind Configuration, choose Set up game "
+                snprintf(g_error, sizeof g_error, "%s is damaged: in Rhoam Configuration, choose Set up game "
                          "files to build the game code again", c[i]);
                 continue;
             }
@@ -266,8 +266,8 @@ int simd_fma_unfused;  // (the runtime's own copy, for its code built without FM
 
 void gamelib_sync(void) {
     static int env = -2, cur = -1;
-    if (env == -2) {  // SAVAGEWIND_FAST_FMA=0/1: in place of the setting
-        const char *e = getenv("SAVAGEWIND_FAST_FMA");
+    if (env == -2) {  // RHOAM_FAST_FMA=0/1: in place of the setting
+        const char *e = getenv("RHOAM_FAST_FMA");
         env = e && *e ? strcmp(e, "0") != 0 : -1;
     }
     int want = gamelib_compat() && (env >= 0 ? env : g_settings.fast_fma);

@@ -33,10 +33,10 @@ bool console_take_copy(char **text) {
     return *text != NULL;
 }
 
-// (test) SAVAGEWIND_CONSOLE_TEST="help;version;report": opens the console and runs these commands, one every half
+// (test) RHOAM_CONSOLE_TEST="help;version;report": opens the console and runs these commands, one every half
 // second from about 30 s in, and echoes every line to stderr as "[console] ...", so a run without hands can be read.
 static void test_hook(void) {
-    static const char *list = getenv("SAVAGEWIND_CONSOLE_TEST");
+    static const char *list = getenv("RHOAM_CONSOLE_TEST");
     static int tick, next;
     if (!list || !*list) return;
     tick++;
@@ -58,7 +58,7 @@ void console_collect(void) {
     test_hook();
     ControlConsoleResult r;
     while (control_console_poll(&r)) {
-        if (getenv("SAVAGEWIND_CONSOLE_TEST")) fprintf(stderr, "[console] %s%s\n", r.failed ? "(failed) " : "", r.text ? r.text : "");
+        if (getenv("RHOAM_CONSOLE_TEST")) fprintf(stderr, "[console] %s%s\n", r.failed ? "(failed) " : "", r.text ? r.text : "");
         if (r.text && *r.text) console_print(r.failed ? CON_ERROR : CON_TEXT, r.text);
         else if (r.failed) console_print(CON_ERROR, "Failed");
         if (r.copy) {

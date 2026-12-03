@@ -13,8 +13,8 @@ Each boot's `exit` command makes the instrumented runtime write its profile (run
 is lost to the 3000-frame dump interval. Run it with LLVM_PROFILE_FILE=<dir>/rt-%p.profraw, then merge the non-empty
 files (see README.md). Standard library only; uses perf_routes.py for the boot, the control socket and the cleanup.
 
-  train.py --exe build-gen/savagewind.exe --tree <worktree> --data-root <own data root> --save <save folder with save_0>
-           --ini <player's savagewind.ini> --out <dir> --profiles <dir> [--quick] [--configs play taa1080] [--routes ...]
+  train.py --exe build-gen/rhoam.exe --tree <worktree> --data-root <own data root> --save <save folder with save_0>
+           --ini <player's rhoam.ini> --out <dir> --profiles <dir> [--quick] [--configs play taa1080] [--routes ...]
 """
 import argparse
 import glob
@@ -164,7 +164,7 @@ def one_boot(args, config, route, scenes, attempt):
     args.ini = ini
     before = set(glob.glob(os.path.join(args.profiles, '*.profraw')))
     started = time.monotonic()
-    proc, log = pr.launch(args, run_dir, size, 0, args.env + ['SAVAGEWIND_TEST_WARP=' + route[1]])
+    proc, log = pr.launch(args, run_dir, size, 0, args.env + ['RHOAM_TEST_WARP=' + route[1]])
     game, frames, ok = None, 0, False
     try:
         game = pr.Game(args.port)
@@ -207,9 +207,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--exe', required=True, help='the instrumented runtime (make PGO=gen B=build-gen)')
     ap.add_argument('--tree', required=True, help='the worktree (the game\'s working folder)')
-    ap.add_argument('--data-root', required=True, help='SAVAGEWIND_DATA_ROOT: its own set-up data root')
+    ap.add_argument('--data-root', required=True, help='RHOAM_DATA_ROOT: its own set-up data root')
     ap.add_argument('--save', required=True, help='a scratch save folder holding save_0 (copied for each boot)')
-    ap.add_argument('--ini', required=True, help='the player\'s savagewind.ini to start from')
+    ap.add_argument('--ini', required=True, help='the player\'s rhoam.ini to start from')
     ap.add_argument('--out', required=True)
     ap.add_argument('--profiles', required=True, help='where LLVM_PROFILE_FILE writes (checked for each boot\'s file)')
     ap.add_argument('--configs', nargs='+', default=['play', 'taa1080'], choices=sorted(CONFIGS))
@@ -217,7 +217,7 @@ def main():
     ap.add_argument('--quick', action='store_true', help='a short run of a few scenes (smoke test)')
     ap.add_argument('--boot', type=float, default=420, help='seconds to wait for a world (a cold shader cache is slow)')
     ap.add_argument('--port', type=int, default=7791)
-    ap.add_argument('--env', nargs='*', default=[], help='extra VAR=value for the game (e.g. SAVAGEWIND_VK_CPU_OPTS=3314)')
+    ap.add_argument('--env', nargs='*', default=[], help='extra VAR=value for the game (e.g. RHOAM_VK_CPU_OPTS=3314)')
     args = ap.parse_args()
     args.base_ini = args.ini
     args.fullscreen = args.potato = args.visible = False

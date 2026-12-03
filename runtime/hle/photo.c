@@ -71,8 +71,8 @@ static void shot(void) {
     static char last[32];
     same_second = strcmp(last, when) ? 0 : same_second + 1;
     snprintf(last, sizeof last, "%s", when);
-    if (same_second) snprintf(g_window_shot_request, sizeof g_window_shot_request, "screenshots/savagewind-%s-%d.png", when, same_second);
-    else snprintf(g_window_shot_request, sizeof g_window_shot_request, "screenshots/savagewind-%s.png", when);
+    if (same_second) snprintf(g_window_shot_request, sizeof g_window_shot_request, "screenshots/rhoam-%s-%d.png", when, same_second);
+    else snprintf(g_window_shot_request, sizeof g_window_shot_request, "screenshots/rhoam-%s.png", when);
     atomic_store(&shot_pending, true);
     LOG("[photo] picture: %s\n", g_window_shot_request);
 }

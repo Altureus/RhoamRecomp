@@ -47,7 +47,7 @@ Placement decisions for the user:
 
 1. The two rows at the top of Accessibility (proposed).
 2. Accessibility moved up in the main Options list, for example right after Gameplay (it is 8th today).
-3. A "Colour vision" row in the launcher's first setup ("Set up" section, next to "Savage Wind colour look").
+3. A "Colour vision" row in the launcher's first setup ("Set up" section, next to "Rhoam colour look").
 4. The main page's Accessibility description changes to "Colour vision and assists that make the game easier."
 
 A "World only" choice (HUD keeps its colours) is cheap to add later, because the colour grading pass already runs on
@@ -110,7 +110,7 @@ The correction runs on the final picture, after the game has drawn its HUD and m
   linear). The ImGui menu is drawn separately and keeps its colours.
 - **Frame generation:** generated frames are also drawn with `vk_present_draw`, so they are corrected the same way.
   The generator's own HUD-less input is untouched.
-- **Not corrected, on purpose:** the Savage Wind menu and overlays (ImGui, drawn after the present), and Album photos
+- **Not corrected, on purpose:** the Rhoam menu and overlays (ImGui, drawn after the present), and Album photos
   taken with the camera rune (runtime/hle/photo.c captures the game's image before the present), so photos keep the
   game's real colours. Window captures (Steam, OBS) show the corrected picture.
 - **macOS / Metal:** not done; the build is unmaintained and macOS has its own system colour filters.
@@ -118,7 +118,7 @@ The correction runs on the final picture, after the game has drawn its HUD and m
 ### Code
 
 - `runtime/settings.h` / `settings.c`: `colour_vision` (`off`, `protanopia`, `deuteranopia`, `tritanopia` in the ini)
-  and `colour_vision_strength` (percent, 10 to 100), saved in savagewind.ini like the other Accessibility rows.
+  and `colour_vision_strength` (percent, 10 to 100), saved in rhoam.ini like the other Accessibility rows.
 - `runtime/colour_vision.c/.h`: the three Machado matrices and `colour_vision_matrix(float m[9])`, false when off.
 - `runtime/ui/game_options.mm`: the two rows at the top of the `P_ACCESS` items (before God mode). The type's
   description names the chosen type; the strength row is always shown.
@@ -128,7 +128,7 @@ The correction runs on the final picture, after the game has drawn its HUD and m
 
 ### Testing
 
-- Developer simulation mode: `SAVAGEWIND_CVD_SIMULATE=protan|deutan|tritan[:<percent>]` shows the picture as a
+- Developer simulation mode: `RHOAM_CVD_SIMULATE=protan|deutan|tritan[:<percent>]` shows the picture as a
   dichromat sees it, after the correction if one is on. It is meant for auditing the cues above (the rows marked
   "verify") and for before / after screenshots.
 - Done 2026-11-15 (Windows, hidden runs, Great Plateau, 60 fps cap): the setting is read and saved back; the run
@@ -156,7 +156,7 @@ Not needed for the first version; considered after testers try the filter.
 - The models are approximations, and real CVD varies from person to person; the strength slider and tester feedback
   cover this.
 - At full strength the picture looks different from the game's art; some players will prefer a lower strength.
-- The correction runs after the colour grading and the Savage Wind LUT, which are on by default; the two compose,
+- The correction runs after the colour grading and the Rhoam LUT, which are on by default; the two compose,
   but testers should judge them together.
 - Off by default, and the Off path is unchanged, so players who do not use it are not affected.
 

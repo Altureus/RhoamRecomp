@@ -72,7 +72,7 @@ static bool writable(const char *dir) {
 
 static void fail(const char *msg) {
     fprintf(stderr, "%s\n", msg);
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Savage Wind", msg, NULL);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Rhoam", msg, NULL);
     exit(1);
 }
 
@@ -81,7 +81,7 @@ bool rt_dev_mode(void) { return g_dev; }
 
 // The data root as rules 1-3 of paths.h choose it, from the starting folder and the executable's folder.
 static void choose_root(char *root, size_t n, bool *dev, const char *start, const char *exe_dir) {
-    const char *env = getenv("SAVAGEWIND_DATA_ROOT");
+    const char *env = getenv("RHOAM_DATA_ROOT");
     if (dev) *dev = false;
     if (env && *env) snprintf(root, n, "%s", env);
     else if (is_dir("extracted")) {  // dev / portable: as before
@@ -91,11 +91,11 @@ static void choose_root(char *root, size_t n, bool *dev, const char *start, cons
 #ifdef _WIN32
         snprintf(root, n, "%s", exe_dir);
 #elif defined(__linux__)
-        // (the AppImage is read-only): $XDG_DATA_HOME/savagewind, ~/.local/share/savagewind by default
+        // (the AppImage is read-only): $XDG_DATA_HOME/rhoam, ~/.local/share/rhoam by default
         const char *xdg = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
         (void)exe_dir;
-        if (xdg && *xdg == '/') snprintf(root, n, "%s/savagewind", xdg);
-        else snprintf(root, n, "%s/.local/share/savagewind", home && *home ? home : "/tmp");
+        if (xdg && *xdg == '/') snprintf(root, n, "%s/rhoam", xdg);
+        else snprintf(root, n, "%s/.local/share/rhoam", home && *home ? home : "/tmp");
 #else
         const char *home = getenv("HOME");
         (void)exe_dir;
@@ -128,11 +128,11 @@ void rt_paths_init(void) {
     char msg[1400];
     if (!is_dir(root) || !writable(root) || chdir(root) != 0) {
 #ifdef _WIN32
-        snprintf(msg, sizeof msg, "Savage Wind can't write to its folder:\n%s\n\nIt keeps game files, saves and settings "
-                 "next to the program. Move the \"Savage Wind\" folder somewhere you can write to (e.g. Documents or "
+        snprintf(msg, sizeof msg, "Rhoam can't write to its folder:\n%s\n\nIt keeps game files, saves and settings "
+                 "next to the program. Move the \"Rhoam\" folder somewhere you can write to (e.g. Documents or "
                  "Desktop, not Program Files) and start it again.", root);
 #else
-        snprintf(msg, sizeof msg, "Savage Wind can't write to its data folder:\n%s", root);
+        snprintf(msg, sizeof msg, "Rhoam can't write to its data folder:\n%s", root);
 #endif
         fail(msg);
     }
@@ -150,7 +150,7 @@ bool rt_resource(const char *name, const char *dev_rel, char *out, size_t n) {
     }
     if (dev_rel) {
         snprintf(c[2], sizeof c[2], "%s" SEP "%s", g_start, dev_rel);
-        snprintf(c[3], sizeof c[3], "%s" SEP ".." SEP "%s", g_exe_dir, dev_rel);  // build/savagewind -> repo root
+        snprintf(c[3], sizeof c[3], "%s" SEP ".." SEP "%s", g_exe_dir, dev_rel);  // build/rhoam -> repo root
     }
     for (int i = 0; i < 4; i++)
         if (c[i][0] && exists(c[i])) return (size_t)snprintf(out, n, "%s", c[i]) < n;  // (as is: a venv python must stay a link)

@@ -45,7 +45,7 @@ void hle_longjmp(Cpu *c) {
     if (!s) FATAL("[setjmp] longjmp to %llx: no setjmp of it on this thread (lr=%llx)\n", gbuf, c->x[30]);
     if (LD64(gbuf + 0x68) != s->gsp)
         FATAL("[setjmp] longjmp to %llx: its sp %llx isn't the setjmp's %llx\n", gbuf, LD64(gbuf + 0x68), s->gsp);
-    if (g_longjmps++ < 8 || ENV("SAVAGEWIND_LOG_LONGJMP"))
+    if (g_longjmps++ < 8 || ENV("RHOAM_LOG_LONGJMP"))
         LOG("[setjmp] longjmp to %llx val %u (lr=%llx, back to %llx)\n", gbuf, val, c->x[30], LD64(gbuf + 0x58));
     for (int r = 19; r <= 30; r++) c->x[r] = LD64(gbuf + 8 * (r - 19));
     c->sp = s->gsp;
@@ -54,15 +54,15 @@ void hle_longjmp(Cpu *c) {
     longjmp(s->hb, 1);
 }
 
-// SAVAGEWIND_LOG_JPEG=1: log each nn::image::JpegEncoder::Encode (its image, quality, output room and result: the
-// autosave's caption.jpg goes through it); SAVAGEWIND_LOG_JPEG=dump also saves the first image's pixels to
+// RHOAM_LOG_JPEG=1: log each nn::image::JpegEncoder::Encode (its image, quality, output room and result: the
+// autosave's caption.jpg goes through it); RHOAM_LOG_JPEG=dump also saves the first image's pixels to
 // build/jpeg_in.raw. JpegEncoder: pixels at +0x18, pixel format +0x20, width/height +0x24, quality +0x30.
 static GuestFn jpeg_encode;
 static void jpeg_encode_logged(Cpu *c) {
     uint64_t self = c->x[0], out_size = c->x[1], room = c->x[3];
     uint32_t w = LD32(self + 0x24), h = LD32(self + 0x28);
     static int dumped;
-    if (!dumped && !strcmp(ENV("SAVAGEWIND_LOG_JPEG"), "dump")) {
+    if (!dumped && !strcmp(ENV("RHOAM_LOG_JPEG"), "dump")) {
         FILE *f = fopen("build/jpeg_in.raw", "wb");
         if (f) { fwrite((void *)(uintptr_t)LD64(self + 0x18), 4, (size_t)w * h, f); fclose(f); }
         dumped = 1;
@@ -81,7 +81,7 @@ static void jpeg_encode_logged(Cpu *c) {
 }
 
 void jpeg_debug_init(void) {
-    if (!ENV("SAVAGEWIND_LOG_JPEG") || jpeg_encode) return;
+    if (!ENV("RHOAM_LOG_JPEG") || jpeg_encode) return;
     uint64_t a = guest_sym("_ZN2nn5image11JpegEncoder6EncodeEPmPvmPNS0_11ExifBuilderE");
     if (!(jpeg_encode = dispatch_lookup(a))) return;
     hle_override(a, jpeg_encode_logged, "JpegEncoder::Encode");

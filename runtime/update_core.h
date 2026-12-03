@@ -55,7 +55,7 @@ const UcFile *uc_manifest_find(const UcManifest *m, const char *path);  // case-
 // (":"), no backslashes, no name Windows reserves (CON, NUL, COM1...), none ending in a dot or a space.
 bool uc_path_safe(const char *path);
 
-// The folder a release's zip keeps everything in, "Savage Wind/": path without it, NULL if path isn't inside it.
+// The folder a release's zip keeps everything in, "Rhoam/": path without it, NULL if path isn't inside it.
 const char *uc_strip_top(const char *zip_path);
 
 // hex (2n digits, either case) to n bytes. false: anything else.

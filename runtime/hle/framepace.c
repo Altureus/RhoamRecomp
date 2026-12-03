@@ -14,7 +14,7 @@
 //   - The menus' input timing counts frames: holding a direction on a value steps it every 6 frames on the title
 //     screen (0.2 s at 30 fps, 0.1 s at 120). The paused game (pause menu, map: the state at 0x7001cb48a4 is 2, 0
 //     while playing) updates VFR twice a frame.
-// So the game already runs at any frame rate as long as VFR is told how long a frame really took. Savage Wind:
+// So the game already runs at any frame rate as long as VFR is told how long a frame really took. Rhoam:
 //   - paces the presents at the chosen rate on a steady grid (present_pace, framepace_period_ns; Off: 360 fps at
 //     most, FPS_CEILING; with VSync On or Adaptive a little under the display's refresh rate), and skips the frame
 //     loop's vsync wait (rt_frame_wait, tools/patches.py);
@@ -27,19 +27,19 @@
 //     game down, as on the console, instead of taking steps big enough to break the physics;
 //   - runs the menus (the title screen, the pause menu and the map) and the events (cutscenes, talks) at the chosen
 //     frame rate too, as Cemu's FPS++ does: the menus' speed follows the frame's length (rt_gui_speed, below), and
-//     movies are paced by their pictures' time (movie.c). SAVAGEWIND_MENU_FPS / SAVAGEWIND_EVENT_FPS hold them at a
+//     movies are paced by their pictures' time (movie.c). RHOAM_MENU_FPS / RHOAM_EVENT_FPS hold them at a
 //     rate (30: the console's; some events' waits count frames);
 //   - steps the controllers' hold counters by the frame's length (CONTROLLER_STEP, below).
 // Test and debug switches:
-//   SAVAGEWIND_FPS=<n>             frame rate instead of the setting (0: no limit)
-//   SAVAGEWIND_FRAMEPACE=0         the game's own pacing and clock (its 30 / 20 fps, as before)
-//   SAVAGEWIND_MOVIE_FPS=<n>       frame rate while a movie plays (default: the chosen one, the pictures paced by
-//                                  their time; with SAVAGEWIND_MOVIE_PACE=0 the movie's own; 0: the chosen one)
-//   SAVAGEWIND_MENU_FPS=<n>        frame rate in the menus (default 0: the chosen one; 30: the console's)
-//   SAVAGEWIND_EVENT_FPS=<n>       frame rate in the events (default 0: the chosen one; 30: the console's)
-//   SAVAGEWIND_LOG_FRAMEPACE=<n>   every n clock updates: target, frame length, VFR ratio and interval
-//   SAVAGEWIND_NO_CONTROLLER_STEP=1  the controllers count presented frames (as the game does)
-//   SAVAGEWIND_GLIDE_DECAY=0       keep the paraglider's per-update velocity changes unscaled (guest behaviour) at
+//   RHOAM_FPS=<n>             frame rate instead of the setting (0: no limit)
+//   RHOAM_FRAMEPACE=0         the game's own pacing and clock (its 30 / 20 fps, as before)
+//   RHOAM_MOVIE_FPS=<n>       frame rate while a movie plays (default: the chosen one, the pictures paced by
+//                                  their time; with RHOAM_MOVIE_PACE=0 the movie's own; 0: the chosen one)
+//   RHOAM_MENU_FPS=<n>        frame rate in the menus (default 0: the chosen one; 30: the console's)
+//   RHOAM_EVENT_FPS=<n>       frame rate in the events (default 0: the chosen one; 30: the console's)
+//   RHOAM_LOG_FRAMEPACE=<n>   every n clock updates: target, frame length, VFR ratio and interval
+//   RHOAM_NO_CONTROLLER_STEP=1  the controllers count presented frames (as the game does)
+//   RHOAM_GLIDE_DECAY=0       keep the paraglider's per-update velocity changes unscaled (guest behaviour) at
 //                                  all four stick-gated sites: fsub (+0x181c / +0x1824) and their fadd mirrors;
 //                                  default: scale all four by the frame ratio (experimental, confirmed in game)
 #include <math.h>
@@ -70,7 +70,7 @@ static int env_int(const char *name, int def) {
 
 bool framepace_on(void) {
     static int on = -1;
-    if (on < 0) on = env_int("SAVAGEWIND_FRAMEPACE", 1) != 0;
+    if (on < 0) on = env_int("RHOAM_FRAMEPACE", 1) != 0;
     return on;
 }
 
@@ -248,11 +248,11 @@ bool framepace_cap30_toggle(void) { return g_cap30 = !g_cap30; }
 
 int framepace_target(void) {
     static int forced = -2, movie = -2, menu = -2, event = -2;
-    if (forced == -2) forced = env_int("SAVAGEWIND_FPS", -1);
+    if (forced == -2) forced = env_int("RHOAM_FPS", -1);
     extern bool movie_paced(void);
-    if (movie == -2) movie = env_int("SAVAGEWIND_MOVIE_FPS", movie_paced() ? 0 : -1);  // (-1: the movie's own frame rate)
-    if (menu == -2) menu = env_int("SAVAGEWIND_MENU_FPS", 0);
-    if (event == -2) event = env_int("SAVAGEWIND_EVENT_FPS", 0);
+    if (movie == -2) movie = env_int("RHOAM_MOVIE_FPS", movie_paced() ? 0 : -1);  // (-1: the movie's own frame rate)
+    if (menu == -2) menu = env_int("RHOAM_MENU_FPS", 0);
+    if (event == -2) event = env_int("RHOAM_EVENT_FPS", 0);
     int fps = forced >= 0 ? forced : g_settings.fps_limit;
     if (fps < 0) fps = FPS_DEFAULT;
     if (movie != 0 && __atomic_load_n(&g_movie_playing, __ATOMIC_RELAXED) > 0) {
@@ -279,15 +279,15 @@ int framepace_target(void) {
 static double vsync_cap(void) {
     if (g_settings.vsync != VSYNC_ON && g_settings.vsync != VSYNC_ADAPTIVE) return 0;
     double hz = winsize_refresh_rate();
-    // SAVAGEWIND_VSYNC_MARGIN=0: the cap at the refresh rate itself. The margin is for VRR; on a fixed-rate display (the
+    // RHOAM_VSYNC_MARGIN=0: the cap at the refresh rate itself. The margin is for VRR; on a fixed-rate display (the
     // Steam Deck in Game Mode) it only costs frames: 87.6 shown at 89.9 Hz
     static int margin = -1;
 #ifdef __APPLE__
     // macOS: no VRR for the game's window (MoltenVK's FIFO / Metal's display sync show at the panel's fixed rate), so
     // no margin: 59 under FIFO at 60 Hz repeated a frame every second, a wiggle in the frame times (MacBook Air)
-    if (margin < 0) margin = getenv("SAVAGEWIND_VSYNC_MARGIN") && atoi(getenv("SAVAGEWIND_VSYNC_MARGIN")) != 0;
+    if (margin < 0) margin = getenv("RHOAM_VSYNC_MARGIN") && atoi(getenv("RHOAM_VSYNC_MARGIN")) != 0;
 #else
-    if (margin < 0) margin = !getenv("SAVAGEWIND_VSYNC_MARGIN") || atoi(getenv("SAVAGEWIND_VSYNC_MARGIN")) != 0;
+    if (margin < 0) margin = !getenv("RHOAM_VSYNC_MARGIN") || atoi(getenv("RHOAM_VSYNC_MARGIN")) != 0;
 #endif
     if (!margin) return hz >= 30 ? hz : 0;
     return hz >= 30 ? hz - hz * hz / 3600 : 0;
@@ -330,13 +330,13 @@ static int g_grid_streak;        // presents in a row that kept the pace
 
 // A loading screen up for minutes (#438: stuck after a Divine Beast's cutscene, the screen running, no error): what each
 // of the game's threads waits for goes to the log, at 90 s and again at 210 s of the same loading screen, so a player's
-// log shows where it stopped. SAVAGEWIND_LOAD_WATCH=<seconds> for the first dump, 0 off.
+// log shows where it stopped. RHOAM_LOAD_WATCH=<seconds> for the first dump, 0 off.
 static void load_watch(uint64_t t) {
     extern void kernel_dump_threads(void);  // runtime/kernel.c
     static int first = -1;
     static uint64_t since;
     static int dumps;
-    if (first < 0) first = env_int("SAVAGEWIND_LOAD_WATCH", 90);
+    if (first < 0) first = env_int("RHOAM_LOAD_WATCH", 90);
     if (!first || !framepace_loading_ui()) { since = 0; dumps = 0; return; }
     if (!since) since = t;
     uint64_t at = (uint64_t)(first + 120 * dumps) * 1000000000ull;
@@ -369,17 +369,17 @@ void framepace_presented(uint64_t t, bool on_grid) {
     g_step = step < least ? least : step > 1.5f ? 1.5f : step;
     g_grid_streak = on_grid ? g_grid_streak + 1 : 0;
     static int fixed = -1;
-    if (fixed < 0) fixed = env_int("SAVAGEWIND_NO_CONTROLLER_STEP", 0);
+    if (fixed < 0) fixed = env_int("RHOAM_NO_CONTROLLER_STEP", 0);
     if (!fixed) *(float *)(uintptr_t)CONTROLLER_STEP = g_step * menu_speed_mult();
 }
 
 // The menus' speed: every frame the game sets a GUI speed to its integer interval x 0.5: 1 at 30 fps, 0.5 at 60, and
 // never lower, so the menus' cursor and animations ran faster above 60 fps (and at 60 when the interval follows the
 // frame rate). It becomes the frame's length in console frames, as Cemu's FPS++ does on the Wii U.
-// SAVAGEWIND_NO_GUI_SPEED=1: the game's own.
+// RHOAM_NO_GUI_SPEED=1: the game's own.
 float rt_gui_speed(float game) {
     static int off = -1;
-    if (off < 0) off = env_int("SAVAGEWIND_NO_GUI_SPEED", 0);
+    if (off < 0) off = env_int("RHOAM_NO_GUI_SPEED", 0);
     float base = off || !framepace_on() ? game : g_step;
     return base * menu_speed_mult();
 }
@@ -411,10 +411,10 @@ uint32_t rt_day_cycle_step(uint32_t bits) {
 }
 
 // An arrow's gravity in its fall, added once per update (tools/patches.py _arrow_gravity, #144): per console frame.
-// SAVAGEWIND_LOG_ARROW=1 logs each falling arrow's update (time, velocity before it).
+// RHOAM_LOG_ARROW=1 logs each falling arrow's update (time, velocity before it).
 float rt_arrow_gravity(uint64_t arrow, float g) {
     static int log = -1;
-    if (log < 0) log = env_int("SAVAGEWIND_LOG_ARROW", 0);
+    if (log < 0) log = env_int("RHOAM_LOG_ARROW", 0);
     if (log > 0)
         LOG("[arrow] %.3f s %#llx ratio %.3f gravity %.2f velocity %.2f %.2f %.2f\n", plat_now_ns() / 1e9,
             (unsigned long long)arrow, g_frame_ratio, g, VF(float, arrow, 0x110), VF(float, arrow, 0x114),
@@ -425,11 +425,11 @@ float rt_arrow_gravity(uint64_t arrow, float g) {
 // The paraglider's stick-gated update subtracts its OverSpeedDec parameter from velocity +0x181c / +0x1824 once per
 // guest update, with no time step (1.9.0 0x7000c866f0 / 0x7000c867b4): above 30 fps that bleeds a windbomb launch's
 // momentum ~9x faster than at 30. The subtraction is scaled by the frame's length in console frames by default;
-// SAVAGEWIND_GLIDE_DECAY=0 restores the guest's unscaled subtraction. At 30 fps (ratio 1) both are the guest's own
+// RHOAM_GLIDE_DECAY=0 restores the guest's unscaled subtraction. At 30 fps (ratio 1) both are the guest's own
 // subtraction, bit for bit. The symmetric fix has been confirmed working in game.
 float rt_glide_overspeed_dec(float v, float dec) {
     static int on = -1;
-    if (on < 0) on = env_int("SAVAGEWIND_GLIDE_DECAY", 1) != 0;
+    if (on < 0) on = env_int("RHOAM_GLIDE_DECAY", 1) != 0;
     if (!on) return v - dec;
     return v - dec * g_frame_ratio;
 }
@@ -438,11 +438,11 @@ float rt_glide_overspeed_dec(float v, float dec) {
 // that target, the guest ADDS OverSpeedDec instead of subtracting it (1.9.0 0x7000c86718 / 0x7000c867dc). Scaling
 // the addition by the frame's length makes both directions agree; without it the negative component still loses
 // momentum at the raw rate while the positive one is scaled. The SAME read-once option controls all four sites:
-// SAVAGEWIND_GLIDE_DECAY=0 restores the guest's unscaled addition. At 30 fps (ratio 1) both are bit for bit the
+// RHOAM_GLIDE_DECAY=0 restores the guest's unscaled addition. At 30 fps (ratio 1) both are bit for bit the
 // guest's own addition. No sign/abs logic; the symmetric fix has been confirmed working in game.
 float rt_glide_overspeed_add(float v, float dec) {
     static int on = -1;
-    if (on < 0) on = env_int("SAVAGEWIND_GLIDE_DECAY", 1) != 0;
+    if (on < 0) on = env_int("RHOAM_GLIDE_DECAY", 1) != 0;
     if (!on) return v + dec;
     return v + dec * g_frame_ratio;
 }
@@ -454,22 +454,22 @@ float rt_glide_overspeed_add(float v, float dec) {
 // hinges: Oman Au's doors opened in 1 of 5 tries with 12 a step at 120 fps (1440 a second), and every time with 1, 6
 // (720) or the game's count, also at ~190 fps. So up to ~75 fps the runtime gives 6 / sqrt(delta frame) (6 at 30, 8.5
 // at 60: the door opens, the cucco 0.64), above that 1 (90 fps: cucco 0.61, 120-140: 0.59, the doors open). (The
-// border is past 60 so that 60 fps, whose delta frame wobbles around 0.5, keeps one count.) SAVAGEWIND_SOLVER_STEPS=0:
+// border is past 60 so that 60 fps, whose delta frame wobbles around 0.5, keeps one count.) RHOAM_SOLVER_STEPS=0:
 // the game's count.
 float rt_solver_steps(float delta_frame, float per_frame) {
     static int keep = -1;
-    if (keep < 0) keep = env_int("SAVAGEWIND_SOLVER_STEPS", 1) != 0;
+    if (keep < 0) keep = env_int("RHOAM_SOLVER_STEPS", 1) != 0;
     if (!keep || delta_frame <= 0 || delta_frame >= 1) return delta_frame * per_frame;
     return delta_frame >= 0.4f ? per_frame / sqrtf(delta_frame) : 1.0f;
 }
 
 // Keyframed bodies' turn (tools/patches.py _kf_angle, #209): the angle of a keyframed body's turn toward its target,
 // 2 atan2(|xyz|, |w|) of the turn's quaternion at q (x, y, z, w) instead of the game's 2 acos(|w|), which reads turns
-// under about a milliradian (a Divine Beast's floor over one 120 fps frame) as none. SAVAGEWIND_KF_ANGLE=0: the game's.
+// under about a milliradian (a Divine Beast's floor over one 120 fps frame) as none. RHOAM_KF_ANGLE=0: the game's.
 static int g_kf_angle = -1;
 float rt_kf_angle(uint64_t q) {
     const float *v = (const float *)(uintptr_t)q;
-    if (g_kf_angle < 0) g_kf_angle = env_int("SAVAGEWIND_KF_ANGLE", 1) != 0;
+    if (g_kf_angle < 0) g_kf_angle = env_int("RHOAM_KF_ANGLE", 1) != 0;
     float w = fabsf(v[3]);
     if (!g_kf_angle) return w >= 1.0f ? 0.0f : 2.0f * acosf(w);
     return 2.0f * atan2f(sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), w);
@@ -492,7 +492,7 @@ float rt_kf_angle(uint64_t q) {
 // console frames (at most 1): the multiplier to the power r and the sleep speed x r, since what a step adds to a body's
 // speed is in proportion to its length; a body is slowed as much a second as on the console and stopped when it would be
 // there, and the steps between two console frames still damp what's held between pushes (a floor switch Link stands on).
-// SAVAGEWIND_PHYS_TICK=0: every step and the game's values (as before).
+// RHOAM_PHYS_TICK=0: every step and the game's values (as before).
 #define PHYS_WORLDS 8
 #define PHYS_SOLVER_INFO 0x2b0  // hkpWorld: its hkpSolverInfo (what the bodies' check is handed)
 #define PHYS_CLASSES 0x314      // hkpWorld: the solver's 6 deactivation classes, 0x20 bytes each
@@ -528,7 +528,7 @@ static PhysWorld *phys_world(uint64_t world, bool add) {
 // A world's step (its deactivation counter's update): whether it completes a console frame (the counter and the
 // checks go on), with the solver's slowing and stopping scaled to the step
 int rt_phys_tick(uint64_t world) {
-    if (g_phys_tick < 0) g_phys_tick = env_int("SAVAGEWIND_PHYS_TICK", 1) != 0;
+    if (g_phys_tick < 0) g_phys_tick = env_int("RHOAM_PHYS_TICK", 1) != 0;
     if (!g_phys_tick) return 1;
     PhysWorld *p = phys_world(world, true);
     if (!p) return 1;
@@ -561,10 +561,10 @@ int rt_phys_ticked(uint64_t solver_info) {
 // (0.169 at 120 fps, measured; rt_rail_point_radius has why the point was that close), and the walk ended halfway, Link
 // standing still for the rest of the scene. The game's other end test (2 x speed x delta frame) already follows the step;
 // this one now does too: one frame of walking at the frame's length, at most a console frame's, so 30 fps (and slower)
-// keeps the game's test. SAVAGEWIND_DEMO_ARRIVE=0: the game's own.
+// keeps the game's test. RHOAM_DEMO_ARRIVE=0: the game's own.
 float rt_demo_move_arrive(float speed, float delta_frame) {
     static int on = -1;
-    if (on < 0) on = env_int("SAVAGEWIND_DEMO_ARRIVE", 1) != 0;
+    if (on < 0) on = env_int("RHOAM_DEMO_ARRIVE", 1) != 0;
     if (!on || !(delta_frame > 0) || delta_frame >= 1) return speed;
     return speed * delta_frame;
 }
@@ -577,10 +577,10 @@ float rt_demo_move_arrive(float speed, float delta_frame) {
 // at 180 fps) 0.03 m, under the move's own end test (the distance growing again within two frames of walking), and the
 // walk out of the Shrine of Resurrection ended at the rail's first node, Link standing still for the rest of the scene.
 // The radius is at least the console's 1 m, so the point waits at the distance it does at 30 fps; slower than 30 fps
-// keeps the game's larger one. SAVAGEWIND_RAIL_RADIUS=0: the game's own.
+// keeps the game's larger one. RHOAM_RAIL_RADIUS=0: the game's own.
 float rt_rail_point_radius(float radius) {
     static int on = -1;
-    if (on < 0) on = env_int("SAVAGEWIND_RAIL_RADIUS", 1) != 0;
+    if (on < 0) on = env_int("RHOAM_RAIL_RADIUS", 1) != 0;
     return on && radius < 1.0f ? 1.0f : radius;
 }
 
@@ -588,10 +588,10 @@ float rt_rail_point_radius(float radius) {
 // (a 60 fps frame), and every sound timer and fade steps by it: above 60 fps the sound's clock ran ahead of the game's
 // (x1.6 at ~95 fps, x2 at 120), and the field battle music started each segment while the last one still played. The
 // floor is 0.5 x the frame's length in console frames: the console's at 30 fps (slow motion floored as there), the
-// frame's own length above. SAVAGEWIND_SND_FRAME_FLOOR=0: the game's 0.5.
+// frame's own length above. RHOAM_SND_FRAME_FLOOR=0: the game's 0.5.
 float rt_snd_frame_floor(void) {
     static int keep = -1;
-    if (keep < 0) keep = env_int("SAVAGEWIND_SND_FRAME_FLOOR", 1) != 0;
+    if (keep < 0) keep = env_int("RHOAM_SND_FRAME_FLOOR", 1) != 0;
     return keep && framepace_on() ? 0.5f * g_frame_ratio : 0.5f;
 }
 
@@ -600,18 +600,18 @@ uint64_t framepace_game_frame(void) { return __atomic_load_n(&game_frames, __ATO
 // Experimental #305: the surf controller can still report contact on the update after takeoff at 120 fps.
 // Removing its previous 11-unit boost then can cancel the jump. Protect takeoff for one console frame, with
 // one impulse only. Lower rates keep the original path. This hypothesis still needs in-game validation.
-// SAVAGEWIND_SURF_TAKEOFF=0 disables it; SAVAGEWIND_LOG_SURF=1 logs launch/contact/timeout transitions.
+// RHOAM_SURF_TAKEOFF=0 disables it; RHOAM_LOG_SURF=1 logs launch/contact/timeout transitions.
 static struct {
     uint64_t controller, frame;
     float remaining;  // console frames, at most 1/30 second (not presented-frame counts)
 } surf_takeoff;
 
 static int surf_takeoff_enabled(void) {
-    return framepace_on() && env_int("SAVAGEWIND_SURF_TAKEOFF", 1) != 0;
+    return framepace_on() && env_int("RHOAM_SURF_TAKEOFF", 1) != 0;
 }
 
 static void surf_takeoff_log(const char *event) {
-    if (env_int("SAVAGEWIND_LOG_SURF", 0))
+    if (env_int("RHOAM_LOG_SURF", 0))
         LOG("[surf] %s controller %#llx frame %llu ratio %.4f grace %.4f\n", event,
             (unsigned long long)surf_takeoff.controller, (unsigned long long)surf_takeoff.frame,
             g_frame_ratio, surf_takeoff.remaining);
@@ -693,7 +693,7 @@ void rt_vfr_update(uint64_t vfr) {
     }
     extern bool nvn_timeline(void);
     if (nvn_timeline()) LOG("[tl] %.3f %x vfr\n", plat_now_ns() / 1e6, kernel_current_thread_handle());
-    extern uint64_t g_fs_vfr;  // (SAVAGEWIND_FRAME_LOG=2, nvn/objects.c)
+    extern uint64_t g_fs_vfr;  // (RHOAM_FRAME_LOG=2, nvn/objects.c)
     g_fs_vfr = plat_now_ns();
     extern void freecam_frame(void);  // (hle/freecam.c)
     freecam_frame();
@@ -714,7 +714,7 @@ void rt_vfr_update(uint64_t vfr) {
     static uint32_t last_iv;
     static int log_every = -1;
     static uint64_t nframe;
-    if (log_every < 0) log_every = env_int("SAVAGEWIND_LOG_FRAMEPACE", 0);
+    if (log_every < 0) log_every = env_int("RHOAM_LOG_FRAMEPACE", 0);
     uint64_t now = plat_now_ns();
     double s = last_t && now > last_t ? (now - last_t) / 1e9 : 1.0 / 30;
     last_t = now;
@@ -745,11 +745,11 @@ void rt_vfr_update(uint64_t vfr) {
         last_step = step;
         ratio = (float)(step * 30);
     }
-    {   // (testing) SAVAGEWIND_DEBUG_FIXED_STEP=<fps>: the game's step is always that frame rate's, whatever the real
+    {   // (testing) RHOAM_DEBUG_FIXED_STEP=<fps>: the game's step is always that frame rate's, whatever the real
         // one: its logic runs as at that rate (slower or faster than real time), for frame-rate bugs a PC can't reach
         static double fixed = -1;
         if (fixed < 0) {
-            const char *e = getenv("SAVAGEWIND_DEBUG_FIXED_STEP");
+            const char *e = getenv("RHOAM_DEBUG_FIXED_STEP");
             fixed = e && atof(e) > 0 ? atof(e) : 0;
             if (fixed > 0) LOG("[framepace] the game's step fixed at %.1f fps (testing)\n", fixed);
         }
@@ -791,27 +791,27 @@ void rt_vfr_update(uint64_t vfr) {
 }
 
 // ------------------------------------------------------------------ test scripts, the clock probe, the screens
-// SAVAGEWIND_SCRIPT_CLOCK=1: SAVAGEWIND_INPUT and SAVAGEWIND_SHOT_AT count 30ths of a second (the console's frames)
+// RHOAM_SCRIPT_CLOCK=1: RHOAM_INPUT and RHOAM_SHOT_AT count 30ths of a second (the console's frames)
 // instead of presented frames, so one script drives the game the same way at any frame rate: each presented frame
 // adds its length x 30, at most 1.5 (a load's long frames count like the console's).
-static double g_script_t;  // (SAVAGEWIND_SCRIPT_CLOCK: the script frames so far)
+static double g_script_t;  // (RHOAM_SCRIPT_CLOCK: the script frames so far)
 uint64_t framepace_script_now(void) { return (uint64_t)g_script_t; }
 
 uint64_t framepace_script_frame(uint64_t presented) {
     static int on = -1;
     double t = g_script_t;
     static uint64_t last;
-    if (on < 0) on = env_int("SAVAGEWIND_SCRIPT_CLOCK", 0) != 0;
+    if (on < 0) on = env_int("RHOAM_SCRIPT_CLOCK", 0) != 0;
     if (!on) return presented;
     uint64_t now = plat_now_ns();
     double units = last ? (now - last) / 1e9 * 30 : 1;
     last = now;
     t += units > 1.5 ? 1.5 : units;
     g_script_t = t;
-    {   // (debug) SAVAGEWIND_DUMP_DATA_AT=<frame>,...: main's .data and .bss -> build/data_<frame>.bin
+    {   // (debug) RHOAM_DUMP_DATA_AT=<frame>,...: main's .data and .bss -> build/data_<frame>.bin
         static const char *next;
         static int init;
-        if (!init) init = 1, next = getenv("SAVAGEWIND_DUMP_DATA_AT");
+        if (!init) init = 1, next = getenv("RHOAM_DUMP_DATA_AT");
         if (next && *next && (uint64_t)t >= strtoull(next, NULL, 10)) {
             char path[64];
             snprintf(path, sizeof path, "build/data_%llu.bin", (unsigned long long)t);
@@ -824,7 +824,7 @@ uint64_t framepace_script_frame(uint64_t presented) {
     return (uint64_t)t;
 }
 
-// SAVAGEWIND_CLOCK_PROBE=<ms>: every <ms> of real time, a "[clock]" line with what the frame rate must not change:
+// RHOAM_CLOCK_PROBE=<ms>: every <ms> of real time, a "[clock]" line with what the frame rate must not change:
 // seconds since the probe started, frames, the game's own time (its delta frames summed, 1/30 s each, slow motion
 // included), the time of day (TimeMgr, 0..360 = 24 h: one in-game minute is 0.25), Link's position and stamina
 // (1000 a wheel): ksys::world::Manager [world_mgr] (+0x5c0 count, +0x5c8 its managers; [0] = TimeMgr, the time at
@@ -833,7 +833,7 @@ static void clock_probe(uint64_t vfr) {
     static int every = -1;
     static uint64_t t0, next, frames;
     static double game;
-    if (every < 0) every = env_int("SAVAGEWIND_CLOCK_PROBE", 0);
+    if (every < 0) every = env_int("RHOAM_CLOCK_PROBE", 0);
     if (every <= 0) return;
     frames++;
     game += VF(float, vfr, 0x98);  // (core 0's delta frame of the frame that just ended)
@@ -858,11 +858,11 @@ static void clock_probe(uint64_t vfr) {
         now / 1e9);
 }
 
-// SAVAGEWIND_LOG_SCREENS=1: the pause state and the game's UI screens that exist (their ids), each time they change
+// RHOAM_LOG_SCREENS=1: the pause state and the game's UI screens that exist (their ids), each time they change
 static void log_screens(void) {
     static int on = -1;
     static char last[1024];
-    if (on < 0) on = env_int("SAVAGEWIND_LOG_SCREENS", 0);
+    if (on < 0) on = env_int("RHOAM_LOG_SCREENS", 0);
     if (!on) return;
     uint64_t mgr = *(uint64_t *)(uintptr_t)g_site.screen_mgr;
     if (!mgr) return;

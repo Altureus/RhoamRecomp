@@ -51,7 +51,7 @@ static std::vector<unsigned char> button_mask(int kind) {
 
 int main(int argc, char **argv) {
     assert(argc == 2);
-    unsetenv("SAVAGEWIND_ROMFS_OVERLAY");
+    unsetenv("RHOAM_ROMFS_OVERLAY");
     bind_reset(BIND_DEV_PAD);
     bind_reset(BIND_DEV_KEY);
     g_settings.button_icons = ICONS_NINTENDO;
@@ -133,14 +133,14 @@ int main(int argc, char **argv) {
     FILE *replacement = fopen(file.c_str(), "wb");
     assert(replacement && fwrite("synthetic", 1, 9, replacement) == 9);
     fclose(replacement);
-    setenv("SAVAGEWIND_ROMFS_OVERLAY", overlay, 1);
+    setenv("RHOAM_ROMFS_OVERLAY", overlay, 1);
     ImGui::CreateContext();
     atlas = ImGui::GetIO().Fonts;
     atlas->AddFontDefault();
     quick_hint_fonts_load(atlas, &text, &buttons);
     assert(!text && !buttons);
     ImGui::DestroyContext();
-    unsetenv("SAVAGEWIND_ROMFS_OVERLAY");
+    unsetenv("RHOAM_ROMFS_OVERLAY");
     assert(!unlink(file.c_str()) && !rmdir(directory.c_str()) && !rmdir(overlay));
     puts("ok: bitmap text, Cyrillic, four icon families, pad/key/mouse remaps, Auto, modified sheets and overlay precedence");
 }

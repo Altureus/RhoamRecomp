@@ -1,4 +1,4 @@
-// (profiling) Sampling profiler for Windows. SAVAGEWIND_SAMPLE=<start s>:<seconds>[:<interval us>] suspends every
+// (profiling) Sampling profiler for Windows. RHOAM_SAMPLE=<start s>:<seconds>[:<interval us>] suspends every
 // guest thread each interval (default 1000 us) from <start> seconds after boot, for <seconds>, and records its host
 // call stack (x64 unwind data: the game library and the runtime both have it). The samples go to
 // build/samples.txt; tools/profile_samples.py turns them into self / inclusive time per function, recompiled game
@@ -202,7 +202,7 @@ const char *sampler_request(double seconds, unsigned interval_us) {
 }
 
 __attribute__((constructor)) static void sampler_start(void) {
-    const char *e = getenv("SAVAGEWIND_SAMPLE");
+    const char *e = getenv("RHOAM_SAMPLE");
     if (!e) return;
     double start = 0, secs = 0, us = 1000;
     sscanf(e, "%lf:%lf:%lf", &start, &secs, &us);

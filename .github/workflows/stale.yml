@@ -25,7 +25,7 @@ jobs:
           stale-issue-label: stale
           stale-issue-message: ""
           close-issue-message: >-
-            Closed because the information asked for above (savagewind.log, the latest release or game version 1.9.0)
+            Closed because the information asked for above (rhoam.log, the latest release or game version 1.9.0)
             didn't arrive within 24 hours. If you still see the bug, open a new issue with the bug report form and attach
-            savagewind.log (or the zip from Savage Wind Configuration > Make a problem report).
+            rhoam.log (or the zip from Rhoam Configuration > Make a problem report).
           close-issue-reason: not_planned

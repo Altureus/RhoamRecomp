@@ -1,15 +1,15 @@
-<p align="center"><img src="docs/media/banner.png" alt="Savage Wind" width="640"></p>
+<p align="center"><img src="docs/media/banner.png" alt="Rhoam" width="640"></p>
 
 <p align="center">
-  <a href="https://github.com/Revivedx/SavageWindRecomp/releases/latest"><b>Download</b></a> ·
+  <a href="https://github.com/Altureus/RhoamRecomp/releases/latest"><b>Download</b></a> ·
   <a href="#get-started">Get started</a> ·
   <a href="docs/STATUS.md">Status</a> ·
   <a href="docs/FAQ.md">FAQ</a> ·
-  <a href="https://github.com/Revivedx/SavageWindRecomp/issues">Issues</a> ·
+  <a href="https://github.com/Altureus/RhoamRecomp/issues">Issues</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-**Savage Wind Recomp** is a work-in-progress static recompilation of *The Legend of Zelda: Breath of the Wild*
+**Rhoam Recomp** is a work-in-progress static recompilation of *The Legend of Zelda: Breath of the Wild*
 (Nintendo Switch, version 1.9.0) into a native application for Windows and Linux, built from your own copy of the
 game.
 
@@ -19,7 +19,7 @@ game.
   <img src="https://i.imgur.com/z6dHHLP.jpg" alt="Screenshot of Savage Wind" width="24%">
   <img src="https://i.imgur.com/p12wEHG.jpg" alt="Screenshot of Savage Wind" width="24%">
 </p>
-<p align="center"><sub>Screenshots taken in Savage Wind. The game is © Nintendo; you need your own copy to run it.</sub></p>
+<p align="center"><sub>Screenshots taken in Savage Wind, which Rhoam is forked from. The game is © Nintendo; you need your own copy to run it.</sub></p>
 
 <p align="center"><img src="docs/media/progress/overall.svg" alt="Overall progress" width="420"></p>
 
@@ -59,7 +59,7 @@ game.
 - Button prompts that match your device
 - Save profiles, backups, a custom save folder, and Wii U / Cemu save import
 - Steam Deck and PC handhelds, and Add to Steam
-- One-click updates from Savage Wind Configuration
+- One-click updates from Rhoam Configuration
 - Mods: a mod loader with load order and conflicts, and [SWMM+](https://github.com/Revivedx/SWMMPlus), which ports
   Wii U and Switch 1.6.0 mods to 1.9.0 ([Mods](#mods))
 - 85 achievements, many with a reward: the items only amiibo figures drop
@@ -73,7 +73,7 @@ game.
 GPU with Vulkan 1.3, 8 GB of RAM (16 GB with integrated graphics), a 4-thread CPU with SSE4.2 (AVX2 runs faster) and
 about 20 GB of free disk space.
 
-1. Download the latest build from [Releases](https://github.com/Revivedx/SavageWindRecomp/releases/latest):
+1. Download the latest build from [Releases](https://github.com/Altureus/RhoamRecomp/releases/latest):
    - **Windows:** the file ending in `windows.zip`. Extract it to a folder you can write to, not Program Files.
    - **Linux and Steam Deck:** the file ending in `x86_64.AppImage`. Make it executable and run it
      ([docs/linux.md](docs/linux.md)).
@@ -81,10 +81,10 @@ about 20 GB of free disk space.
 2. Start it and choose the folder with your extracted game (`exefs/` and `romfs/`). Then choose **Set up game files**.
    It checks the version, copies the files and recompiles the game code once, about 15 minutes on a 12-thread CPU.
    Your own files aren't changed.
-3. Play. Settings and languages are in the game's Options. **Savage Wind Configuration** has your game files and the
+3. Play. Settings and languages are in the game's Options. **Rhoam Configuration** has your game files and the
    rest of the settings.
 
-**Updating:** from version 0.5.1 on, Savage Wind Configuration updates it in one click, on Windows and in the Linux
+**Updating:** from version 0.5.1 on, Rhoam Configuration updates it in one click, on Windows and in the Linux
 AppImages. Before that, extract the new zip over the old folder or use the new AppImage. Your game files, saves and
 settings stay.
 
@@ -92,8 +92,8 @@ Something wrong? See the [FAQ](docs/FAQ.md), which also lists the known issues.
 
 ## Saves
 
-Saves are in the `save` folder of Savage Wind's data folder: next to `savagewind.exe` on Windows, and in
-`~/.local/share/savagewind/save/` on Linux and the Steam Deck. To back them up or move them, close the game and copy
+Saves are in the `save` folder of Rhoam's data folder: next to `rhoam.exe` on Windows, and in
+`~/.local/share/rhoam/save/` on Linux and the Steam Deck. To back them up or move them, close the game and copy
 the whole folder. More in [Saves](docs/saves.md), including profiles and Wii U / Cemu import.
 
 ## Cheats, assists and amiibo
@@ -103,10 +103,10 @@ weather, teleporting and the virtual amiibo reader: how to use them in [Cheats a
 
 ## Mods
 
-Since Beta 1, Savage Wind loads mods from the `mods` folder next to it, with a **Mods** tab to turn them on and set
-their order. Mods are other people's work: Savage Wind doesn't check, test or support them,
+Since Beta 1, Rhoam loads mods from the `mods` folder next to it, with a **Mods** tab to turn them on and set
+their order. Mods are other people's work: Rhoam doesn't check, test or support them,
 and isn't responsible for what they do, including if they break the game or your saves. Back up your saves before
-trying one. Releases never include mods. In the future we may point to mods we've found to play well with Savage Wind.
+trying one. Releases never include mods. In the future we may point to mods we've found to play well with Rhoam.
 More in the [FAQ](docs/FAQ.md#can-i-use-mods).
 
 ## Status
@@ -139,16 +139,15 @@ Every action can be rebound in the game's Options. All the keys: [Controls](docs
 ## Found a bug?
 
 Read the [FAQ](docs/FAQ.md) first: issues about something it already covers are closed right away. Use the latest
-release and game version 1.9.0, search the [existing issues](https://github.com/Revivedx/SavageWindRecomp/issues?q=is%3Aissue),
-and [open one](https://github.com/Revivedx/SavageWindRecomp/issues/new/choose) with your `savagewind.log`. On a crash
+release and game version 1.9.0, search the [existing issues](https://github.com/Altureus/RhoamRecomp/issues?q=is%3Aissue),
+and [open one](https://github.com/Altureus/RhoamRecomp/issues/new/choose) with your `rhoam.log`. On a crash
 or a cutscene bug, attach your zipped `save` folder too. Reports without these are closed after 24 hours. Turn every
 mod off and check that the bug still happens. A bug that goes away without mods belongs in
 [SWMM+'s issues](https://github.com/Revivedx/SWMMPlus/issues), where it's narrowed down to the mod at fault.
 
 ## Contributing and building
 
-Open pull requests against the [`test`](https://github.com/Revivedx/SavageWindRecomp/tree/test) branch, which has
-everything ahead of the latest release. See [CONTRIBUTING.md](CONTRIBUTING.md). To build from source:
+Open pull requests against the [`main`](https://github.com/Altureus/RhoamRecomp/tree/main) branch. See [CONTRIBUTING.md](CONTRIBUTING.md). To build from source:
 [Windows](docs/BUILD-windows.md) and [Linux](docs/linux.md).
 
 ## Respect copyright
@@ -166,10 +165,11 @@ everything ahead of the latest release. See [CONTRIBUTING.md](CONTRIBUTING.md). 
 
 ## Credits and license
 
-Built on **[LAS Recomp](https://github.com/peiikai/LASRecomp)** by peiikai (MIT), with
+Rhoam is a fork of **[Savage Wind Recomp](https://github.com/Revivedx/SavageWindRecomp)** by Revivedx and its
+contributors (MIT), which did nearly all of the work here. Savage Wind is itself built on **[LAS Recomp](https://github.com/peiikai/LASRecomp)** by peiikai (MIT), with
 [TotK Recomp](https://github.com/valentderah/totk-pc-recomp) by Valiantsin Dzerakh (MIT) and
 [Ryujinx](https://github.com/Ryujinx/Ryujinx) (MIT) as references. Full list and the licenses of what releases bundle:
 [Credits](docs/third-party.md).
 
-Savage Wind Recomp's own code is under the [MIT License](LICENSE). The license covers this project's code only: it
+Rhoam Recomp's own code is under the [MIT License](LICENSE). The license covers this project's code only: it
 grants nothing for Nintendo's game, which you must supply yourself.

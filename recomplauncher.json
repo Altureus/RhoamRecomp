@@ -1,19 +1,19 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
-  "name": "Savage Wind",
-  "repo": "Revivedx/SavageWindRecomp",
+  "name": "Rhoam",
+  "repo": "Altureus/RhoamRecomp",
   "game": {
     "kind": "folder",
     "label": "Your own extracted copy of The Legend of Zelda: Breath of the Wild, version 1.9.0: the folder with exefs and romfs (and the DLC folders aoc1 and aoc2, if you have them).",
     "check": { "file": "exefs/main" }
   },
   "start": {
-    "program": ["savagewind.exe", "Savage_Wind-x86_64.AppImage"],
+    "program": ["rhoam.exe", "Rhoam-x86_64.AppImage"],
     "args": ["--game"]
   },
   "prepare": {
-    "program": ["savagewind.exe", "Savage_Wind-x86_64.AppImage"],
+    "program": ["rhoam.exe", "Rhoam-x86_64.AppImage"],
     "args": ["--prepare", "--game", "{game}"],
     "label": "Copying your game files and building the game code",
     "timeout": 7200
@@ -23,8 +23,8 @@
       "id": "main",
       "format": "ini",
       "file": [
-        { "path": "{install}/savagewind.ini", "if": "{install}/savagewind.exe" },
-        { "path": "{local}/savagewind/savagewind.ini" }
+        { "path": "{install}/rhoam.ini", "if": "{install}/rhoam.exe" },
+        { "path": "{local}/rhoam/rhoam.ini" }
       ]
     }
   ],
@@ -32,18 +32,18 @@
     "{install}/save",
     "{install}/save-profiles",
     "{install}/save_profile.txt",
-    "{local}/savagewind/save",
-    "{local}/savagewind/save-profiles",
-    "{local}/savagewind/save_profile.txt"
+    "{local}/rhoam/save",
+    "{local}/rhoam/save-profiles",
+    "{local}/rhoam/save_profile.txt"
   ],
   "folders": {
     "saves": [
-      { "path": "{install}/save", "if": "{install}/savagewind.exe" },
-      { "path": "{local}/savagewind/save" }
+      { "path": "{install}/save", "if": "{install}/rhoam.exe" },
+      { "path": "{local}/rhoam/save" }
     ],
     "logs": [
-      { "path": "{install}", "if": "{install}/savagewind.exe" },
-      { "path": "{local}/savagewind" }
+      { "path": "{install}", "if": "{install}/rhoam.exe" },
+      { "path": "{local}/rhoam" }
     ]
   },
   "settings": [
@@ -166,6 +166,6 @@
   ],
   "actions": [
     { "id": "saves", "label": "Saves", "help": "Your save slots and save profiles.", "open": "saves" },
-    { "id": "logs", "label": "Logs", "help": "savagewind.log, which goes with a bug report.", "open": "logs" }
+    { "id": "logs", "label": "Logs", "help": "rhoam.log, which goes with a bug report.", "open": "logs" }
   ]
 }

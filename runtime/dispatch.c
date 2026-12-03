@@ -39,7 +39,7 @@ __attribute__((section(".hle$z"), used)) static const HleImpl __stop_hle_impls[1
 #endif
 
 HostFn hle_lookup_impl(const char *name) {
-    const char *skip = getenv("SAVAGEWIND_HLE_SKIP");  // debugging: disable HLE for names containing this
+    const char *skip = getenv("RHOAM_HLE_SKIP");  // debugging: disable HLE for names containing this
     if (skip && strstr(name, skip)) return NULL;
     const HleImpl *start = __start_hle_impls, *stop = __stop_hle_impls;
     __asm__("" : "+r"(start), "+r"(stop));  // separate objects: keep the compiler from reasoning about them
@@ -379,14 +379,14 @@ uint64_t g_watch_lo, g_watch_hi;
 int g_fault_is_write;
 static uint64_t watch_page;
 static uint64_t retired_pages[8];  // pages watched before a retarget: the protect thread may still close one
-// SAVAGEWIND_WATCH_STEP=1 (Windows): the page closes again right after each access (single-step) instead of on
+// RHOAM_WATCH_STEP=1 (Windows): the page closes again right after each access (single-step) instead of on
 // the 100 us timer below, so every access in the range is seen.
 static int watch_step = -1;
 static bool watch_stepping(void) {
-    if (watch_step < 0) watch_step = getenv("SAVAGEWIND_WATCH_STEP") != NULL;
+    if (watch_step < 0) watch_step = getenv("RHOAM_WATCH_STEP") != NULL;
     return watch_step;
 }
-// A second range, the node SAVAGEWIND_WATCH_FOLLOW moves to (its own page; the first range stays watched too).
+// A second range, the node RHOAM_WATCH_FOLLOW moves to (its own page; the first range stays watched too).
 static uint64_t node_lo, node_hi, node_page;
 
 uint64_t rt_watch_step_page(uint64_t fa) {
@@ -396,14 +396,14 @@ uint64_t rt_watch_step_page(uint64_t fa) {
 
 bool rt_watch_in_range(uint64_t fa) { return (fa >= g_watch_lo && fa < g_watch_hi) || (fa >= node_lo && fa < node_hi); }
 
-// SAVAGEWIND_WATCH_FOLLOW=<off>[:<len>] (hex, with WATCH_STEP): each time a write stores a pointer at watch_lo + off
+// RHOAM_WATCH_FOLLOW=<off>[:<len>] (hex, with WATCH_STEP): each time a write stores a pointer at watch_lo + off
 // (a list head's next), the second range moves to [pointer, pointer + len) (default 0x20: a block header), so the
 // writes to the newest node are caught. Returns that node's page to close now, or 0.
 uint64_t rt_watch_after_write(uint64_t addr, uint64_t value) {
     static int follow = -1;
     static uint64_t off, len;
     if (follow < 0) {
-        const char *e = getenv("SAVAGEWIND_WATCH_FOLLOW");
+        const char *e = getenv("RHOAM_WATCH_FOLLOW");
         follow = e != NULL;
         if (e) { off = strtoull(e, (char **)&e, 16); len = *e == ':' ? strtoull(e + 1, NULL, 16) : 0x20; }
     }
@@ -437,7 +437,7 @@ void watch_arm(void) {
     pthread_create(&t, NULL, watch_thread, NULL);
 }
 
-// Points the watchpoint at [lo, hi) (runtime/kernel.c SAVAGEWIND_WATCH_TRAP follows a list node with it).
+// Points the watchpoint at [lo, hi) (runtime/kernel.c RHOAM_WATCH_TRAP follows a list node with it).
 void watch_retarget(uint64_t lo, uint64_t hi) {
     uint64_t old = watch_page;
     g_watch_lo = lo;
@@ -460,8 +460,8 @@ bool rt_fault_watch(uint64_t fa, uint64_t pc) {
     }
     bool on_node_page = node_page && page == node_page;
     if (!on_node_page && (!watch_page || fa < watch_page || fa >= watch_page + PLAT_PAGE)) return false;
-    static int log_writes = -1;  // SAVAGEWIND_WATCH_WRITES=<n>: every write (not one line per pc), up to n lines
-    if (log_writes < 0) log_writes = getenv("SAVAGEWIND_WATCH_WRITES") ? atoi(getenv("SAVAGEWIND_WATCH_WRITES")) : 0;
+    static int log_writes = -1;  // RHOAM_WATCH_WRITES=<n>: every write (not one line per pc), up to n lines
+    if (log_writes < 0) log_writes = getenv("RHOAM_WATCH_WRITES") ? atoi(getenv("RHOAM_WATCH_WRITES")) : 0;
     if (log_writes && rt_watch_in_range(fa)) {
         static _Atomic int nlogged;
         if (g_fault_is_write && nlogged++ < log_writes) {
@@ -469,12 +469,12 @@ bool rt_fault_watch(uint64_t fa, uint64_t pc) {
             const char *nm = host_sym(pc, &off);
             bool node = fa >= node_lo && fa < node_hi;
             if (!nm) {  // our own executable: its offset from rt_fault_watch maps to a function with nm/addr2line
-                nm = "savagewind";
+                nm = "rhoam";
                 off = pc - (uint64_t)(uintptr_t)&rt_fault_watch;
             }
             fprintf(stderr, "[watch] %.6f write %s+%#llx by %s%s%llx (thread %x)\n", plat_now_ns() / 1e9,
                     node ? "node" : "head", (unsigned long long)(fa - (node ? node_lo : g_watch_lo)), nm,
-                    !strcmp(nm, "savagewind") ? " rt_fault_watch+" : "+", (unsigned long long)off,
+                    !strcmp(nm, "rhoam") ? " rt_fault_watch+" : "+", (unsigned long long)off,
                     kernel_current_thread_handle());
             extern void kernel_log_guest_chain(void);
             kernel_log_guest_chain();

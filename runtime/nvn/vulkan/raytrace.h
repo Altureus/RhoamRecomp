@@ -1,6 +1,6 @@
 // Ray tracing, phase 1 (raytrace.c, docs/research/ray-tracing.md): the scene's triangles captured in a space ray
 // queries can use, an acceleration structure of them every frame, and a check of it against the game's depth buffer.
-// Off unless SAVAGEWIND_RT=1 and the device has VK_KHR_acceleration_structure and VK_KHR_ray_query.
+// Off unless RHOAM_RT=1 and the device has VK_KHR_acceleration_structure and VK_KHR_ray_query.
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
@@ -16,12 +16,12 @@
 #define RTR_PUSH_OFF 116
 #define RTR_PUSH 76
 
-bool rtr_wanted(void);                // Video > Ray tracing, or SAVAGEWIND_RT (device.c: the extensions are asked for)
+bool rtr_wanted(void);                // Video > Ray tracing, or RHOAM_RT (device.c: the extensions are asked for)
 void rtr_set_supported(bool can);     // (device.c) the device has what ray tracing takes
 bool rtr_supported(void);
 void rtr_device_ready(bool have);     // (device.c, after the device is made) have: the extensions and features are on
 bool rtr_on(void);
-bool rtr_shadow_passes(void);         // the shadow maps' draws are captured too (SAVAGEWIND_RT_SHADOW=1, or shadows on)
+bool rtr_shadow_passes(void);         // the shadow maps' draws are captured too (RHOAM_RT_SHADOW=1, or shadows on)
 VkDescriptorBufferInfo rtr_cap_info(void);
 // A triangle list about to be drawn with a capture program (the translating thread): its indices are copied, room
 // for its vertices is taken and pc gets its push constants. cam: its camera block (the vertex stage's constant buffer
@@ -42,16 +42,16 @@ bool rtr_pending(void);  // triangles captured this frame, not built yet
 // normal: the G-buffer's normals as a sampled view (reflections; null: none this frame).
 void rtr_flush(VkCommandBuffer cb, VkImageView depth, VkImageView normal, uint32_t w, uint32_t h, uint32_t mw, uint32_t mh,
                bool flip_y, bool depth01, uint64_t fs);
-// Ray traced reflections, SAVAGEWIND_RT_REFLECT=1 (false when off or the device can't): a ray a pixel along the
+// Ray traced reflections, RHOAM_RT_REFLECT=1 (false when off or the device can't): a ray a pixel along the
 // reflection of the view in the G-buffer's normal; what it hits takes its colour from the previous frame's lit scene,
 // where it was on screen then (rtr_scene_done keeps that image: outside a pass, at the end of the frame's scene). The
 // game's composition passes mix it into their cube reflection (maxwell/shader.h maxwell_rt_refl).
 bool rtr_reflections(void);
 VkDescriptorImageInfo rtr_refl_info(void);
-// The reflection added where the game has none (SAVAGEWIND_RT_REFL_ADD=<strength>, default 0.5; 0: none): the traced
+// The reflection added where the game has none (RHOAM_RT_REFL_ADD=<strength>, default 0.5; 0: none): the traced
 // colour weighed by the gloss in the albedo target's alpha (rtr_flush_albedo: its view, before rtr_flush).
 VkDescriptorImageInfo rtr_radd_info(void);
-// Ray-traced indirect light (Video > Ray-traced indirect light, SAVAGEWIND_RT_GI=1): the light the nearby surfaces send
+// Ray-traced indirect light (Video > Ray-traced indirect light, RHOAM_RT_GI=1): the light the nearby surfaces send
 // back, times the albedo, at half the scene's size; the composition passes add it (maxwell/shader.h maxwell_rt_gi).
 // It is traced with the reflections (rtr_reflections is on for it alone too).
 bool rtr_indirect(void);
@@ -65,12 +65,12 @@ bool rtr_reflect_open(void);
 void rtr_reflect_late(VkCommandBuffer cb, VkImageView depth, VkImageView normal, VkImageView albedo);
 void rtr_reflect_done(VkCommandBuffer cb);
 void rtr_scene_done(VkCommandBuffer cb, VkImage scene, VkFormat fmt, uint32_t w, uint32_t h);
-// Ray traced sun shadows, SAVAGEWIND_RT_SHADOWS (0 when off or the device can't): 1: every mesh casts, in place of
+// Ray traced sun shadows, RHOAM_RT_SHADOWS (0 when off or the device can't): 1: every mesh casts, in place of
 // the game's cascades; 2: only what has no alpha test casts, and the game's cascades stay (the darker of the two);
 // 3: as 2 without the cascades (to look at what the rays alone give); 4: what has no alpha test casts by the rays,
 // and where a ray reaches the sun through an alpha-tested mesh (foliage) the game's cascades decide: nothing else
-// takes their answer. SAVAGEWIND_RT_SHADOW_RAYS=<n>: rays a pixel, in a cone the sun's size (default 4);
-// SAVAGEWIND_RT_SUN_SIZE=<radians>: the cone's half angle. The game's shadow passes read the mask
+// takes their answer. RHOAM_RT_SHADOW_RAYS=<n>: rays a pixel, in a cone the sun's size (default 4);
+// RHOAM_RT_SUN_SIZE=<radians>: the cone's half angle. The game's shadow passes read the mask
 // (maxwell/shader.h maxwell_rt_shadow): rtr_shadows gives that 1 or 2.
 int rtr_shadows(void);
 VkDescriptorImageInfo rtr_mask_info(void);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert Breath of the Wild save files between Wii U (Cemu) and Switch (Savage Wind).
+"""Convert Breath of the Wild save files between Wii U (Cemu) and Switch (Rhoam).
 
     python tools/botw_save_convert.py --src <Cemu user/80000001 folder> --dst save/save_0
 
@@ -435,11 +435,11 @@ def convert_profile(src, dst, fmt, to_endian, slots, tracker, overwrite, dry_run
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--src', required=True, help='save folder to convert (Cemu: .../user/80000001, or a Switch profile)')
-    ap.add_argument('--dst', required=True, help='output folder (Savage Wind: save/save_0)')
+    ap.add_argument('--dst', required=True, help='output folder (Rhoam: save/save_0)')
     ap.add_argument('--bootup', default=None,
                     help='Pack/Bootup.pack of the TARGET game (default: extracted/romfs/Pack/Bootup.pack)')
     ap.add_argument('--to', choices=('switch', 'wiiu'), default='switch',
-                    help='target console, sets the byte order (default: switch, which Savage Wind uses)')
+                    help='target console, sets the byte order (default: switch, which Rhoam uses)')
     ap.add_argument('--slots', default=None, help='comma separated slot numbers (default: all)')
     ap.add_argument('--tracker', choices=('convert', 'skip', 'copy'), default='convert')
     ap.add_argument('--overwrite', action='store_true', help='replace existing files (the old ones become .bak)')

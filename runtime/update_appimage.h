@@ -26,7 +26,7 @@ bool appimage_install(const char *work, const UcRelease *r, volatile float *prog
 bool appimage_go_back(UpdateProblem *p);        // <file>.old back in place
 bool appimage_has_old(void);
 void appimage_remove_old(void);
-// Replaces this process with the AppImage on disk, opening Savage Wind Configuration. Returns only if it couldn't.
+// Replaces this process with the AppImage on disk, opening Rhoam Configuration. Returns only if it couldn't.
 void appimage_relaunch(UpdateProblem *p);
 
 #ifdef __cplusplus

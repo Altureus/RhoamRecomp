@@ -8,7 +8,7 @@ writes AMD's licence text (also checked) next to them (its terms: binary redistr
 reverse engineering).
 
 usage: tools/fetch_fsr_dlls.py                 into build/fsr-dlls/ (make dist copies them from there when present)
-       tools/fetch_fsr_dlls.py --dest DIR      into DIR instead, e.g. the folder of a built savagewind.exe
+       tools/fetch_fsr_dlls.py --dest DIR      into DIR instead, e.g. the folder of a built rhoam.exe
 """
 import argparse
 import hashlib

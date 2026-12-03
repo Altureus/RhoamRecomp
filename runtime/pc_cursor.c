@@ -103,7 +103,7 @@ static bool beast_pointer(Cpu *c);
 static uint64_t beast_frame=UINT64_MAX;
 static bool beast_rotating;
 static int beast_hover=-1;
-static bool pointer_test(void) { return getenv("SAVAGEWIND_PC_POINTER_SCRIPT") != NULL; }
+static bool pointer_test(void) { return getenv("RHOAM_PC_POINTER_SCRIPT") != NULL; }
 
 static bool enabled(void) {
     return g_settings.pc_cursor;
@@ -184,7 +184,7 @@ void pc_cursor_frame(void) {
     // Quit opens a native SystemWindow over Game Over. Only its buttons
     // own pointer input until it closes; then focus returns to Continue/Quit.
     if(game_over_screen&&game_over_modal)game_over_screen=game_over_modal;
-    // Savage Wind's own quit question (Options or the title menu: runtime/ui/game_options.mm) is the same window over
+    // Rhoam's own quit question (Options or the title menu: runtime/ui/game_options.mm) is the same window over
     // a screen whose input is off meanwhile, so it alone owns the pointer too (#360).
     extern int rt_quit_dialog_back(void);
     if(!game_over_screen&&game_over_modal&&rt_quit_dialog_back())game_over_screen=game_over_modal;
@@ -226,7 +226,7 @@ void pc_cursor_frame(void) {
         held=false;last_press=presses;last_release=releases;wheel=0;click_pending=false;
         gesture_down=map_down=false;map_anchor_active=map_picker_seen=map_zoom_anchored=false;
     }
-    if(getenv("SAVAGEWIND_PC_DUMP_UI")&&ui) {
+    if(getenv("RHOAM_PC_DUMP_UI")&&ui) {
         static uint8_t seen[256];
         uint64_t mgr=LD64(g_site.screen_mgr);
         unsigned pause=LD32(g_site.pause_state),mask=pause==4?4:pause==2?2:1;
@@ -244,7 +244,7 @@ void pc_cursor_frame(void) {
             }
         }
     }
-    const char *spec = getenv("SAVAGEWIND_PC_POINTER_SCRIPT");
+    const char *spec = getenv("RHOAM_PC_POINTER_SCRIPT");
     if (spec) {
         extern uint64_t renderer_present_count(void);
         uint64_t f = framepace_script_frame(renderer_present_count());
@@ -433,7 +433,7 @@ void rt_pc_button_group(Cpu *c) {
     if(beast_pointer(c))return;
     inventory_pointer(c);
     extern uint64_t renderer_present_count(void);
-    if (getenv("SAVAGEWIND_PC_DUMP_UI") && renderer_present_count() >= 180) {
+    if (getenv("RHOAM_PC_DUMP_UI") && renderer_present_count() >= 180) {
         static uint64_t seen[512]; static unsigned ns;
         uint64_t group=c->x[0]; unsigned i=0;
         while(i<ns && seen[i]!=group)i++;
@@ -456,7 +456,7 @@ void rt_pc_button_group(Cpu *c) {
         }
     }
     // ButtonGroup's old hit areas are tiny markers in several menus; selection is handled at BoxCursorMgr below.
-    if (getenv("SAVAGEWIND_PC_CURSOR_LOG") && (frame_press || plat_now_ns() >= next_log)) {
+    if (getenv("RHOAM_PC_CURSOR_LOG") && (frame_press || plat_now_ns() >= next_log)) {
         next_log = plat_now_ns() + 2000000000;
         LOG("[pc-cursor] group %llx point %.1f %.1f press %d held %d release %d hover %llx\n",
             (unsigned long long)c->x[0], point[0], point[1], frame_press, frame_held, frame_release,
@@ -626,7 +626,7 @@ static void options_click(Cpu *c,uint64_t screen,uint64_t row,unsigned kind,cons
     call(c,0x7000e30700,row,0,0);
     ST32(screen+0x36c0,saved_action);
     call(c,0x7000e2eed8,row,0,0);
-    if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-options-click] row %llx kind %u action %u\n",row,kind,action);
+    if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-options-click] row %llx kind %u action %u\n",row,kind,action);
 }
 static void options_focus(Cpu *c,uint64_t screen,uint64_t row,unsigned kind) {
     // Screen's cursor type (+fc) is translated by its UI controller; it is
@@ -819,7 +819,7 @@ static void inventory_pointer(Cpu *c) {
         return;
     }
     int total=LD32(s+0x363c),current=LD32(s+0x365c),scroll=atomic_exchange(&wheel,0);
-    if(getenv("SAVAGEWIND_PC_CURSOR_LOG")&&(scroll||f%120==0))LOG("[pc-inventory-state] frame %llu page %d selected-page %u ring %u selected %u scroll %d target %d\n",f,current,LD32(s+0x3660),LD8(s+0x3a30),LD32(s+0x3650),scroll,target);
+    if(getenv("RHOAM_PC_CURSOR_LOG")&&(scroll||f%120==0))LOG("[pc-inventory-state] frame %llu page %d selected-page %u ring %u selected %u scroll %d target %d\n",f,current,LD32(s+0x3660),LD8(s+0x3a30),LD32(s+0x3650),scroll,target);
     if(total<1||total>100)return;
     for(unsigned i=0;i<7;i++) {
         char name[32];snprintf(name,sizeof name,"Pa_CategoryS_%02u",i);
@@ -855,7 +855,7 @@ static void inventory_pointer(Cpu *c) {
                     target=-1;
                 }
                 click_pending=false;
-                if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-category] %u page %d current %d\n",i,target,current);
+                if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-category] %u page %d current %d\n",i,target,current);
             }
         }
     }
@@ -872,10 +872,10 @@ static void inventory_pointer(Cpu *c) {
     if(dragging) {
         target=-1;click_pending=false;
         inventory_shift(c,s,gesture_delta[0]);
-        if(getenv("SAVAGEWIND_PC_CURSOR_LOG")&&gesture_delta[0])LOG("[pc-inventory-drag] %.1f page %u\n",gesture_delta[0],LD32(s+0x365c));
+        if(getenv("RHOAM_PC_CURSOR_LOG")&&gesture_delta[0])LOG("[pc-inventory-drag] %.1f page %u\n",gesture_delta[0],LD32(s+0x365c));
     } else if(target>=0&&target!=current) {
         inventory_shift(c,s,target>current?-500:500);
-        if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-inventory-page] %d -> %u target %d\n",current,LD32(s+0x365c),target);
+        if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-inventory-page] %d -> %u target %d\n",current,LD32(s+0x365c),target);
     } else target=-1;
     int now=LD32(s+0x365c);
     if(now!=current) {
@@ -949,7 +949,7 @@ static bool native_special(Cpu *c,uint64_t screens,uint64_t bounds) {
             if(next!=selected) {
                 call(c,0x7000d6c54c,list,next,1);
                 call(c,0x7000e2785c,quick,next,0);
-                if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-quick-scroll] slot %d -> %d pending %d\n",selected,next,(int)LD32(quick+0x387c));
+                if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-quick-scroll] slot %d -> %d pending %d\n",selected,next,(int)LD32(quick+0x387c));
             }
         }
         return true;
@@ -993,7 +993,7 @@ static bool native_special(Cpu *c,uint64_t screens,uint64_t bounds) {
     bool picker=palette_buttons>=9;
     if(picker&&!map_anchor_active) {
         map_anchor[0]=*(float*)(d+0x3868);map_anchor[1]=*(float*)(d+0x386c);map_anchor_active=true;
-        if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-map-anchor] picker lock %.2f %.2f\n",map_anchor[0],map_anchor[1]);
+        if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-map-anchor] picker lock %.2f %.2f\n",map_anchor[0],map_anchor[1]);
     }
     if(picker)map_picker_seen=true;
     if(map_anchor_active&&(picker||(!map_picker_seen&&plat_now_ns()<map_anchor_deadline))) {
@@ -1018,18 +1018,18 @@ static bool native_special(Cpu *c,uint64_t screens,uint64_t bounds) {
             if(frame_release&&!gesture_dragged) {
                 call(c,LD64(LD64(hit_button)+0x130),hit_button,0,0);
                 call(c,LD64(LD64(hit_button)+0x38),hit_button,0,0);
-                if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-map-button] %llx point %.1f %.1f anchor %.2f %.2f\n",hit_button,point[0],point[1],map_anchor[0],map_anchor[1]);
+                if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-map-button] %llx point %.1f %.1f anchor %.2f %.2f\n",hit_button,point[0],point[1],map_anchor[0],map_anchor[1]);
             }
         }
         return true;
     }
     if(map_anchor_active) {
         map_anchor_active=map_picker_seen=map_zoom_anchored=false;
-        if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-map-anchor] unlock\n");
+        if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-map-anchor] unlock\n");
     }
     float zoom=*(float*)(d+0x878);
     if(!isfinite(zoom)||zoom<=0)return true;
-    // Wheel-zoom diagnostics (SAVAGEWIND_PC_CURSOR_LOG): the world point under the pointer as the game left the view last frame.
+    // Wheel-zoom diagnostics (RHOAM_PC_CURSOR_LOG): the world point under the pointer as the game left the view last frame.
     float zoom_in_world[2]={(point[0]-*(float*)(d+0x870))/zoom,(point[1]-*(float*)(d+0x874))/zoom};
     // Recover an already escaped view as well as limiting future input. Clamp
     // the retained viewport too, otherwise idle-hover restoration brings it back.
@@ -1066,7 +1066,7 @@ static bool native_special(Cpu *c,uint64_t screens,uint64_t bounds) {
         }
         call(c,scroll>0?0x7000dc24a4:0x7000dc25e8,map,0,0);
         map_zoom_goal=*(float*)(d+0x888);  // the game's new zoom for this level
-        if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-map-wheel] %d zoom level %u goal %.3f\n",scroll,LD32(d+0x898),map_zoom_goal);
+        if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-map-wheel] %d zoom level %u goal %.3f\n",scroll,LD32(d+0x898),map_zoom_goal);
     }
     if(map_zoom_anchored) {
         // The game eases the zoom by itself and steps it once more after this hook, so the view it draws is one step past
@@ -1081,7 +1081,7 @@ static bool native_special(Cpu *c,uint64_t screens,uint64_t bounds) {
             float seen=(zoom-map_zoom_written)/(goal-map_zoom_written);
             if(map_zoom_rate_valid)map_zoom_rate_trend=seen-map_zoom_rate;
             map_zoom_rate=seen;map_zoom_rate_valid=true;
-            if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-map-zoom-rate] frame %llu %.4f\n",f,map_zoom_rate);
+            if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-map-zoom-rate] frame %llu %.4f\n",f,map_zoom_rate);
         }
         float ease=1-expf(-fminf(.1f,nav_dt)*ZOOM_EASE_RATE),remaining=logf(goal/now);
         if(fabsf(remaining)<.002f)now=goal;else now*=expf(remaining*ease);
@@ -1147,9 +1147,9 @@ static bool native_special(Cpu *c,uint64_t screens,uint64_t bounds) {
         }
         link=LD64(link);
     }
-    if(snapped!=map_snap_button&&snapped&&getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-map-snap] frame %llu point %.1f %.1f cursor %.1f %.1f radius %.1f\n",f,point[0],point[1],cursor[0],cursor[1],best_snap);
+    if(snapped!=map_snap_button&&snapped&&getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-map-snap] frame %llu point %.1f %.1f cursor %.1f %.1f radius %.1f\n",f,point[0],point[1],cursor[0],cursor[1],best_snap);
     map_snap_button=snapped;
-    if(native_snap&&!map_native_snapped&&getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-map-snap-native] frame %llu point %.1f %.1f cursor %.1f %.1f distance %.1f\n",f,point[0],point[1],cursor[0],cursor[1],best_snap);
+    if(native_snap&&!map_native_snapped&&getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-map-snap-native] frame %llu point %.1f %.1f cursor %.1f %.1f distance %.1f\n",f,point[0],point[1],cursor[0],cursor[1],best_snap);
     map_native_snapped=native_snap;
     float keys[2],pan[2];extern void input_pc_map_axes(float out[2]);input_pc_map_axes(keys);
     pc_map_navigation(point,keys[0],keys[1],!frame_held&&!snapped&&!native_snap&&(pointer_test()||position_inside),nav_dt,zoom,extra_y,pan);
@@ -1158,7 +1158,7 @@ static bool native_special(Cpu *c,uint64_t screens,uint64_t bounds) {
         *(float*)(d+0x880)=pc_map_clamp_center(*(float*)(d+0x880)+pan[0],*(float*)(d+0x8d0),*(float*)(d+0x8d8));
         *(float*)(d+0x884)=pc_map_clamp_center(*(float*)(d+0x884)+pan[1],*(float*)(d+0x8d4),*(float*)(d+0x8dc));
         *(float*)(d+0x890)=*(float*)(d+0x880);*(float*)(d+0x894)=*(float*)(d+0x884);
-        if(getenv("SAVAGEWIND_PC_CURSOR_LOG")&&f%30==0)LOG("[pc-map-pan] frame %llu keys %.0f %.0f delta %.2f %.2f center %.2f %.2f\n",f,keys[0],keys[1],pan[0],pan[1],*(float*)(d+0x880),*(float*)(d+0x884));
+        if(getenv("RHOAM_PC_CURSOR_LOG")&&f%30==0)LOG("[pc-map-pan] frame %llu keys %.0f %.0f delta %.2f %.2f center %.2f %.2f\n",f,keys[0],keys[1],pan[0],pan[1],*(float*)(d+0x880),*(float*)(d+0x884));
     }
     if(map_view_valid) {map_view_center[0]=*(float*)(d+0x880);map_view_center[1]=*(float*)(d+0x884);}
     if((!frame_held&&(pan[0]||pan[1]))||(map_down&&frame_held&&map_dragged)) {
@@ -1170,11 +1170,11 @@ static bool native_special(Cpu *c,uint64_t screens,uint64_t bounds) {
         memcpy(map_sent_world,p,sizeof p);map_sent_valid=true;
         call(c,0x7000d8c780,d,(uintptr_t)p,0);
         call(c,0x7000d8c6bc,d,(uintptr_t)p,0);
-        if(zooming&&getenv("SAVAGEWIND_PC_CURSOR_LOG")) {
+        if(zooming&&getenv("RHOAM_PC_CURSOR_LOG")) {
             uint64_t pane=call(c,0x7000f6f800,screen,(uintptr_t)"Pa_Cursor_00",0);
             LOG("[pc-map-zoom] frame %llu point %.1f %.1f zoom %.3f target %.3f center %.2f %.2f under-in %.2f %.2f under-out %.2f %.2f drawn %.1f %.1f\n",f,point[0],point[1],zoom,*(float*)(d+0x888),*(float*)(d+0x880),*(float*)(d+0x884),zoom_in_world[0],zoom_in_world[1],p[0],p[1],ptr(pane)?*(float*)(pane+0x7c):0.f,ptr(pane)?*(float*)(pane+0x8c):0.f);
         }
-        if(getenv("SAVAGEWIND_PC_TRACK_LOG")&&f%10==0) {
+        if(getenv("RHOAM_PC_TRACK_LOG")&&f%10==0) {
             uint64_t pane=call(c,0x7000f6f800,screen,(uintptr_t)"Pa_Cursor_00",0);
             if(ptr(pane))LOG("[pc-map-track] frame %llu input %.2f %.2f drawn %.2f %.2f zoom %.3f\n",f,point[0],point[1],*(float*)(pane+0x7c),*(float*)(pane+0x8c),zoom);
         }
@@ -1185,16 +1185,16 @@ static bool native_special(Cpu *c,uint64_t screens,uint64_t bounds) {
             map_select_until=plat_now_ns()+160000000;
             map_anchor[0]=*(float*)(d+0x3868);map_anchor[1]=*(float*)(d+0x386c);
             map_anchor_active=true;map_picker_seen=false;map_anchor_deadline=plat_now_ns()+400000000;
-            if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-map-anchor] click lock %.2f %.2f\n",map_anchor[0],map_anchor[1]);
+            if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-map-anchor] click lock %.2f %.2f\n",map_anchor[0],map_anchor[1]);
         }
-        if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-map-release] drag %d select %d point %.1f %.1f\n",map_dragged,!map_dragged&&area,point[0],point[1]);
+        if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-map-release] drag %d select %d point %.1f %.1f\n",map_dragged,!map_dragged&&area,point[0],point[1]);
         map_down=false;
     }
     return true;
 }
 
 static void special_diagnostics(Cpu *c,uint64_t screens) {
-    if(!getenv("SAVAGEWIND_PC_DUMP_UI"))return;
+    if(!getenv("RHOAM_PC_DUMP_UI"))return;
     static uint64_t next;
     if(plat_now_ns()<next)return;
     next=plat_now_ns()+1000000000;
@@ -1551,7 +1551,7 @@ static bool guide_hit(Cpu *c,uint64_t info,unsigned i,const char *slot,uint64_t 
         // The game plays the action's own sound: no extra cue here.
         click_pending=false;
         guide_bit=(unsigned)button;guide_until=plat_now_ns()+80000000;
-        if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-guide] %s button %d\n",slot,button);
+        if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-guide] %s button %d\n",slot,button);
     }
     return true;
 }
@@ -1785,7 +1785,7 @@ void rt_pc_cursor_manager(Cpu *c, uint64_t activate, uint64_t bounds) {
         if(shop_screen&&!choices&&screen!=shop_screen)continue;
         if(dialogue_active&&!shop_screen&&LD64(screen)!=0x7001d4ed48ull)continue;
         if(!hover_target(c,screen,target))continue;
-        bool dump=getenv("SAVAGEWIND_PC_DUMP_UI")&&!dumped_screens[id]&&renderer_present_count()>300;
+        bool dump=getenv("RHOAM_PC_DUMP_UI")&&!dumped_screens[id]&&renderer_present_count()>300;
         uint64_t link_offset=(int32_t)LD32(screen+0x9c);
         uint64_t head=screen+0x88,link=LD64(head+8);
         for(unsigned i=0;link!=head&&ptr(link)&&i<256;i++) {
@@ -1853,7 +1853,7 @@ void rt_pc_cursor_manager(Cpu *c, uint64_t activate, uint64_t bounds) {
     bool quest=quest_focus(c,hit_screen,hit);
     if(quest&&LD64(control+0x48)!=hit)call(c,activate,control,hit,0);
     if(!quest&&hover_enter(c,control,hit_screen,hit,activate)) {
-        if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-hover] node %llx point %.1f %.1f\n",hit,point[0],point[1]);
+        if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-hover] node %llx point %.1f %.1f\n",hit,point[0],point[1]);
     }
     if(click_pending) {
         // A list may have rebuilt the manager cursor after hover entered.
@@ -1862,7 +1862,7 @@ void rt_pc_cursor_manager(Cpu *c, uint64_t activate, uint64_t bounds) {
         injected_manager=manager;saved_action=LD32(manager+0x10);
         ST32(manager+0x10,1); // The exact action used by the game's confirm button, processed by its own code next.
         click_pending=false;
-        if(getenv("SAVAGEWIND_PC_CURSOR_LOG"))LOG("[pc-click] confirm node %llx\n",hit);
+        if(getenv("RHOAM_PC_CURSOR_LOG"))LOG("[pc-click] confirm node %llx\n",hit);
     }
 }
 

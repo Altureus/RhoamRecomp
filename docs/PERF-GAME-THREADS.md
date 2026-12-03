@@ -6,12 +6,12 @@ branch `perf-7` (2026-11-25) and measured. Nothing of it is in `main`: on 4- and
 
 ## What was tried
 
-1. **The job pool scheduled by the runtime** (`SAVAGEWIND_JOBS_NATIVE=1`, commits 89a184de and 9d456020). The entries
+1. **The job pool scheduled by the runtime** (`RHOAM_JOBS_NATIVE=1`, commits 89a184de and 9d456020). The entries
    of a pool's push, kick and run-and-wait and of a worker's run (four 1.9.0 sites, an optional group) go to
    `runtime/hle/jobs.c`: the pool's round list is the one queue, the job workers are OS threads off the emulated core
    tokens and run their share of each group through the group's own run-chunk, waits use the OS's address wait
-   (`plat_wait_u32`: WaitOnAddress, futex, ulock). `SAVAGEWIND_JOBS_CHECK=1` checks every job ran exactly once.
-2. **Every game thread scheduled by the OS** at three game cores (ad7892a7): `SAVAGEWIND_CORES=0`, with every sead heap
+   (`plat_wait_u32`: WaitOnAddress, futex, ulock). `RHOAM_JOBS_CHECK=1` checks every job ran exactly once.
+2. **Every game thread scheduled by the OS** at three game cores (ad7892a7): `RHOAM_CORES=0`, with every sead heap
    made with its own lock (five 1.9.0 sites). The Switch runs the threads of one core one at a time, and BOTW shares
    unlocked heaps between such threads; with the OS scheduling them, each heap takes its lock.
 
@@ -38,4 +38,4 @@ is a few percent and the risk is the game's logic.
 ## Reproduce
 
 Branch `perf-7`: `make gen` (the new sites and patches), then the build, and
-`SAVAGEWIND_JOBS_NATIVE=1 [SAVAGEWIND_CORES=0] SAVAGEWIND_JOBS_CHECK=1` with `tools/perf_routes.py`.
+`RHOAM_JOBS_NATIVE=1 [RHOAM_CORES=0] RHOAM_JOBS_CHECK=1` with `tools/perf_routes.py`.

@@ -22,10 +22,10 @@
 
 static mach_timebase_info_data_t tb;
 
-// stdout / stderr go to savagewind.log in the data folder, as on Linux (runtime/platform/linux.c, the same rules): the
-// app opened from the Finder had its log nowhere, so a player had no savagewind.log to attach, and a problem report
-// (Options) had none to copy. ~/Library/Application Support/local.savagewind (runtime/paths.c; rt_paths_init runs
-// later). The last run's log stays as savagewind.prev.log. Started from a terminal, the log is shown there too; in a
+// stdout / stderr go to rhoam.log in the data folder, as on Linux (runtime/platform/linux.c, the same rules): the
+// app opened from the Finder had its log nowhere, so a player had no rhoam.log to attach, and a problem report
+// (Options) had none to copy. ~/Library/Application Support/local.rhoam (runtime/paths.c; rt_paths_init runs
+// later). The last run's log stays as rhoam.prev.log. Started from a terminal, the log is shown there too; in a
 // development tree (an extracted/ folder here) stderr stays where it goes.
 static char g_log_path[1024];
 static off_t g_echo_from;  // (where this process's part of the log starts)
@@ -54,34 +54,34 @@ static bool prepare_asked(void) {
 
 static void log_to_file(void) {
     char dir[900];
-    const char *env = getenv("SAVAGEWIND_DATA_ROOT"), *home = getenv("HOME");
+    const char *env = getenv("RHOAM_DATA_ROOT"), *home = getenv("HOME");
     struct stat st;
     if (env && *env) snprintf(dir, sizeof dir, "%s", env);
     else if (stat("extracted", &st) == 0 && S_ISDIR(st.st_mode)) return;  // dev mode: wherever stderr goes already
-    else snprintf(dir, sizeof dir, "%s/Library/Application Support/local.savagewind", home && *home ? home : "/tmp");
+    else snprintf(dir, sizeof dir, "%s/Library/Application Support/local.rhoam", home && *home ? home : "/tmp");
     for (char *c = dir + 1; *c; c++)
         if (*c == '/') { *c = 0; mkdir(dir, 0755); *c = '/'; }
     mkdir(dir, 0755);
-    snprintf(g_log_path, sizeof g_log_path, "%s/savagewind.log", dir);
-    bool append = getenv("SAVAGEWIND_LOG_APPEND") != NULL;
+    snprintf(g_log_path, sizeof g_log_path, "%s/rhoam.log", dir);
+    bool append = getenv("RHOAM_LOG_APPEND") != NULL;
     if (!append) {
         char prev[1100];
-        snprintf(prev, sizeof prev, "%s/savagewind.prev.log", dir);
+        snprintf(prev, sizeof prev, "%s/rhoam.prev.log", dir);
         rename(g_log_path, prev);
     }
-    const char *e = getenv("SAVAGEWIND_LOG_ECHO_FD");
-    bool quiet = getenv("SAVAGEWIND_LOG_QUIET") != NULL;  // (savagewind <command>: its own output only, runtime/cli.h)
+    const char *e = getenv("RHOAM_LOG_ECHO_FD");
+    bool quiet = getenv("RHOAM_LOG_QUIET") != NULL;  // (rhoam <command>: its own output only, runtime/cli.h)
     int echo = !quiet && e && isatty(atoi(e)) ? atoi(e) : -1;
     if (echo < 0 && !quiet && isatty(STDERR_FILENO) && (echo = dup(STDERR_FILENO)) >= 0) {  // (kept across the re-exec)
         char fd[16];
         snprintf(fd, sizeof fd, "%d", echo);
-        setenv("SAVAGEWIND_LOG_ECHO_FD", fd, 1);
+        setenv("RHOAM_LOG_ECHO_FD", fd, 1);
         dprintf(echo, "[log] written to %s and shown here\n", g_log_path);
     }
     if (!freopen(g_log_path, append ? "a" : "w", stderr)) { g_log_path[0] = 0; return; }
     setvbuf(stderr, NULL, _IONBF, 0);  // (reopened, stderr was buffered: lines lost at the re-exec, or in a crash)
     if (!prepare_asked()) dup2(STDERR_FILENO, STDOUT_FILENO);
-    setenv("SAVAGEWIND_LOG_APPEND", "1", 1);
+    setenv("RHOAM_LOG_APPEND", "1", 1);
     g_echo_from = lseek(STDERR_FILENO, 0, SEEK_END);
     pthread_t t;
     if (echo >= 0 && pthread_create(&t, NULL, log_echo_thread, (void *)(intptr_t)echo) == 0) pthread_detach(t);

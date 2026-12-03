@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory(prefix="sw-sampler-") as folder:
                     *shlex.split(os.environ.get("CPPFLAGS","")), "-I"+str(root/"runtime"), "-I"+str(tmp),
                     str(root/"tools/test_texture_sampler_memo.c"), "-o", str(exe)], check=True)
     env = os.environ.copy()
-    env.pop("SAVAGEWIND_VK_NO_TEX_MEMO",None)
+    env.pop("RHOAM_VK_NO_TEX_MEMO",None)
     for api in ("sampler", "builder"):
         subprocess.run([str(exe), api], check=True, env=env)
     print("Sampler replacement, blend variants and unchanged registrations passed for both NVN APIs.")

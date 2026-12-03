@@ -18,7 +18,7 @@ static void sample(const DsuPacket *p, uint32_t generation, void *user) {
 }
 int main(void) {
     DsuClient c;
-    if (!dsu_init(&c, getenv("SAVAGEWIND_DSU_ENDPOINT"), (uint32_t)now_ns())) return 2;
+    if (!dsu_init(&c, getenv("RHOAM_DSU_ENDPOINT"), (uint32_t)now_ns())) return 2;
     uint64_t end = now_ns() + 3000000000ull;
     while (now_ns() < end) {
         dsu_poll(&c, now_ns(), sample, NULL);

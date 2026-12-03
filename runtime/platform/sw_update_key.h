@@ -1,4 +1,4 @@
-// The public half of the key that signs Savage Wind's releases (tools/sign_update.py): SW Update installs nothing that
+// The public half of the key that signs Rhoam's releases (tools/sign_update.py): SW Update installs nothing that
 // this doesn't verify. ECDSA P-256, X then Y. The private half is never in this repository.
 #pragma once
 #include <stdint.h>

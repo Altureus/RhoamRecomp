@@ -77,7 +77,7 @@ struct Lang {
     const char *code;  // LanguageCode prefix (language_text_code)
     const char *ui;    // menu language
 };
-// (most specific first. "he": the game has no Hebrew, so only SAVAGEWIND_MENU_LANG=he picks it)
+// (most specific first. "he": the game has no Hebrew, so only RHOAM_MENU_LANG=he picks it)
 const Lang langs[] = {{"es", "es"}, {"fr", "fr"}, {"de", "de"}, {"it", "it"}, {"nl", "nl"}, {"ru", "ru"},
                       {"pt", "pt"}, {"ja", "ja"}, {"ko", "ko"}, {"zh-Hant", "zh-Hant"}, {"zh-Hans", "zh-Hans"},
                       {"zh", "zh-Hans"}, {"th", "th"}, {"he", "he"}};
@@ -183,8 +183,8 @@ bool rtl_lang(const char *ui) { return !strcmp(ui, "he"); }
 void visual_line(const char *b, const char *e, char *out);  // (right to left, below)
 
 void refresh(void) {  // (lock held)
-    // SAVAGEWIND_MENU_LANG=<LanguageCode> (testing): the menus in that language, whatever the settings say
-    static const char *forced = getenv("SAVAGEWIND_MENU_LANG");
+    // RHOAM_MENU_LANG=<LanguageCode> (testing): the menus in that language, whatever the settings say
+    static const char *forced = getenv("RHOAM_MENU_LANG");
     const char *ui = menu_lang_for(forced && *forced ? forced : language_text_code());
     if (ui == cur_ui && generation) return;  // (the first time English too: its pack, if any)
     cur_ui = ui;
@@ -316,7 +316,7 @@ std::string tr_upper(const char *s) {
 // subset of the Unicode Bidirectional Algorithm for a right-to-left paragraph:
 // - letters and digits of left-to-right scripts (Latin, numbers) make runs that keep their order: a run goes from one
 //   of them to the last one before the next right-to-left letter, with the spaces and punctuation between them
-//   ("Savage Wind", "1920 x 1080", "16:9"); a % after a digit, and a + or - before one (not right after a
+//   ("Rhoam", "1920 x 1080", "16:9"); a % after a digit, and a + or - before one (not right after a
 //   right-to-left letter, as in "ב-60"), belong to the number, and a . before a letter to a file extension (".cube");
 // - brackets around left-to-right text only join the run when left-to-right text comes before them too ("FSR (AMD)"),
 //   as in the algorithm's rule N0 (which counts digits as right to left there);
@@ -620,9 +620,9 @@ bool ui_merge_fallback_font(ImFontAtlas *atlas, float size, const ImFontConfig *
                                 !strcmp(game_lang, "zh-Hans") || !strcmp(game_lang, "zh-Hant")) ? game_lang :
                                has_hangul ? "ko" : has_kana ? "ja" : "zh-Hans";
 
-        // 1. SAVAGEWIND_CJK_FONT=<file>: a CJK font the player points at (Linux sandboxes such as Flatpak, where none of
+        // 1. RHOAM_CJK_FONT=<file>: a CJK font the player points at (Linux sandboxes such as Flatpak, where none of
         //    the system paths below exist). One file for every CJK language: a .ttc's face is picked by ttc_face().
-        const char *env = getenv("SAVAGEWIND_CJK_FONT");
+        const char *env = getenv("RHOAM_CJK_FONT");
         if (env && *env) {
             FILE *f = fopen(env, "rb");
             if (f) fclose(f), merged |= add_single_fallback(atlas, size, base, nullptr, cjk_lang, ranges, env);

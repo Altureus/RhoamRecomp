@@ -18,7 +18,7 @@
 // With Gameplay > Sharper text the sheet is drawn 2 or 4 times larger (glyphs_draw_sheet, into a larger image with mip
 // levels: textures.c): the game stretches its 50-texel cells to about 70 pixels at 1440p for dialogue, more in menus.
 //
-// SAVAGEWIND_GLYPH_DUMP=1 saves each sheet as uploaded, the original beside it (build/glyph_sheet_<n>.pgm, bottom-up).
+// RHOAM_GLYPH_DUMP=1 saves each sheet as uploaded, the original beside it (build/glyph_sheet_<n>.pgm, bottom-up).
 #include <math.h>
 #include <pthread.h>
 #include <stdint.h>
@@ -1074,7 +1074,7 @@ static int redraw_sheet(const uint8_t *orig, const uint8_t *base, uint32_t k, in
     return changed;
 }
 
-// SAVAGEWIND_GLYPH_DUMP: the sheet as uploaded (as stored: bottom-up), the original before it when one is given
+// RHOAM_GLYPH_DUMP: the sheet as uploaded (as stored: bottom-up), the original before it when one is given
 static void dump_sheet(const uint8_t *orig, const uint8_t *img, uint32_t w, uint32_t h) {
     static int n;
     char path[128];
@@ -1093,7 +1093,7 @@ bool glyphs_apply(uint64_t addr, uint64_t pool_lo, uint64_t pool_hi, uint32_t fo
                   uint8_t *lin, uint32_t wb, uint32_t hb) {
     if (w != wb * 4 || h != hb * 4 || !is_sheet(addr, pool_lo, pool_hi, format, w, h)) return false;
     uint32_t gen = glyphs_generation();
-    bool dump = getenv("SAVAGEWIND_GLYPH_DUMP") != NULL;
+    bool dump = getenv("RHOAM_GLYPH_DUMP") != NULL;
     if (!dump && sheet_cached(gen, 1, lin, SHEET_BYTES)) return true;
     int kind = resolve_kind();
     uint8_t *orig = malloc((uint64_t)w * h), *img = malloc((uint64_t)w * h);
@@ -1134,7 +1134,7 @@ bool glyphs_draw_sheet(uint64_t addr, uint64_t pool_lo, uint64_t pool_hi, uint32
         return false;
     }
     uint32_t gen = glyphs_generation();
-    bool dump = getenv("SAVAGEWIND_GLYPH_DUMP") != NULL;
+    bool dump = getenv("RHOAM_GLYPH_DUMP") != NULL;
     if (!dump && sheet_cached(gen, k, out, bytes)) {
         free(orig);
         return true;

@@ -104,7 +104,7 @@ static void *live_thread(void *arg) {
     (void)arg;
     uint8_t *img = NULL;
     size_t cap = 0;
-    int img_n = 0;  // (the flags img holds: the previous look's, for SAVAGEWIND_LOG_FLAGS)
+    int img_n = 0;  // (the flags img holds: the previous look's, for RHOAM_LOG_FLAGS)
     pthread_mutex_lock(&llock);
     while (!stop_req) {
         pthread_mutex_unlock(&llock);
@@ -114,10 +114,10 @@ static void *live_thread(void *arg) {
             size_t n = 0xC + 8 * (size_t)n_flags;
             if (n > cap) img = realloc(img, cap = n);
             if (img) {
-                // SAVAGEWIND_LOG_FLAGS=1: each flag that changes from one look to the next (crc32 of its name: tools'
+                // RHOAM_LOG_FLAGS=1: each flag that changes from one look to the next (crc32 of its name: tools'
                 // flag lists name it), to find what an action in the game sets
                 static int log_flags = -1;
-                if (log_flags < 0) log_flags = getenv("SAVAGEWIND_LOG_FLAGS") && strcmp(getenv("SAVAGEWIND_LOG_FLAGS"), "0");
+                if (log_flags < 0) log_flags = getenv("RHOAM_LOG_FLAGS") && strcmp(getenv("RHOAM_LOG_FLAGS"), "0");
                 bool same = log_flags && n == cap && img_n == n_flags;
                 memset(img, 0, 0xC);
                 for (int i = 0; i < n_flags; i++) {
@@ -166,7 +166,7 @@ bool ach_live_flag(uint32_t hash, uint64_t *obj, bool *s32) {
 }
 
 void ach_live_start(void) {
-    if (running || getenv("SAVAGEWIND_NO_LIVE_ACH")) return;
+    if (running || getenv("RHOAM_NO_LIVE_ACH")) return;
     stop_req = false;
     if (pthread_create(&thread, NULL, live_thread, NULL) == 0) running = true;
 }

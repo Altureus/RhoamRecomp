@@ -1,6 +1,6 @@
 # Achievements
 
-Savage Wind has a small achievement system that never touches the game: it reads the saves the game writes.
+Rhoam has a small achievement system that never touches the game: it reads the saves the game writes.
 
 - **Detection** (`runtime/achievements_watch.c`): a thread looks every 2 s at every `game_data.sav` under the save folder.
   A file is read once its size and time stay the same for two looks (the game writes a save in pieces). Every slot
@@ -21,7 +21,7 @@ Savage Wind has a small achievement system that never touches the game: it reads
   that one hadn't gets a notice, and the times of the rest carry over. So a new game - which the game writes over one
   slot, leaving the old playthrough's saves in the others - starts from nothing (its first save meets nothing), loading
   an older save shows its achievements again without notices, and a save copied in from elsewhere (a backup, a 100%
-  save) counts as it is. `SAVAGEWIND_LOG_SAVES=1` logs which saves the game opens (to read or to write) and what it
+  save) counts as it is. `RHOAM_LOG_SAVES=1` logs which saves the game opens (to read or to write) and what it
   creates, deletes and renames in the save folder.
 - **At once, from the game's memory** (`runtime/achievements_live.c`): while the game runs, its game data flags are
   read from its heap every 500 ms (`ach_live_update`), so an achievement unlocks the moment it is met, not at the next
@@ -35,7 +35,7 @@ Savage Wind has a small achievement system that never touches the game: it reads
   opening a save to read, or a flag going back) and after the first look, they are taken without notices. A quiet that
   came from flags going back with no load (Ganon's end raises his count in the same moment the game resets other flags;
   a death; a new game) still announces, once they settle or the game loads a save, what is met then and wasn't before. Horse names
-  stay with the saves. `SAVAGEWIND_NO_LIVE_ACH=1`: only the saves.
+  stay with the saves. `RHOAM_NO_LIVE_ACH=1`: only the saves.
 - **Kept for every save** (`ACH_MASTER`): Master Hylian, Calamity Ganon beaten while playing in Master Mode. A save is
   a Master Mode one when its caption (`caption.sav` next to it, what the load list shows: the save's format) has
   `AoC_HardMode_Enabled` set (seen on real Master Mode saves in slots 1, 6 and 7: either mode can be in any slot).
@@ -48,7 +48,7 @@ Savage Wind has a small achievement system that never touches the game: it reads
   doesn't count, until he is beaten in it again. Then it is unlocked once and for good: every save
   shows it, a new normal game's too, and it is announced that once. It is kept in its own record (`@ <tab> *` in
   `achievements.txt`).
-- **What is kept** (`achievements.txt` in the data root, next to `savagewind.ini`): a `@ <tab> save file <tab> file time`
+- **What is kept** (`achievements.txt` in the data root, next to `rhoam.ini`): a `@ <tab> save file <tab> file time`
   line per save, then `id <tab> unix time` for each achievement it has. A deleted save is forgotten. Records of whole
   profile folders, from builds that kept one list per playthrough, are dropped (the saves are read again anyway).
 - **In the game's own menu** (`runtime/ui/game_options.mm`): **Achievements**, a page of the Options screen (its title
@@ -61,7 +61,7 @@ Savage Wind has a small achievement system that never touches the game: it reads
   page (`pause_button` in `tools/patches.py`; a game version where these sites aren't found has no such button).
   The title screen menu has one above Options: its layout (`blyt/Title_00.bflyt` in `Pack/Title.pack`) gets an
   eighth button part, `Pa_SaveFile_06`, a copy of `Pa_SaveFile_05` whose text boxes read Achievements in the menu
-  language (`title_button_patch` in `runtime/services/fs.c`; `SAVAGEWIND_NO_TITLE_ACH=1`: the game's menu), and the
+  language (`title_button_patch` in `runtime/services/fs.c`; `RHOAM_NO_TITLE_ACH=1`: the game's menu), and the
   game makes its button like the others' (id 0). Each menu update moves it before Options in the menu's button list
   (the cursor's order), puts it where Options is and Options and the buttons after it 40 lower, whichever buttons the
   saves and the downloadable content show (`title_ach_button` in `runtime/ui/game_options.mm`); pressed, it reads as
@@ -71,21 +71,21 @@ Savage Wind has a small achievement system that never touches the game: it reads
   falling down it and a soft glow where it lands (as a Sheikah Tower pours its map; drawn, nothing of the game's). Its
   text is in the game's font, `Normal_00` from the player's own `Font/Font_EU.sbfarc` (read at run time, nothing shipped;
   `game_fonts_add` in `runtime/ui/quick_hint_font.mm`), the name slanted as the game's titles; a language whose letters
-  that font lacks falls back to the overlay's fonts. Also an "Achievements" tab in the start screen's Settings. `SAVAGEWIND_ACH_DEMO=<seconds>[:<id>,<id>...]`: then the toasts of
+  that font lacks falls back to the overlay's fonts. Also an "Achievements" tab in the start screen's Settings. `RHOAM_ACH_DEMO=<seconds>[:<id>,<id>...]`: then the toasts of
   those achievements (the first one's without ids), to see them.
 - **Sound** (`runtime/achievements_sound.c`, `achievements_bars.c`): the notice comes with the game's own hidden Korok
   "Yahaha!" (`NV_Korogu_Man_Young_Normal00_HiddenKorok_Appear00` in `Voice/Common/NV_Korogu_Man_Young_Normal00.bars`),
   read from the player's RomFS and decoded (DSP-ADPCM) the first time a sound is needed: nothing of the game ships with
-  Savage Wind. Without it (game files not set up), a WAV file named `achievement.wav` (or `sounds/achievement.wav`) in the
-  data root, next to `savagewind.ini`; failing that, a short "ya-ha-ha!" made from sine waves (`achievements_synth.c`).
-  The volume is the game's master volume. `SAVAGEWIND_ACH_SOUND=0` turns it off (so does `SAVAGEWIND_NO_AUDIO`).
+  Rhoam. Without it (game files not set up), a WAV file named `achievement.wav` (or `sounds/achievement.wav`) in the
+  data root, next to `rhoam.ini`; failing that, a short "ya-ha-ha!" made from sine waves (`achievements_synth.c`).
+  The volume is the game's master volume. `RHOAM_ACH_SOUND=0` turns it off (so does `RHOAM_NO_AUDIO`).
   `tools/ach_tool sound <file.bars> <name> <out.wav>` writes any sound of a bank as a WAV file.
 - **Pictures** (`runtime/ui/ach_icon.mm`): `achievements/<id>.png` (or `.jpg`) in the data root, named after the
   achievement's id (`paraglider.png`, `shrine_120.png`, ...), square, up to 1024 x 1024; without one, the game's own
   picture for it (`g_ach_game_icons` in `runtime/achievements_defs.c`), read from the player's RomFS: an inventory icon (`UI/StockItem/<name>.sbitemico`:
   Yaz0, a BFRES holding one BNTX texture, RGBA8 in the console's block-linear layout) or a Hyrule Compendium photo
   (`UI/PictureBook/<name>.jpg`). They show on the notice and in the overlay's tab; with neither, the gold triangles.
-- **No cheating by accident**: while a test warp / flag edit is active (`SAVAGEWIND_TEST_*`) progress is tracked but nothing
+- **No cheating by accident**: while a test warp / flag edit is active (`RHOAM_TEST_*`) progress is tracked but nothing
   unlocks. Anything that later gives assists (infinite stamina, no damage, teleport) should call `ach_set_blocked(true)`.
 
 ## Rewards
@@ -124,7 +124,7 @@ figure or figure data is involved.
   row further on), and the player decides whether to take it: opening it is the game's own, which with a full pouch
   offers to drop something or leaves the item by the chest. It is made as the game's amiibo drop makes its chest
   (`runtime/items.c` `spawn_chest`: the actor creation request with the `@P`, `@R` and `DropActor` instance
-  parameters; `SAVAGEWIND_REWARD_CHEST=<actor>` tries another chest). Like the amiibo chests, it goes when the area
+  parameters; `RHOAM_REWARD_CHEST=<actor>` tries another chest). Like the amiibo chests, it goes when the area
   is left: the reward counts as given once the chest is there. Game code without those sites asks for the piece
   again every 20 seconds instead ("Reward Waiting").
 - **The notice** shows the reward under the description. A reward for an achievement unlocked earlier has a notice of its

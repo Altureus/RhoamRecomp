@@ -14,7 +14,7 @@ float winsize_refresh_rate(void) { return 0; }
 
 int main(int argc, char **argv) {
     assert(argc == 3);
-    setenv("SAVAGEWIND_SETTINGS", argv[1], 1);
+    setenv("RHOAM_SETTINGS", argv[1], 1);
     assert(g_settings.gpu == -1);
     const char *values[] = {"auto", "0", "1", "2147483647", "-1", "nvidia", "1junk", "2147483648",
                             "99999999999999999999999999999", "", "1.0"};

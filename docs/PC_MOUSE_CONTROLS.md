@@ -8,7 +8,7 @@ In the game's **System > Options > Controls** (also in the configuration UI):
 
 - **PC mouse pointer**: hover/click menus, inventory and map. With it on, **Esc** opens pause or goes back and **F2** frees the cursor. Click once inside the window to take it back; that click is consumed. With it off, Esc retains upstream cursor-release behavior.
 
-The switch applies immediately and is saved as `pc_cursor` in `savagewind.ini`. Existing files without the key default to on. `SAVAGEWIND_PC_CURSOR=0/1` is an optional startup override; Controls can change it during the session.
+The switch applies immediately and is saved as `pc_cursor` in `rhoam.ini`. Existing files without the key default to on. `RHOAM_PC_CURSOR=0/1` is an optional startup override; Controls can change it during the session.
 
 Bow controls are outside this contribution. The normal bindings remain: F for the bow, right mouse for shield/lock-on, and left mouse for attack.
 

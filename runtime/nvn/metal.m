@@ -95,9 +95,9 @@ static MtlFormat mtl_format(uint32_t f) {
     case 0x49: return (MtlFormat){MTLPixelFormatBC4_RUnorm};
     case 0x4A: return (MtlFormat){MTLPixelFormatBC4_RSnorm};
     case 0x4B: return (MtlFormat){MTLPixelFormatBC5_RGUnorm};
-    // 0x4C = signed RGTC2 (interior normal maps break if decoded unsigned). SAVAGEWIND_BC5_UNORM=1 decodes it
+    // 0x4C = signed RGTC2 (interior normal maps break if decoded unsigned). RHOAM_BC5_UNORM=1 decodes it
     // unsigned: that removes the overworld grass hatch/moire (see notes/PLAN.md) but wrecks interiors.
-    case 0x4C: return (MtlFormat){getenv("SAVAGEWIND_BC5_UNORM") ? MTLPixelFormatBC5_RGUnorm : MTLPixelFormatBC5_RGSnorm};
+    case 0x4C: return (MtlFormat){getenv("RHOAM_BC5_UNORM") ? MTLPixelFormatBC5_RGUnorm : MTLPixelFormatBC5_RGSnorm};
     case 0x4D: return (MtlFormat){MTLPixelFormatBC7_RGBAUnorm};
     case 0x4E: return (MtlFormat){MTLPixelFormatBC7_RGBAUnorm_sRGB};
     case 0x4F: return (MtlFormat){MTLPixelFormatBC6H_RGBFloat};
@@ -161,7 +161,7 @@ typedef struct {
     bool presented;      // has been shown by backend_present (a swapchain image)
     uint64_t touched_frame;  // last frame it was written (cleared at the first write of a frame when reshaped)
     uint32_t level_gen;      // g_level_gen when last used as a render target
-    uint64_t frame_cleared;  // SAVAGEWIND_FRAME_CLEAR: frame it was last cleared at first use
+    uint64_t frame_cleared;  // RHOAM_FRAME_CLEAR: frame it was last cleared at first use
     float sx, sy;        // allocation scale relative to the guest's size
     int reg;             // slot in g_reg (live textures, for the "largest textures" dump) + 1
 } TexBackend;
@@ -221,7 +221,7 @@ bool renderer_gpu_rtx(void) { return false; }  // (Video > Upscaler: DLSS needs 
 const char *vk_hdr_icc_description(void) { return "HDR output is not available in the Metal backend."; }
 
 static bool tex_scalable(const NvnTexture *t) {
-    if (getenv("SAVAGEWIND_NO_SCALE")) return false;
+    if (getenv("RHOAM_NO_SCALE")) return false;
     if (t->target != 1 || t->samples > 1 || !(t->flags & 8) || t->width < 32 || t->height < 16) return false;
     float a = (float)t->width / (float)t->height;
     return a > 1.74f && a < 1.81f;  // 16:9 (1920x1080 and its fractions, 704x396, 60x33...)
@@ -241,14 +241,14 @@ bool renderer_texture_first_write(NvnTexture *t) {
 
 // A new level gets fresh render-target memory on the Switch (black); ours keep the previous level's pixels, which
 // show wherever a level never draws. Render targets are cleared at their first use after g_level_gen changes
-// (SAVAGEWIND_KEEP_TARGETS=1 disables); bumping it on a level change is a game-specific hook (none yet).
+// (RHOAM_KEEP_TARGETS=1 disables); bumping it on a level change is a game-specific hook (none yet).
 static uint32_t g_level_gen = 1;
-// Scene render targets are cleared to transparent black at their first use in each frame (SAVAGEWIND_NO_FRAME_CLEAR=1
+// Scene render targets are cleared to transparent black at their first use in each frame (RHOAM_NO_FRAME_CLEAR=1
 // disables): pixels a frame never draws (inside pits, around generated rooms) otherwise keep older frames' content
 // and smear (moving objects over a pit left trails, the pit rim repeated downwards).
 bool renderer_texture_frame_fresh(NvnTexture *t) {
     static int on = -1;
-    if (on < 0) on = getenv("SAVAGEWIND_NO_FRAME_CLEAR") == NULL;
+    if (on < 0) on = getenv("RHOAM_NO_FRAME_CLEAR") == NULL;
     TexBackend *b = t ? (TexBackend *)t->backend : NULL;
     if (!on || !b || !b->scalable || b->frame_cleared == total_frames + 1) return false;
     b->frame_cleared = total_frames + 1;
@@ -258,13 +258,13 @@ bool renderer_texture_frame_fresh(NvnTexture *t) {
 bool renderer_texture_level_fresh(NvnTexture *t) {
     TexBackend *b = t ? (TexBackend *)t->backend : NULL;
     static int keep = -1;
-    if (keep < 0) keep = getenv("SAVAGEWIND_KEEP_TARGETS") != NULL;
+    if (keep < 0) keep = getenv("RHOAM_KEEP_TARGETS") != NULL;
     if (!b || keep || b->level_gen == g_level_gen) return false;
     if (!b->scalable) { b->level_gen = g_level_gen; return false; }  // scene buffers only: UI textures the game draws once
                                                                        // and reuses (rupee counter) must keep their contents
     bool fresh = b->level_gen != 0;  // first use ever: nothing stale to hide
     b->level_gen = g_level_gen;
-    if (fresh && getenv("SAVAGEWIND_LOG_LEVELCLEAR"))
+    if (fresh && getenv("RHOAM_LOG_LEVELCLEAR"))
         LOG("[levelclear] gen %u frame %llu tex %p %ux%u fmt %#x addr %llx\n", g_level_gen, (unsigned long long)total_frames, (void *)t,
             t->width, t->height, t->format, (unsigned long long)t->addr);
     return fresh;
@@ -317,7 +317,7 @@ static TexBackend *tex_backend(NvnTexture *t) {
     }
     TexBackend *b = calloc(1, sizeof *b);
     b->scalable = tex_scalable(t);
-    if (t->width == 1920 && t->height == 1080 && getenv("SAVAGEWIND_LOG_SCALABLE"))
+    if (t->width == 1920 && t->height == 1080 && getenv("RHOAM_LOG_SCALABLE"))
         LOG("[scale] 1920x1080 tex %p f%#x flags %#x target %u samples %u levels %u -> scalable %d (%s)\n", (void *)t, t->format,
             t->flags, t->target, t->samples, t->levels, b->scalable, t->label);
     create_backend_texture(t, b);
@@ -437,7 +437,7 @@ static void upload_texture(NvnTexture *t, TexBackend *b, id<MTLBlitCommandEncode
     if (full_hash_budget_frame != g_frame_counter) { full_hash_budget_frame = g_frame_counter; full_hash_budget = 4 << 20; }
     const uint8_t *mem = (const uint8_t *)(uintptr_t)t->addr;
     static int always_full = -1;
-    if (always_full < 0) always_full = getenv("SAVAGEWIND_TEX_FULLHASH") ? 1 : 0;
+    if (always_full < 0) always_full = getenv("RHOAM_TEX_FULLHASH") ? 1 : 0;
     bool full = b->dynamic || !b->uploaded || always_full;
     if (!full && g_frame_counter - b->full_frame >= 120 && full_hash_budget >= total) { full = true; full_hash_budget -= total; }
     if (!full) {
@@ -471,8 +471,8 @@ static void upload_texture(NvnTexture *t, TexBackend *b, id<MTLBlitCommandEncode
             }
             uint8_t *data = lin;
             uint32_t out_row = row;
-            static int bc5log;  // SAVAGEWIND_LOG_BC5: endpoint bytes of BC5 (0x4B/0x4C) textures (unorm ~128 vs snorm ~0)
-            if ((t->format == 0x4B || t->format == 0x4C) && lv == 0 && bc5log < 12 && getenv("SAVAGEWIND_LOG_BC5")) {
+            static int bc5log;  // RHOAM_LOG_BC5: endpoint bytes of BC5 (0x4B/0x4C) textures (unorm ~128 vs snorm ~0)
+            if ((t->format == 0x4B || t->format == 0x4C) && lv == 0 && bc5log < 12 && getenv("RHOAM_LOG_BC5")) {
                 bc5log++;
                 int hist[4] = {0};
                 for (uint64_t i = 0; i + 16 <= sz; i += 16) { hist[lin[i] >> 6]++; hist[lin[i + 8] >> 6]++; }
@@ -1016,12 +1016,12 @@ void backend_present(NvnTexture *t) {
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         }
         [enc endEncoding];
-        static long menu_at = -1;  // test hook: open the menu at this frame (SAVAGEWIND_MENU_AT)
-        if (menu_at < 0) menu_at = getenv("SAVAGEWIND_MENU_AT") ? atol(getenv("SAVAGEWIND_MENU_AT")) : 0;
+        static long menu_at = -1;  // test hook: open the menu at this frame (RHOAM_MENU_AT)
+        if (menu_at < 0) menu_at = getenv("RHOAM_MENU_AT") ? atol(getenv("RHOAM_MENU_AT")) : 0;
         if (menu_at && (long)total_frames + 1 == menu_at) { extern void menu_test_open(void); menu_test_open(); }
         menu_render(dev, cb, drawable.texture);
-        static long win_shot = -1;  // SAVAGEWIND_WINDOW_SHOT=<frame>: save the final window image (game + menu)
-        if (win_shot < 0) win_shot = getenv("SAVAGEWIND_WINDOW_SHOT") ? atol(getenv("SAVAGEWIND_WINDOW_SHOT")) : 0;
+        static long win_shot = -1;  // RHOAM_WINDOW_SHOT=<frame>: save the final window image (game + menu)
+        if (win_shot < 0) win_shot = getenv("RHOAM_WINDOW_SHOT") ? atol(getenv("RHOAM_WINDOW_SHOT")) : 0;
         id<MTLTexture> shot_tex = nil;
         extern char g_window_shot_request[256];  // test hooks (runtime/hle/input.c): save the next frame here
         if ((win_shot && (long)total_frames + 1 == win_shot) || g_window_shot_request[0]) {
@@ -1037,14 +1037,14 @@ void backend_present(NvnTexture *t) {
         [cb commit];
         if (shot_tex) {
             [cb waitUntilCompleted];
-            // SAVAGEWIND_SHOT_PATH: where (parallel test runs each write their own; default build/window.png)
+            // RHOAM_SHOT_PATH: where (parallel test runs each write their own; default build/window.png)
             g_save_upright = true;
             if (g_window_shot_request[0]) {
                 renderer_save_texture(shot_tex, g_window_shot_request);
                 g_window_shot_request[0] = 0;
             } else {
-                renderer_save_texture(shot_tex, getenv("SAVAGEWIND_SHOT_PATH") ? getenv("SAVAGEWIND_SHOT_PATH") : "build/window.png");
-                if (getenv("SAVAGEWIND_EXIT_AFTER_SHOT")) { fflush(stderr); _exit(0); }
+                renderer_save_texture(shot_tex, getenv("RHOAM_SHOT_PATH") ? getenv("RHOAM_SHOT_PATH") : "build/window.png");
+                if (getenv("RHOAM_EXIT_AFTER_SHOT")) { fflush(stderr); _exit(0); }
             }
             g_save_upright = false;
         }
@@ -1055,42 +1055,42 @@ void backend_present(NvnTexture *t) {
     g_frame_counter++;
     extern void input_frame(uint64_t frame);
     input_frame(total_frames);
-    static long slow_ms = -1;  // SAVAGEWIND_SLOW_FRAME_MS=<ms>: sleep per presented frame (simulate a slow machine)
-    if (slow_ms < 0) slow_ms = getenv("SAVAGEWIND_SLOW_FRAME_MS") ? atol(getenv("SAVAGEWIND_SLOW_FRAME_MS")) : 0;
+    static long slow_ms = -1;  // RHOAM_SLOW_FRAME_MS=<ms>: sleep per presented frame (simulate a slow machine)
+    if (slow_ms < 0) slow_ms = getenv("RHOAM_SLOW_FRAME_MS") ? atol(getenv("RHOAM_SLOW_FRAME_MS")) : 0;
     if (slow_ms > 0 && total_frames > 2600) usleep((useconds_t)slow_ms * 1000);
     extern void fnprof_frame(uint64_t frame);
     fnprof_frame(total_frames);
-    extern void reboot_test_frame(uint64_t frame);  // runtime/main.c (SAVAGEWIND_REBOOT_AT)
+    extern void reboot_test_frame(uint64_t frame);  // runtime/main.c (RHOAM_REBOOT_AT)
     reboot_test_frame(total_frames);
-    extern void test_warp_frame(uint64_t frame);  // runtime/services/test_warp.c (SAVAGEWIND_TEST_TIME)
+    extern void test_warp_frame(uint64_t frame);  // runtime/services/test_warp.c (RHOAM_TEST_TIME)
     test_warp_frame(total_frames);
     extern void weather_frame(void);  // runtime/weather.c (Cheats > Weather, `weather`)
     weather_frame();
     extern void blood_moon_frame(void);  // runtime/blood_moon.c (Cheats > Blood moon now, the console's bloodmoon)
     blood_moon_frame();
-    extern void control_frame(uint64_t frame);  // runtime/control.c (SAVAGEWIND_CONTROL)
+    extern void control_frame(uint64_t frame);  // runtime/control.c (RHOAM_CONTROL)
     control_frame(total_frames);
     static long shot_every = -1;
-    if (shot_every < 0) { const char *e = getenv("SAVAGEWIND_SCREENSHOT_EVERY"); shot_every = e ? atol(e) : 0; }
+    if (shot_every < 0) { const char *e = getenv("RHOAM_SCREENSHOT_EVERY"); shot_every = e ? atol(e) : 0; }
     extern bool g_debug_frame;
     static long debug_at = -1;
-    if (debug_at < 0) { const char *e = getenv("SAVAGEWIND_DEBUG_FRAME"); debug_at = e ? atol(e) : 0; }
+    if (debug_at < 0) { const char *e = getenv("RHOAM_DEBUG_FRAME"); debug_at = e ? atol(e) : 0; }
     extern volatile int g_debug_frame_request;
     if (g_debug_frame_request) { g_debug_frame_request = 0; debug_at = (long)total_frames + 1; }
     g_debug_frame = debug_at && total_frames == (uint64_t)debug_at;
     if (g_debug_frame) LOG("===== debug frame %llu =====\n", total_frames);
-    static long shot_from = -1;  // SAVAGEWIND_SCREENSHOT_FROM=<frame>: periodic shots start there (into build/frames/)
-    if (shot_from < 0) { const char *e = getenv("SAVAGEWIND_SCREENSHOT_FROM"); shot_from = e ? atol(e) : 0; }
+    static long shot_from = -1;  // RHOAM_SCREENSHOT_FROM=<frame>: periodic shots start there (into build/frames/)
+    if (shot_from < 0) { const char *e = getenv("RHOAM_SCREENSHOT_FROM"); shot_from = e ? atol(e) : 0; }
     if (shot_every && b && b->tex && total_frames % shot_every == 0 && (long)total_frames >= shot_from) {
         char path[256];
         if (shot_from) mkdir("build/frames", 0755);
         snprintf(path, sizeof path, shot_from ? "build/frames/frame_%05llu.png" : "build/frame_%05llu.png", total_frames);
         save_png(b->tex, path);
-        if (getenv("SAVAGEWIND_EXIT_AFTER_SHOT")) { fflush(stderr); _exit(0); }
+        if (getenv("RHOAM_EXIT_AFTER_SHOT")) { fflush(stderr); _exit(0); }
     }
     double now = SDL_GetTicks() / 1000.0;
-    static double fps_iv = -1, prev_present, max_gap;  // SAVAGEWIND_FPS_INTERVAL=<s>: fps line period (default 2)
-    if (fps_iv < 0) fps_iv = getenv("SAVAGEWIND_FPS_INTERVAL") ? atof(getenv("SAVAGEWIND_FPS_INTERVAL")) : 2.0;
+    static double fps_iv = -1, prev_present, max_gap;  // RHOAM_FPS_INTERVAL=<s>: fps line period (default 2)
+    if (fps_iv < 0) fps_iv = getenv("RHOAM_FPS_INTERVAL") ? atof(getenv("RHOAM_FPS_INTERVAL")) : 2.0;
     if (prev_present > 0 && now - prev_present > max_gap) max_gap = now - prev_present;
     prev_present = now;
     if (now - last_fps_time >= fps_iv) {
@@ -1125,11 +1125,11 @@ void ui_window_init(void) {
     const SDL_DisplayMode *dm = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
     float density = dm && dm->pixel_density > 0 ? dm->pixel_density : 1;
     int win_w = (int)lroundf(ws.w / density), win_h = (int)lroundf(ws.h / density);
-    if (getenv("SAVAGEWIND_WINDOW")) sscanf(getenv("SAVAGEWIND_WINDOW"), "%dx%d", &win_w, &win_h);
-    // SAVAGEWIND_HIDDEN=1: never shown (automated test runs render off screen without taking the user's focus)
+    if (getenv("RHOAM_WINDOW")) sscanf(getenv("RHOAM_WINDOW"), "%dx%d", &win_w, &win_h);
+    // RHOAM_HIDDEN=1: never shown (automated test runs render off screen without taking the user's focus)
     SDL_WindowFlags wflags = SDL_WINDOW_METAL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-    if (getenv("SAVAGEWIND_HIDDEN")) wflags |= SDL_WINDOW_HIDDEN;
-    window = SDL_CreateWindow("Savage Wind", win_w, win_h, wflags);
+    if (getenv("RHOAM_HIDDEN")) wflags |= SDL_WINDOW_HIDDEN;
+    window = SDL_CreateWindow("Rhoam", win_w, win_h, wflags);
     if (!window) FATAL("SDL_CreateWindow: %s\n", SDL_GetError());
     rt_window_icon(window);
     // the Fullscreen setting applies from the start screen on (not only once the game runs); test windows stay windows
@@ -1139,7 +1139,7 @@ void ui_window_init(void) {
     dev = MTLCreateSystemDefaultDevice();
     layer.device = dev;
     layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
-    layer.framebufferOnly = getenv("SAVAGEWIND_WINDOW_SHOT") ? NO : YES;
+    layer.framebufferOnly = getenv("RHOAM_WINDOW_SHOT") ? NO : YES;
 }
 
 SDL_Window *ui_window(void) { return window; }

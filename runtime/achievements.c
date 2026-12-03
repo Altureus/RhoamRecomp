@@ -437,7 +437,7 @@ static void state_save_locked(void) {  // (lock held)
     snprintf(tmp, sizeof tmp, "%s.tmp", state_path);
     FILE *f = fopen(tmp, "w");
     if (!f) return;
-    fprintf(f, "# Savage Wind achievements, per save: \"@<tab>save file<tab>file time\", then id <tab> unlock time (unix) for each.\n");
+    fprintf(f, "# Rhoam achievements, per save: \"@<tab>save file<tab>file time\", then id <tab> unlock time (unix) for each.\n");
     for (int k = 0; k < MAX_SLOTS; k++) {
         const Slot *sl = &slots[k];
         if (!sl->used) continue;

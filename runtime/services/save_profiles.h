@@ -9,14 +9,14 @@
 //   <data root>/save-profiles/<name>/save     every other profile, with its own save.lock and save-backups beside it
 //   <data root>/save_profile.txt              the active profile's name (one line); missing or unknown = Default
 //
-// Which profile is active is one small file of its own rather than a key in savagewind.ini: it is read before and
+// Which profile is active is one small file of its own rather than a key in rhoam.ini: it is read before and
 // independently of the settings, a half-written ini can't lose it, and it is written whole by a rename.
 //
-// SAVAGEWIND_SAVE_DIR (tests, scratch runs) still wins over everything: when it is set the active profile is ignored.
+// RHOAM_SAVE_DIR (tests, scratch runs) still wins over everything: when it is set the active profile is ignored.
 //
 // Like save_convert.h this is SDL-free and has no state of its own except the per-boot session path below. Every
-// function that changes a profile takes the game's lock on it (sc_lock_take), so a profile in use by a running Savage
-// Wind is never switched to, copied, renamed or deleted from under it. `root` is the data root, NULL or "" for the
+// function that changes a profile takes the game's lock on it (sc_lock_take), so a profile in use by a running
+// Rhoam is never switched to, copied, renamed or deleted from under it. `root` is the data root, NULL or "" for the
 // working directory (which rt_paths_init makes the data root).
 #pragma once
 #include <stdbool.h>
@@ -40,7 +40,7 @@ typedef enum {
     SP_IS_ACTIVE,      // the active profile can't be renamed or deleted: switch to another first
     SP_IN_USE,         // a running game holds the profile's lock
     SP_NO_SPACE,       // not enough free space for the copy
-    SP_LINKED,         // the profile folder is a link: deleting it would not stay inside Savage Wind's folder
+    SP_LINKED,         // the profile folder is a link: deleting it would not stay inside Rhoam's folder
     SP_IO,             // a file or folder couldn't be read, written or moved (see sp_detail)
 } SpCode;
 
@@ -72,8 +72,8 @@ int sp_list(const char *root, SpProfile **out);
 bool sp_save_dir(const char *root, const char *name, char *out, size_t cap);
 // The active profile's name: from save_profile.txt, "Default" when the file is missing or names a profile that is gone.
 void sp_active(const char *root, char *name, size_t cap);
-bool sp_override_active(void);  // SAVAGEWIND_SAVE_DIR is set: profiles don't apply
-// The save root to use now: SAVAGEWIND_SAVE_DIR if set, else the active profile's.
+bool sp_override_active(void);  // RHOAM_SAVE_DIR is set: profiles don't apply
+// The save root to use now: RHOAM_SAVE_DIR if set, else the active profile's.
 void sp_active_save_dir(const char *root, char *out, size_t cap);
 
 // ---- the game's session

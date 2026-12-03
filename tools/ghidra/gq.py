@@ -12,7 +12,7 @@ Usage: gq.py <command> [args...]
   functions                   every function as TSV (entry, name, bytes, references, thunk)
 
 Addresses can be given as Ghidra addresses (main loads at 0x7100000000 there) or as runtime
-addresses of main (0x70xxxxxxxx, the base Savage Wind's generator and runtime use); runtime ones
+addresses of main (0x70xxxxxxxx, the base Rhoam's generator and runtime use); runtime ones
 are moved to Ghidra's base. Output goes to stdout, never into the repository: it is derived from
 the game's code.
 

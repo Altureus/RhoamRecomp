@@ -1,4 +1,4 @@
-// The profiler's sampler: while a capture runs, every interval (default 1000 us, SAVAGEWIND_PROF_SAMPLE=<us>, 0 = off)
+// The profiler's sampler: while a capture runs, every interval (default 1000 us, RHOAM_PROF_SAMPLE=<us>, 0 = off)
 // it takes the host call stack of every guest thread and writes it into the capture (PROF_SAMPLE + PROF_STACK records,
 // runtime/prof.h). tools/swprof.py splits the samples into game code, the SWR runtime and the driver / system, and
 // names the runtime's hot functions. The recompiled game code is one total on purpose: nothing here names its functions.
@@ -363,7 +363,7 @@ void prof_sampler_register_thread(void) {}
 #endif
 
 void prof_sampler_begin(void) {
-    const char *e = getenv("SAVAGEWIND_PROF_SAMPLE");
+    const char *e = getenv("RHOAM_PROF_SAMPLE");
     long us = e ? atol(e) : 1000;
     if (us <= 0 || __atomic_load_n(&g_running, __ATOMIC_ACQUIRE)) return;
     if (us < 100) us = 100;

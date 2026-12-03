@@ -164,7 +164,7 @@ static void network(void) {
 }
 
 static void selection(void) {
-    set_env("SAVAGEWIND_DSU","off");
+    set_env("RHOAM_DSU","off");
     backend.enabled=true;
     SDL_Event e={0}; e.gsensor.sensor=SDL_SENSOR_ACCEL; e.gsensor.sensor_timestamp=100;
     e.gsensor.data[1]=SDL_STANDARD_GRAVITY;

@@ -9,7 +9,7 @@
 // length byte), +0x18 the copy's distance, +0x1a the 16-byte header still to read. x1, w2: the input chunk. Returns the
 // bytes still to write, -1 (done with input left over and no cutting), -2 (a copy past the end).
 //
-// SAVAGEWIND_YAZ0=0: the game's code. =2: both, compared: the native result is worked out on a copy, the game's code
+// RHOAM_YAZ0=0: the game's code. =2: both, compared: the native result is worked out on a copy, the game's code
 // runs, and its exit (yaz0_stream_ret) checks the state, the result and every byte written ("[yaz0] check").
 #include <stdbool.h>
 #include <stdint.h>
@@ -21,7 +21,7 @@
 
 static int yaz0_mode(void) {
     static int m = -1;
-    if (m < 0) m = getenv("SAVAGEWIND_YAZ0") ? atoi(getenv("SAVAGEWIND_YAZ0")) : 1;
+    if (m < 0) m = getenv("RHOAM_YAZ0") ? atoi(getenv("RHOAM_YAZ0")) : 1;
     return m;
 }
 
@@ -122,7 +122,7 @@ store:
     return 0xffffffffu;
 }
 
-// (SAVAGEWIND_YAZ0=2) the native result of the call in progress on this thread, checked at the game code's return
+// (RHOAM_YAZ0=2) the native result of the call in progress on this thread, checked at the game code's return
 static __thread struct {
     bool on, stored;
     uint8_t *s, *dst;
@@ -134,7 +134,7 @@ static __thread struct {
 static uint64_t chk_calls, chk_bad;
 
 // The decoder's entry: 1 when done here (x0 set; the game's code is skipped), 0 for the game's code (the header still to
-// read, an empty chunk, SAVAGEWIND_YAZ0=0, or the check mode).
+// read, an empty chunk, RHOAM_YAZ0=0, or the check mode).
 int rt_yaz0(Cpu *c) {
     int mode = yaz0_mode();
     uint8_t *s = (uint8_t *)(uintptr_t)c->x[0];

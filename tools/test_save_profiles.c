@@ -186,7 +186,7 @@ static void test_legacy(void) {
     int n = sp_list(root, &v);
     CHECK(n == 1 && v[0].is_default && v[0].active && !strcmp(v[0].name, "Default") && v[0].slots == 1 && v[0].saved > 0);
     free(v);
-    unsetenv("SAVAGEWIND_SAVE_DIR");
+    unsetenv("RHOAM_SAVE_DIR");
     char out[1100], want[1100];
     sp_active_save_dir(root, out, sizeof out);
     snprintf(want, sizeof want, "%s/save", root);
@@ -205,12 +205,12 @@ static void test_override(void) {
     char out[1100];
     CHECK(sp_create(root, "Over") == SP_OK);
     CHECK(sp_set_active(root, "Over") == SP_OK);
-    setenv("SAVAGEWIND_SAVE_DIR", "/tmp/scratch-save", 1);
+    setenv("RHOAM_SAVE_DIR", "/tmp/scratch-save", 1);
     sp_active_save_dir(root, out, sizeof out);
     CHECK(!strcmp(out, "/tmp/scratch-save") && sp_override_active());
     sp_session_begin();
     CHECK(!strcmp(sp_session_save_dir(), "/tmp/scratch-save"));
-    unsetenv("SAVAGEWIND_SAVE_DIR");
+    unsetenv("RHOAM_SAVE_DIR");
     CHECK(!sp_override_active());
     CHECK(sp_set_active(root, "Default") == SP_OK);
     CHECK(sp_delete(root, "Over") == SP_OK);
@@ -239,7 +239,7 @@ static void test_create_switch(void) {
     sp_active(root, name, sizeof name);
     CHECK(!strcmp(name, "Full 100"));
     CHECK(!strcmp(get("save_profile.txt"), "Full 100\n"));
-    unsetenv("SAVAGEWIND_SAVE_DIR");
+    unsetenv("RHOAM_SAVE_DIR");
     sp_active_save_dir(root, out, sizeof out);
     snprintf(want, sizeof want, "%s/save-profiles/Full 100/save", root);
     CHECK(!strcmp(out, want));
@@ -433,7 +433,7 @@ static void test_cleanup(void) {
     sp_cleanup(root);
     CHECK(!there("save-profiles/.deleting-a"));
     CHECK(!there("save-profiles/.tmp-old"));
-    CHECK(there("save-profiles/.tmp-new"));  // (could be a copy running right now in another Savage Wind)
+    CHECK(there("save-profiles/.tmp-new"));  // (could be a copy running right now in another Rhoam)
     CHECK(there("save-profiles/Full 100/save/save_0/0/game_data.sav"));
 }
 
@@ -441,7 +441,7 @@ int main(void) {
     char tmpl[1100];
     if (mk_tmp_root(tmpl, sizeof tmpl)) { perror("temp folder"); return 1; }
     snprintf(root, sizeof root, "%s", tmpl);
-    unsetenv("SAVAGEWIND_SAVE_DIR");
+    unsetenv("RHOAM_SAVE_DIR");
     test_names();
     test_legacy();
     test_override();

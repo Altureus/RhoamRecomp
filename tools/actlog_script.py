@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A SAVAGEWIND_INPUT script for the action-naming run (docs/ACTIONS.md): one Switch button at a time, each held for a
-while with a gap after, optionally while the left stick or ZL is held. With SAVAGEWIND_ACTLOG=1 the runtime logs which
+"""A RHOAM_INPUT script for the action-naming run (docs/ACTIONS.md): one Switch button at a time, each held for a
+while with a gap after, optionally while the left stick or ZL is held. With RHOAM_ACTLOG=1 the runtime logs which
 actions the game itself answers true to each press, which names the actions and checks the mask-to-button table.
 
 usage: actlog_script.py [--start FRAME] [--state stand|run|aim] [--hold N] [--gap N]
@@ -8,7 +8,7 @@ usage: actlog_script.py [--start FRAME] [--state stand|run|aim] [--hold N] [--ga
   --state  stand: nothing else held; run: the left stick held up throughout; aim: ZL held throughout (ZL itself is
            then left out)                                                                    [stand]
   --hold / --gap  frames a button is held / frames before the next                           [40 / 80]
-Prints the string for SAVAGEWIND_INPUT and, on stderr, which frame each button is pressed at.
+Prints the string for RHOAM_INPUT and, on stderr, which frame each button is pressed at.
 """
 import argparse
 import sys

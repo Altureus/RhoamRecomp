@@ -110,14 +110,14 @@ static void push(const QEvent &e) {
 
 bool menu_is_open(void) { return g_open.load(); }
 static void set_open(bool open);
-extern "C" void menu_test_close(void) { set_open(false); }  // (SAVAGEWIND_MENU_CLOSE_AT)
+extern "C" void menu_test_close(void) { set_open(false); }  // (RHOAM_MENU_CLOSE_AT)
 // From the game's thread (the pause menu's Options and Achievements buttons: runtime/ui/game_options.mm
 // rt_pause_button): open the menu on that page; the presenting thread does it (menu_draws)
 static std::atomic<int> g_page_open_request{-1};
 extern "C" void menu_open_page(int id) { g_page_open_request.store(id); }
 extern "C" void menu_test_open(void) {
     set_open(true);
-    if (getenv("SAVAGEWIND_MENU_TAB")) { extern int g_tab_request_ext; g_tab_request_ext = atoi(getenv("SAVAGEWIND_MENU_TAB")); }
+    if (getenv("RHOAM_MENU_TAB")) { extern int g_tab_request_ext; g_tab_request_ext = atoi(getenv("RHOAM_MENU_TAB")); }
 }
 
 // A and B swapped in the bindings (Controls: "Swap A and B", the Xbox convention) when the menu opened: its confirm
@@ -231,9 +231,9 @@ extern "C" bool menu_input_captured(void) {
 }
 
 // Esc opens the game's pause screen or backs out of a menu. F2 frees the mouse cursor; a click in the
-// window holds it again (runtime/hle/input.c). F1 opens the overlay; SAVAGEWIND_OVERLAY=0 turns it off.
+// window holds it again (runtime/hle/input.c). F1 opens the overlay; RHOAM_OVERLAY=0 turns it off.
 static bool overlay_enabled(void) {
-    static const bool on = !getenv("SAVAGEWIND_OVERLAY") || *getenv("SAVAGEWIND_OVERLAY") != '0';
+    static const bool on = !getenv("RHOAM_OVERLAY") || *getenv("RHOAM_OVERLAY") != '0';
     return on;
 }
 static std::atomic<bool> g_cursor_free{false};
@@ -581,7 +581,7 @@ static void load_fonts(void) {
         g_font_mono = add(p, 28, cfg);
         if (g_font_mono) break;
     }
-    // the menu window itself: SWMM+'s fonts and icons (ui_theme.h), as Savage Wind Configuration, at 1080 p's sizes;
+    // the menu window itself: SWMM+'s fonts and icons (ui_theme.h), as Rhoam Configuration, at 1080 p's sizes;
     // the FPS counter, overlays and on-screen keyboard keep the fonts above
     UiFonts ui;
     if (ui_theme_fonts(io.Fonts, &ui, latin_ext, 2.0f))
@@ -802,7 +802,7 @@ static void tab_colour(void) {
         int cur = color_lut_index(g_settings.color_lut);
         char desc[1500];
         snprintf(desc, sizeof desc,
-                 tr("A look-up table (LUT) that recolours the 3D image. Savage Wind's own are listed first. Your own LUTs "
+                 tr("A look-up table (LUT) that recolours the 3D image. Rhoam's own are listed first. Your own LUTs "
                     "go in this folder: .cube files (up to 64 x 64 x 64) and ReShade-style .png strips (1024 x 32, "
                     "4096 x 64). They are listed by file name.\n\n%s"), color_lut_folder());
         bool picked;
@@ -1099,10 +1099,10 @@ static void tab_display(void) {
                                : std::string(tr("FSR 4")) + " " + tr(fsr4_offered() ? "(coming soon)" : "(AMD Radeon only)");
         std::string dlss = upscaler_available(UPSCALE_DLSS) ? std::string(tr("DLSS")) :
                            std::string(tr("DLSS")) + " " +
-                               tr(dlss_fetch_missing() ? "(download it in Savage Wind Configuration)" : "(NVIDIA RTX only)");
+                               tr(dlss_fetch_missing() ? "(download it in Rhoam Configuration)" : "(NVIDIA RTX only)");
         std::string xess = upscaler_available(UPSCALE_XESS) ? std::string(tr("Intel XeSS")) :
                            std::string(tr("Intel XeSS")) + " " +
-                               tr(xess_fetch_missing() ? "(download it in Savage Wind Configuration)" : "(libxess.dll needed)");
+                               tr(xess_fetch_missing() ? "(download it in Rhoam Configuration)" : "(libxess.dll needed)");
 #ifdef SW_METAL
         const char *ups[] = {"Off", "MetalFX"};
         static const int ups_value[] = {UPSCALE_OFF, UPSCALE_METALFX};
@@ -1126,7 +1126,7 @@ static void tab_display(void) {
             uds += std::string("\n\n") + tr("AMD FSR 4: like FSR 3, but AMD's machine learning rebuilds the image. For AMD Radeon "
                                               "graphics cards on Windows. Sharpening sets its own sharpening.");
         uds += std::string("\n\n") + tr("NVIDIA DLSS: like FSR 3, but NVIDIA's machine learning rebuilds the image. For NVIDIA "
-                                          "RTX graphics cards on Windows, with NVIDIA's DLSS library, which Savage Wind "
+                                          "RTX graphics cards on Windows, with NVIDIA's DLSS library, which Rhoam "
                                           "Configuration downloads.") +
                " " + tr("Its DLAA mode keeps the full resolution and only smooths edges.");  // (own key: the one above keeps its translations)
         if (upscaler_available(UPSCALE_XESS))  // (its own paragraph: the ones above keep their translations)
@@ -1291,7 +1291,7 @@ static void tab_display(void) {
         // and later); the frame rate counts the presented frames (framepace.c)
         std::string fg_dlss = frame_gen_available(FG_DLSS) ? std::string(tr("NVIDIA DLSS")) :
                               std::string(tr("NVIDIA DLSS")) + " " +
-                                  tr(dlss_fetch_missing() ? "(download it in Savage Wind Configuration)" : "(NVIDIA RTX 40 and later)");
+                                  tr(dlss_fetch_missing() ? "(download it in Rhoam Configuration)" : "(NVIDIA RTX 40 and later)");
         const char *fgn[] = {"Off", "AMD FSR 3", fg_dlss.c_str()};
         bool fg_avail[FG_COUNT];
         for (int i = 0; i < FG_COUNT; i++) fg_avail[i] = frame_gen_available(i);
@@ -1594,7 +1594,7 @@ static void tab_display(void) {
 }
 
 // Gameplay: the game's own options (the console game's pause menu > System > Options: runtime/game_flags.c, in the
-// game's memory at once and in option.sav) and Savage Wind's gameplay settings. The game's Options button opens it
+// game's memory at once and in option.sav) and Rhoam's gameplay settings. The game's Options button opens it
 // (runtime/ui/game_options.mm rt_pause_button).
 static bool gopt_toggle(const char *label, int id, const char *desc) {
     bool v = game_opt_get(id) != 0;
@@ -1684,7 +1684,7 @@ static void tab_gameplay(void) {
         gopt_toggle("Furigana", GOPT_RUBY, "Readings over the kanji in the game's Japanese text.");
     if (opt_button("Restore the game's defaults", "Sets these options back to the game's own defaults."))
         game_opt_defaults();
-    opt_section("Savage Wind");
+    opt_section("Rhoam");
     game_items_f1_rows(0);
     opt_section("HUD");
     hud_rows();
@@ -1943,8 +1943,8 @@ static void tab_quit(float scale, bool in_game) {
         ask = 0;
     const char *lost = in_game ? tr("\n\nProgress since your last save is lost.") : "";
     char d1[400], d2[400];
-    snprintf(d1, sizeof d1, tr("Leaves the game and goes back to the Savage Wind start screen.%s"), lost);
-    snprintf(d2, sizeof d2, tr("Closes Savage Wind.%s"), lost);
+    snprintf(d1, sizeof d1, tr("Leaves the game and goes back to the Rhoam start screen.%s"), lost);
+    snprintf(d2, sizeof d2, tr("Closes Rhoam.%s"), lost);
     opt_begin("##quit", scale);
     opt_section("Quit");
     if (!ask) {
@@ -2946,8 +2946,8 @@ static void size_list_draw(ImGuiIO &io, float scale) {
         ImGui::GetWindowDrawList()->AddText(ImVec2(p.x + (w - ts.x) * 0.5f, p.y + (row_h - ts.y) * 0.5f), col, names[i]);
         ImGui::PopID();
     }
-    // (test) SAVAGEWIND_SIZE_PICK=<n>: picks size n three seconds after the list is up
-    if (const char *t = getenv("SAVAGEWIND_SIZE_PICK"); t && frames == 180) picked = atoi(t) < n ? atoi(t) : cur;
+    // (test) RHOAM_SIZE_PICK=<n>: picks size n three seconds after the list is up
+    if (const char *t = getenv("RHOAM_SIZE_PICK"); t && frames == 180) picked = atoi(t) < n ? atoi(t) : cur;
     bool cancel = !appearing && (ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false) ||
                                  ImGui::IsKeyPressed(ImGuiKey_Escape, false) ||
                                  (ImGui::IsMouseClicked(0) && !ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem)));
@@ -2978,8 +2978,8 @@ extern "C" int menu_keyboard_run(const char *initial, int max_len, char *out, in
     g_kbd_max = max_len > 0 && max_len < (int)sizeof g_kbd_text / 4 ? max_len : 8;
     input_reset();
     g_kbd = 1;
-    // (test) SAVAGEWIND_KBD_AUTO=<text>: answer at once
-    if (getenv("SAVAGEWIND_KBD_AUTO")) { snprintf(g_kbd_text, sizeof g_kbd_text, "%s", getenv("SAVAGEWIND_KBD_AUTO")); g_kbd = 2; }
+    // (test) RHOAM_KBD_AUTO=<text>: answer at once
+    if (getenv("RHOAM_KBD_AUTO")) { snprintf(g_kbd_text, sizeof g_kbd_text, "%s", getenv("RHOAM_KBD_AUTO")); g_kbd = 2; }
     while (g_kbd.load() == 1 && !g_rt_unwind) {  // ~60 Hz (a reboot cancels)
         uint64_t t0 = SDL_GetTicks();
         backend_represent();
@@ -2995,7 +2995,7 @@ extern "C" int menu_keyboard_run(const char *initial, int max_len, char *out, in
 
 // The settings pages, with a sidebar (SWMM+'s layout, ui_theme.h): the in-game menu's, and the start screen's own
 // pages draw them one at a time (menu_page_draw, launcher.mm). (ids 5-7 were Link's Awakening tabs; the ids stay: test
-// hooks - SAVAGEWIND_MENU_TAB, SAVAGEWIND_LAUNCHER_SHOT=<frame>:settings:<id>)
+// hooks - RHOAM_MENU_TAB, RHOAM_LAUNCHER_SHOT=<frame>:settings:<id>)
 static const char *page_name(int id) {
     switch (id) {
     case 0: return "Video";
@@ -3033,7 +3033,7 @@ static int game_pages(UiNavPage *out) {
     out[n++] = {12, "Mods", ICON_PUZZLE, 0, true};
     out[n++] = {13, "Achievements", ICON_TROPHY, 0, true};  // (runtime/ui/achievements_ui.mm)
     out[n++] = {15, "Benchmark", ICON_SLIDERS, 0, true};    // (runtime/ui/benchmark_ui.mm)
-    // (Cheats, Teleport: only when started with -dev or SAVAGEWIND_DEV=1: cheats are developer mode, as the
+    // (Cheats, Teleport: only when started with -dev or RHOAM_DEV=1: cheats are developer mode, as the
     // console's give, tp and time)
     if (control_enabled()) out[n++] = {10, "Cheats", ICON_MAGIC, 0, true}, out[n++] = {11, "Teleport", ICON_LOCATION, 0, true};
     n += menu_settings_pages(out + n, 8);
@@ -3097,7 +3097,7 @@ static void page_frame(int id, float scale, bool in_game, bool enter, void (*bef
         else opt_focus_first(true);
     }
     page_body(id, scale, in_game);
-    static const char *scroll_test = getenv("SAVAGEWIND_MENU_SCROLL");  // test hook: page scroll, 0..1
+    static const char *scroll_test = getenv("RHOAM_MENU_SCROLL");  // test hook: page scroll, 0..1
     if (scroll_test) ImGui::SetScrollY(ImGui::GetScrollMaxY() * (float)atof(scroll_test));
     ImGui::EndChild();
     opt_focus_first(false);  // (a page without option rows: nothing took it)
@@ -3171,7 +3171,7 @@ static bool shell_body(float scale, bool in_game) {
     return false;
 }
 
-// Logging build (SAVAGEWIND_ACTLOG=1): the actions the game says are pressed / held, live, so a play session can be read off
+// Logging build (RHOAM_ACTLOG=1): the actions the game says are pressed / held, live, so a play session can be read off
 // the screen as well as the log ("[act] poll N: game says ..."). A big flash of the latest in the top middle, the list left.
 static void act_overlay_draw(ImGuiIO &io, float scale) {
     ActLogRow rows[12];
@@ -3422,7 +3422,7 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
     if (open) {
         // dim the game behind the menu
         ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0, 0), io.DisplaySize, IM_COL32(0, 0, 0, 110));
-        // the window: Savage Wind Configuration's layout (SWMM+'s look, ui_theme.h) - a header with the name and a
+        // the window: Rhoam Configuration's layout (SWMM+'s look, ui_theme.h) - a header with the name and a
         // close X (B / Esc too), the sidebar and the page, a bar of hints at the foot. ("Title screen" -
         // rt_request_reboot(RT_REBOOT_TITLE) - is to find a new home; user 2026-10-11.)
         float u = scale * 2, m = 18 * scale;

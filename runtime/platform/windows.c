@@ -20,7 +20,7 @@
 // Hybrid laptops: the dedicated GPU. NVIDIA's Optimus driver can hide its GPU from a program it runs on the
 // integrated one (an RTX 3050 laptop ran on its Intel GPU whatever the Windows and NVIDIA settings said, #415); AMD's
 // switchable graphics read the second export. The executable's own exports, read when it starts. The GPU setting
-// (SAVAGEWIND_GPU, Options) still picks another one.
+// (RHOAM_GPU, Options) still picks another one.
 __declspec(dllexport) DWORD NvOptimusEnablement = 1;
 __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
 
@@ -73,7 +73,7 @@ bool plat_guest_sparse_heap_enabled(void) {
 }
 
 void plat_guest_sparse_heap_configure(bool auto_on) {
-    const char *override = getenv("SAVAGEWIND_VK_SPARSE_HEAP");
+    const char *override = getenv("RHOAM_VK_SPARSE_HEAP");
     if (override)
         sparse_heap_enabled = !strcmp(override, "1");
     else
@@ -145,12 +145,12 @@ static LONG CALLBACK vectored_handler(EXCEPTION_POINTERS *ep) {
 }
 
 // MEM_WRITE_WATCH: Windows keeps which pages were written (plat_written_pages; the Vulkan backend refreshes its copy of
-// the heap's geometry from it). SAVAGEWIND_NO_WRITE_WATCH=1, or a system that refuses it: a plain reservation.
+// the heap's geometry from it). RHOAM_NO_WRITE_WATCH=1, or a system that refuses it: a plain reservation.
 static bool g_write_watch;
 
 bool plat_reserve_guest(uint64_t lo, uint64_t hi) {
     void *p = NULL;
-    if (!getenv("SAVAGEWIND_NO_WRITE_WATCH")) {
+    if (!getenv("RHOAM_NO_WRITE_WATCH")) {
         p = VirtualAlloc((void *)(uintptr_t)lo, hi - lo, MEM_RESERVE | MEM_WRITE_WATCH, PAGE_READWRITE);
         if (p && p != (void *)(uintptr_t)lo) VirtualFree(p, 0, MEM_RELEASE), p = NULL;
         g_write_watch = p != NULL;
@@ -365,23 +365,23 @@ static bool cpu_hybrid(void) {
 // Above normal on hybrid processors only, where it keeps the latency-critical threads (the game's main thread, the
 // render thread, the recorder) on P-cores (#650). Elsewhere it starved the game's other threads: with SMT and one
 // logical processor per core (plat_cpu_placement), Ryzen 7 7800X3D / 5700X3D players got frames of 0.3-1.2 s,
-// also standing still, which SAVAGEWIND_ONE_PER_CORE=0 removed (#883). SAVAGEWIND_THREAD_ELEVATE=1/0: always / never.
+// also standing still, which RHOAM_ONE_PER_CORE=0 removed (#883). RHOAM_THREAD_ELEVATE=1/0: always / never.
 void plat_thread_elevate(void) {
     static int on = -1;
-    if (on < 0) on = getenv("SAVAGEWIND_THREAD_ELEVATE") ? atoi(getenv("SAVAGEWIND_THREAD_ELEVATE")) != 0 : cpu_hybrid();
+    if (on < 0) on = getenv("RHOAM_THREAD_ELEVATE") ? atoi(getenv("RHOAM_THREAD_ELEVATE")) != 0 : cpu_hybrid();
     if (on) SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
 }
 
 // ---- process
-// Release builds are GUI-subsystem executables (no console window): stdout / stderr go to savagewind.log next to the
+// Release builds are GUI-subsystem executables (no console window): stdout / stderr go to rhoam.log next to the
 // exe, and a fatal error shows a message box (plat_fatal_notice) instead of vanishing. Processes started by this one
 // (the start screen re-executing itself for the game) append to the same log.
 static char g_log_path[MAX_PATH];
 
 static void log_to_file_without_console(void) {
-    // (test: SAVAGEWIND_LOG_FILE=<file> - the log to that file whatever stderr is; a development build started by
+    // (test: RHOAM_LOG_FILE=<file> - the log to that file whatever stderr is; a development build started by
     // another program, such as SWMM+, otherwise logs to a console of its own)
-    const char *forced = getenv("SAVAGEWIND_LOG_FILE");
+    const char *forced = getenv("RHOAM_LOG_FILE");
     if (forced && !*forced) forced = NULL;
     // (stderr that goes somewhere: a console, a pipe or a file. Started by SWMM+, a window without either, the
     //  handle it passes on can be the NUL device or none that works, and the log was lost: then the file, as when
@@ -397,18 +397,18 @@ static void log_to_file_without_console(void) {
     if (!n || n >= sizeof exe) return;
     char *slash = strrchr(exe, '\\');
     if (slash) slash[1] = 0;
-    snprintf(g_log_path, sizeof g_log_path, "%ssavagewind.log", exe);
+    snprintf(g_log_path, sizeof g_log_path, "%srhoam.log", exe);
     if (forced) snprintf(g_log_path, sizeof g_log_path, "%s", forced);
-    bool append = getenv("SAVAGEWIND_LOG_APPEND") != NULL;
-    if (!append) {  // the last run's log stays as savagewind.prev.log: opening again after a failed setup kept nothing of it
+    bool append = getenv("RHOAM_LOG_APPEND") != NULL;
+    if (!append) {  // the last run's log stays as rhoam.prev.log: opening again after a failed setup kept nothing of it
         char prev[MAX_PATH + 16];
-        snprintf(prev, sizeof prev, "%ssavagewind.prev.log", exe);
+        snprintf(prev, sizeof prev, "%srhoam.prev.log", exe);
         MoveFileExA(g_log_path, prev, MOVEFILE_REPLACE_EXISTING);
     }
     if (!freopen(g_log_path, append ? "ab" : "wb", stderr)) { g_log_path[0] = 0; return; }
     setvbuf(stderr, NULL, _IONBF, 0);
     _dup2(_fileno(stderr), _fileno(stdout));
-    _putenv("SAVAGEWIND_LOG_APPEND=1");
+    _putenv("RHOAM_LOG_APPEND=1");
 }
 
 // The recompiled game code is built for a target this CPU runs (runtime/gamelib.h): say so instead of crashing with an
@@ -417,15 +417,15 @@ static void require_cpu(void) {
     const char *need = gamelib_cpu_problem();
     if (!need) return;
     char text[256];
-    snprintf(text, sizeof text, "Savage Wind needs %s.", need);
-    MessageBoxA(NULL, text, "Savage Wind", MB_ICONERROR | MB_OK);
+    snprintf(text, sizeof text, "Rhoam needs %s.", need);
+    MessageBoxA(NULL, text, "Rhoam", MB_ICONERROR | MB_OK);
     ExitProcess(1);
 }
 
 // What the error box says under "no usable GPU" (the line above it names each GPU found and what its driver lacks).
 static const char *plat_gpu_need_text(void) {
-    return "Savage Wind needs a graphics driver with Vulkan 1.3, or with Vulkan 1.2 and these extensions: VK_KHR_dynamic_rendering, VK_KHR_synchronization2, VK_EXT_extended_dynamic_state and VK_EXT_extended_dynamic_state2. Install the latest driver "
-           "for the graphics card named above. If its latest driver still lacks them, that card cannot run Savage Wind.";
+    return "Rhoam needs a graphics driver with Vulkan 1.3, or with Vulkan 1.2 and these extensions: VK_KHR_dynamic_rendering, VK_KHR_synchronization2, VK_EXT_extended_dynamic_state and VK_EXT_extended_dynamic_state2. Install the latest driver "
+           "for the graphics card named above. If its latest driver still lacks them, that card cannot run Rhoam.";
 }
 
 // Fatal error (rt_fatal_trace): the last FATAL / exception line of the log in a message box, when there is no console.
@@ -433,7 +433,7 @@ void plat_fatal_notice(void) {
     plat_accessibility_shortcuts(true);  // (the shortcuts as they were: the process ends)
     if (!g_log_path[0]) return;
     fflush(stderr);
-    char text[1600] = "Savage Wind stopped because of an error.";
+    char text[1600] = "Rhoam stopped because of an error.";
     FILE *f = fopen(g_log_path, "rb");
     if (f) {
         static char tail[16384];
@@ -449,17 +449,17 @@ void plat_fatal_notice(void) {
         if (line) {
             char *end = strchr(line, '\n');
             if (end) *end = 0;
-            snprintf(text, sizeof text, "Savage Wind stopped because of an error:\n\n%.600s", line);
+            snprintf(text, sizeof text, "Rhoam stopped because of an error:\n\n%.600s", line);
             if (strstr(line, "device lost")) {
                 size_t l = strlen(text);
                 snprintf(text + l, sizeof text - l, "\n\nThe graphics driver reset the GPU. Usually a frame took it too long "
                          "(Windows resets a GPU after 2 seconds) or it ran out of video memory. Lower Video > Upscaler "
                          "quality and Shadow resolution, close other programs and update the driver; on a laptop, run "
-                         "Savage Wind on the dedicated GPU.");
+                         "Rhoam on the dedicated GPU.");
             } else if (strstr(line, "GPU ran out of memory")) {  // (vk.h VK_CHECK: out of device or host memory, #117)
                 size_t l = strlen(text);
                 snprintf(text + l, sizeof text - l, "\n\nThe graphics card ran out of memory. Integrated graphics share the "
-                         "PC's RAM, and Savage Wind keeps the game's 3 GB of memory available to the GPU: with integrated "
+                         "PC's RAM, and Rhoam keeps the game's 3 GB of memory available to the GPU: with integrated "
                          "graphics it needs 16 GB of RAM. Close other programs and lower Video > Shadow resolution and the "
                          "upscaler quality; with a dedicated GPU, update its driver.");
             } else if (strstr(line, "no usable GPU")) {  // (device.c pick_device: the line names each GPU and what it lacks)
@@ -469,7 +469,7 @@ void plat_fatal_notice(void) {
                 size_t l = strlen(text);
                 snprintf(text + l, sizeof text - l, "\n\nNo Vulkan graphics driver was found. Install the latest driver "
                          "for your GPU from NVIDIA, AMD or Intel: the one Windows installs by itself often has no Vulkan. "
-                         "Savage Wind needs Vulkan 1.3, or 1.2 with the extensions the FAQ lists.");
+                         "Rhoam needs Vulkan 1.3, or 1.2 with the extensions the FAQ lists.");
             } else if (strstr(line, "Vulkan") || strstr(line, "VK_") || strstr(line, "vk")) {  // (any other driver error)
                 size_t l = strlen(text);
                 snprintf(text + l, sizeof text - l, "\n\nThe graphics driver reported an error. Updating the driver for "
@@ -479,7 +479,7 @@ void plat_fatal_notice(void) {
     }
     size_t l = strlen(text);
     snprintf(text + l, sizeof text - l, "\n\nDetails: %s", g_log_path);
-    MessageBoxA(NULL, text, "Savage Wind", MB_ICONERROR | MB_OK);
+    MessageBoxA(NULL, text, "Rhoam", MB_ICONERROR | MB_OK);
 }
 
 void plat_init(void) {
@@ -503,7 +503,7 @@ void plat_init(void) {
 // One logical processor per physical core for the whole process: the game's main thread and the render thread then
 // never share a core with another busy thread of the game. With fewer cores than the game's busy threads (main, two job
 // workers, render, recorder, audio, file loading) they queue for one instead: by default with SMT and 4 or more
-// physical cores (plat_one_per_core_default). SAVAGEWIND_ONE_PER_CORE=1: always, 0: never. Called when the game
+// physical cores (plat_one_per_core_default). RHOAM_ONE_PER_CORE=1: always, 0: never. Called when the game
 // starts, so what the start screen runs (the game code build) keeps every logical processor. On hybrid architectures
 // (Intel 12th+ Gen, Core Ultra, heterogeneous P/E cores) keeping all logical processors avoids starving P-core SMT
 // execution slots and forcing critical threads onto low-clock E-cores. Under Wine / Proton the Linux kernel schedules
@@ -538,7 +538,7 @@ void plat_cpu_placement(void) {
         }
     free(buf);
     bool hybrid = cores > 0 && cores_mixed(min_eff, max_eff, min_lp, max_lp);
-    const char *x = getenv("SAVAGEWIND_ONE_PER_CORE");
+    const char *x = getenv("RHOAM_ONE_PER_CORE");
     bool on = one && (x ? atoi(x) != 0 : !wine && !hybrid && plat_one_per_core_default(cores, logical));
     fprintf(stderr, "[cpu] %d cores%s, %d logical processors: %s%s\n", cores,
             hybrid ? " (hybrid P/E)" : "", logical,
@@ -641,7 +641,7 @@ void plat_print_backtrace(void) {
         const char *s = plat_symbol(pc, &off);
         if (!s) s = rt_host_fn_name(pc, &off);
         if (s) fprintf(stderr, "  #%-2d %016llx %s+%llx\n", i, (unsigned long long)pc, s, (unsigned long long)off);
-        else fprintf(stderr, "  #%-2d %016llx savagewind+%llx\n", i, (unsigned long long)pc,
+        else fprintf(stderr, "  #%-2d %016llx rhoam+%llx\n", i, (unsigned long long)pc,
                      (unsigned long long)(pc - exe));
     }
 }

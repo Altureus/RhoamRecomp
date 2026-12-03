@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Talk to a running Savage Wind control endpoint (docs/CONTROL.md).
+"""Talk to a running Rhoam control endpoint (docs/CONTROL.md).
 
 Usage: swctl.py [--json] [--port N] [--host 127.0.0.1] [--timeout S] [--wait N] command [args...]
 
-Needs only Python 3.8 or later. Start the game with SAVAGEWIND_CONTROL=7777 to enable the endpoint.
+Needs only Python 3.8 or later. Start the game with RHOAM_CONTROL=7777 to enable the endpoint.
 """
 import argparse
 import json
@@ -139,11 +139,11 @@ def print_data(data, command):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0], allow_abbrev=False)
-    env_port = os.environ.get('SAVAGEWIND_CONTROL', '')
+    env_port = os.environ.get('RHOAM_CONTROL', '')
     default_port = env_port if env_port.isascii() and env_port.isdigit() else '7777'
     ap.add_argument('--json', action='store_true', help='print the raw JSON reply')
     ap.add_argument('--port', type=port_number, default=default_port,
-                    help='control port (default: numeric SAVAGEWIND_CONTROL, else 7777)')
+                    help='control port (default: numeric RHOAM_CONTROL, else 7777)')
     ap.add_argument('--host', default='127.0.0.1', help='control host (default: 127.0.0.1)')
     ap.add_argument('--timeout', type=seconds, default=5.0, metavar='S',
                     help='connect and reply timeout in seconds (default: 5)')
@@ -162,7 +162,7 @@ def main(argv=None):
     except ValueError as exc:
         ap.error(str(exc))
 
-    hint = f'set SAVAGEWIND_CONTROL={args.port} on the game before starting it'
+    hint = f'set RHOAM_CONTROL={args.port} on the game before starting it'
     try:
         conn = connect(args.host, args.port, args.timeout, args.wait)
     except OSError as exc:

@@ -1,4 +1,4 @@
-// savagewind <command>: the start screen's actions from a terminal, a script or another launcher (docs/cli.md).
+// rhoam <command>: the start screen's actions from a terminal, a script or another launcher (docs/cli.md).
 // runtime/cli.c has the commands and their help; the ones that need the start screen's own checks (setup, status,
 // verify, delete) are in runtime/ui/launcher.mm, and main.c starts them all.
 #pragma once

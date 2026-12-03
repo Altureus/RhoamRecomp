@@ -223,7 +223,7 @@ def _fn(gen, site):  # the generated function at a site's address
     return f'f_{gen.sites[site]:x}'
 
 
-# Savage Wind's own pages in the game's Options screen (runtime/ui/game_options.mm), opened from the title screen menu
+# Rhoam's own pages in the game's Options screen (runtime/ui/game_options.mm), opened from the title screen menu
 # (screen 1, buttons 0x69..0x6f, FUN_7100d4c5e0) or the pause menu's System page (buttons 0x4d..0x53, FUN_7100cbc918).
 # The screen builds one row per entry of a static option table every time it opens (the table is read through the
 # pointers at opt_table, 1.8.2 0x7001cccd98..0x7001cccdb0), and every row goes through a handful of functions. The
@@ -370,7 +370,7 @@ def _opt_two_horizontal(gen, a):
 
 
 def _opt_back(gen, a):
-    # B on the screen: it closes (after the save); on one of Savage Wind's pages it opens again on the first page
+    # B on the screen: it closes (after the save); on one of Rhoam's pages it opens again on the first page
     assert _word(gen, a) >> 26 == 0x25, hex(_word(gen, a))  # bl screen_back
     t, fn = gen.sites['screen_back'], _fn(gen, 'screen_back')
     return (f'{{ extern void rt_opt_back(void); rt_opt_back(); extern void {fn}(Cpu *); '
@@ -392,8 +392,8 @@ def _title_tick(gen, a):
 
 def _title_event(gen, a):
     # The title screen menu's button handler (x0 = menu, x1 = button, its id at +0x44): the amiibo settings button
-    # (0x6c; Savage Wind has no amiibo support) is Quit, which asks where to (1); Options and Achievements open Savage
-    # Wind's menu instead of the Options screen (2: the handler does nothing)
+    # (0x6c; Rhoam has no amiibo support) is Quit, which asks where to (1); Options and Achievements open
+    # Rhoam's menu instead of the Options screen (2: the handler does nothing)
     assert _word(gen, a) == _sub_sp(0x60), hex(_word(gen, a))
     return ('{ extern int rt_title_event(uint32_t); int r = rt_title_event(LD32(c->x[1] + 0x44)); '
             f'if (r == 1) {{ {_quit_dialog(gen, a + 4, "c->x[0]")} return; }} '
@@ -485,12 +485,12 @@ def _dialog_back(gen, a):
 # Frame rate (runtime/hle/framepace.c): the runtime paces the frames at the present and sets the game's clock. The frame
 # loop's vsync wait (sead framework, 1.8.2 0x7000d811fc, x0 = its display object; only the first frames after start-up
 # come here) waits for the display's vsync, then for more vsyncs until interval / 60 s have passed: skipped (the game's
-# own runs with SAVAGEWIND_FRAMEPACE=0). ksys::VFR::updateInterval (x19 = VFR) has just set the interval ratio the
+# own runs with RHOAM_FRAMEPACE=0). ksys::VFR::updateInterval (x19 = VFR) has just set the interval ratio the
 # game's time step comes from (interval / 2): the runtime puts the frame's real length there, before the time
 # multipliers and the deltas are worked out from it.
 
 # The title screen's version line: main formats System/Version.txt's string, which the game keeps in 16 bytes, into it;
-# the whole "Savage Wind 0.6.0" comes from the runtime instead (runtime/services/fs.c rt_title_version_text).
+# the whole "Rhoam 0.6.0" comes from the runtime instead (runtime/services/fs.c rt_title_version_text).
 def _title_version_text(reg, word):
     def patch(gen, a):
         assert _word(gen, a) == word, hex(_word(gen, a))  # ldr x2, [x<reg>, #0x108]
@@ -1377,7 +1377,7 @@ def _item_tick(gen, a):
 # tools/game_sites.py site -> its patch
 # BOTW's streaming Yaz0 decoder (1.9.0 0x700131d674; x0 its state, x1/w2 the input chunk): in native code
 # (runtime/hle/yaz0.c rt_yaz0, which declines the first call of a stream, the one that reads its header). Its return
-# instruction checks the native result against the game's code with SAVAGEWIND_YAZ0=2.
+# instruction checks the native result against the game's code with RHOAM_YAZ0=2.
 def _yaz0_stream(gen, a):
     assert _word(gen, a) == 0xa9bd7bfd, hex(_word(gen, a))  # stp x29, x30, [sp, #-0x30]!
     return ('{ extern int rt_yaz0(Cpu *); if (rt_yaz0(c)) return; '

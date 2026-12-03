@@ -3,7 +3,7 @@
 // own _nvngx.dll (found through HKLM\SOFTWARE\NVIDIA Corporation\Global\NGXCore), and the few NGX types, values and
 // parameter names used below are declared here from the SDK's documented interface. The DLSS libraries the core loads
 // for each feature, nvngx_dlss.dll and nvngx_dlssg.dll, are NVIDIA's own copies, which the setup downloads next to
-// savagewind.exe from NVIDIA's repository (dlss_fetch.c); without them, or without an NVIDIA RTX driver, NGX is not
+// rhoam.exe from NVIDIA's repository (dlss_fetch.c); without them, or without an NVIDIA RTX driver, NGX is not
 // loaded at all and both DLSS choices stay greyed out.
 //
 // NGX's parameter object is a C++ class whose virtual functions are called through its vtable: the Set overloads in
@@ -139,10 +139,10 @@ static bool ok(NgxResult r, const char *what) {
 }
 
 // ================================================================== loading NGX
-static wchar_t g_exe_dir[MAX_PATH];  // savagewind.exe's folder, where the DLSS libraries are (no trailing slash)
+static wchar_t g_exe_dir[MAX_PATH];  // rhoam.exe's folder, where the DLSS libraries are (no trailing slash)
 static wchar_t g_data_dir[1024];     // NGX's logs and caches: the data folder
 
-// What NGX would load next to savagewind.exe (bit 0: nvngx_dlss.dll, Super Resolution; bit 1: nvngx_dlssg.dll,
+// What NGX would load next to rhoam.exe (bit 0: nvngx_dlss.dll, Super Resolution; bit 1: nvngx_dlssg.dll,
 // Frame Generation). NGX is loaded only when one is there.
 static int dlls_here(void) {
     static int have = -1;
@@ -220,7 +220,7 @@ static bool core_load(void) {
     if (N.tried) return N.loaded;
     N.tried = 1;
     if (!dlls_here()) {
-        LOG("[dlss] NVIDIA's DLSS libraries are not next to savagewind.exe (the setup downloads them): DLSS off\n");
+        LOG("[dlss] NVIDIA's DLSS libraries are not next to rhoam.exe (the setup downloads them): DLSS off\n");
         return false;
     }
     char dir[MAX_PATH] = {0}, path[MAX_PATH + 32] = {0};
@@ -329,13 +329,13 @@ static bool vtable_ok(void) {
     unsigned u = 0;
     float f = 0;
     void *v = NULL;
-    p_seti(p, "SavageWind.Test.I", -12345);
-    p_setu(p, "SavageWind.Test.U", 4000000000u);
-    p_setf(p, "SavageWind.Test.F", 1.25f);
-    p_setp(p, "SavageWind.Test.P", (void *)p);
-    bool good = p_geti(p, "SavageWind.Test.I", &i) && i == -12345 && p_getu(p, "SavageWind.Test.U", &u) &&
-                u == 4000000000u && p_getf(p, "SavageWind.Test.F", &f) && f == 1.25f &&
-                p_getp(p, "SavageWind.Test.P", &v) && v == (void *)p;
+    p_seti(p, "Rhoam.Test.I", -12345);
+    p_setu(p, "Rhoam.Test.U", 4000000000u);
+    p_setf(p, "Rhoam.Test.F", 1.25f);
+    p_setp(p, "Rhoam.Test.P", (void *)p);
+    bool good = p_geti(p, "Rhoam.Test.I", &i) && i == -12345 && p_getu(p, "Rhoam.Test.U", &u) &&
+                u == 4000000000u && p_getf(p, "Rhoam.Test.F", &f) && f == 1.25f &&
+                p_getp(p, "Rhoam.Test.P", &v) && v == (void *)p;
     N.destroy_params(p);
     if (!good) LOG("[dlss] NGX parameter layout check failed (i=%d u=%u f=%g p=%p): DLSS off\n", i, u, f, v);
     return good;
@@ -420,7 +420,7 @@ bool vk_dlss_available(void) { return g_available; }
 // whole frame without an upscaler, so DLSS cost frames instead of making them. RTX 20 and 30 cards (no FP8 in their
 // tensor cores) get the CNN model, preset E: 2.0 ms in every mode, the frame 6.4 ms in Performance. RTX 40 and later
 // get the transformer model K in every mode, not the heavier one NGX picks for Performance.
-// SAVAGEWIND_DLSS_PRESET=<n>: another preset for every mode (0: NGX's own choice, 5 E, 11 K).
+// RHOAM_DLSS_PRESET=<n>: another preset for every mode (0: NGX's own choice, 5 E, 11 K).
 enum { DLSS_PRESET_DEFAULT = 0, DLSS_PRESET_E = 5, DLSS_PRESET_K = 11 };
 static bool dlss_older_rtx(const char *name) {
     static const char *const older[] = {"RTX 20", "RTX 30", "TITAN RTX", "Quadro RTX", "RTX A1", "RTX A2", "RTX A3",
@@ -432,10 +432,10 @@ static bool dlss_older_rtx(const char *name) {
 static void p_dlss_preset(NgxParam *p) {
     static int preset = -2;
     if (preset == -2) {
-        const char *e = getenv("SAVAGEWIND_DLSS_PRESET");
+        const char *e = getenv("RHOAM_DLSS_PRESET");
         preset = e ? atoi(e) : dlss_older_rtx(g_vk.props.deviceName) ? DLSS_PRESET_E : DLSS_PRESET_K;
         LOG("[dlss] model: preset %d (%s)\n", preset,
-            e ? "SAVAGEWIND_DLSS_PRESET" : preset == DLSS_PRESET_E ? "CNN: an RTX 20 / 30 card" : "transformer");
+            e ? "RHOAM_DLSS_PRESET" : preset == DLSS_PRESET_E ? "CNN: an RTX 20 / 30 card" : "transformer");
     }
     if (preset <= DLSS_PRESET_DEFAULT) return;
     static const char *const hints[] = {"DLSS.Hint.Render.Preset.DLAA", "DLSS.Hint.Render.Preset.Quality",
@@ -629,15 +629,15 @@ static bool inv4(const double *m, double *o) {
 }
 
 // NGX's camera matrix (float[4][4], row-major, a row vector times it: D3D's way, as Streamline's) of m (column
-// vectors). SAVAGEWIND_DLSSG_MTX=col hands them over as they are (testing the convention).
+// vectors). RHOAM_DLSSG_MTX=col hands them over as they are (testing the convention).
 static void to_ngx(const double *m, float o[4][4]) {
     static int col = -1;
-    if (col < 0) col = getenv("SAVAGEWIND_DLSSG_MTX") && !strcmp(getenv("SAVAGEWIND_DLSSG_MTX"), "col");
+    if (col < 0) col = getenv("RHOAM_DLSSG_MTX") && !strcmp(getenv("RHOAM_DLSSG_MTX"), "col");
     for (int r = 0; r < 4; r++)
         for (int c = 0; c < 4; c++) o[r][c] = (float)(col ? m[r * 4 + c] : m[c * 4 + r]);
 }
 
-// The parameters NGX's frame generation reads at each evaluation that Savage Wind leaves at zero: set each time (the
+// The parameters NGX's frame generation reads at each evaluation that Rhoam leaves at zero: set each time (the
 // map keeps what was set before)
 static const char *const k_fg_zero_u[] = {
     "DLSSG.ColorBuffersHDR", "DLSSG.DepthInverted", "DLSSG.AutomodeOverrideReset", "DLSSG.NotRenderingGameFrames",
@@ -668,7 +668,7 @@ static const char *const k_fg_null[] = {"DLSSG.UI", "DLSSG.UIAlpha", "DLSSG.Bidi
 typedef struct {
     VkCommandBuffer cb;
     NgxResourceVK color, hudless, depth, motion, out[3];
-    VkImage motion_image;  // (SAVAGEWIND_DLSSG_MV_TEST: cleared first)
+    VkImage motion_image;  // (RHOAM_DLSSG_MV_TEST: cleared first)
     int count;
     bool make, reset, camera_motion;
     uint32_t w, h, rw, rh;
@@ -803,15 +803,15 @@ bool vk_dlssg_dispatch(VkCommandBuffer cb, const DlssgFrame *f) {
     static const double id[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
     to_ngx(id, j->to_lens);
     // (exec.c's motion vectors: uv in the previous frame minus uv in this one; NGX takes pixels of their image)
-    static float msx = 0, msy = 0;  // (testing) SAVAGEWIND_DLSSG_MVSIGN=<x>,<y>: the vectors' signs
+    static float msx = 0, msy = 0;  // (testing) RHOAM_DLSSG_MVSIGN=<x>,<y>: the vectors' signs
     if (!msx) {
         msx = msy = 1;
-        if (getenv("SAVAGEWIND_DLSSG_MVSIGN")) sscanf(getenv("SAVAGEWIND_DLSSG_MVSIGN"), "%f,%f", &msx, &msy);
+        if (getenv("RHOAM_DLSSG_MVSIGN")) sscanf(getenv("RHOAM_DLSSG_MVSIGN"), "%f,%f", &msx, &msy);
     }
     j->msx = (float)rw * msx, j->msy = (float)rh * msy;
     j->camera_motion = true;
-    static int mtx_test = -1;  // (testing the matrices) SAVAGEWIND_DLSSG_MV_TEST=1: no motion vectors, camera motion
-    if (mtx_test < 0) mtx_test = getenv("SAVAGEWIND_DLSSG_MV_TEST") != NULL;  // from depth and clipToPrevClip alone
+    static int mtx_test = -1;  // (testing the matrices) RHOAM_DLSSG_MV_TEST=1: no motion vectors, camera motion
+    if (mtx_test < 0) mtx_test = getenv("RHOAM_DLSSG_MV_TEST") != NULL;  // from depth and clipToPrevClip alone
     if (mtx_test) j->motion_image = f->motion->image, j->camera_motion = false;
     // Multi frame generation: one evaluation per frame, multiFrameIndex 1 .. count (the later ones reuse the first's
     // work, NVIDIA's guide). A change of count starts over.

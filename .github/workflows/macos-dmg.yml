@@ -53,7 +53,7 @@ jobs:
           ls -l
       - uses: actions/upload-artifact@v7
         with:
-          name: savage-wind-macos-dmg
+          name: rhoam-macos-dmg
           path: |
             build/dist/*.dmg
             build/dist/*.dmg.sha256

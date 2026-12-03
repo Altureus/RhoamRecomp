@@ -24,7 +24,7 @@ bool xess_fetch_offered(void) {
     DISPLAY_DEVICEW d = {.cb = sizeof d};
     for (DWORD i = 0; !intel && EnumDisplayDevicesW(NULL, i, &d, 0); i++, d.cb = sizeof d)
         intel = wcsstr(d.DeviceID, L"VEN_8086") != NULL;  // (PCI\VEN_8086&DEV_...: Intel, Arc and integrated)
-    if (getenv("SAVAGEWIND_XESS_OFFER")) intel = atoi(getenv("SAVAGEWIND_XESS_OFFER")) != 0;  // (testing elsewhere)
+    if (getenv("RHOAM_XESS_OFFER")) intel = atoi(getenv("RHOAM_XESS_OFFER")) != 0;  // (testing elsewhere)
     return intel;
 }
 #else

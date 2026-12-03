@@ -1,10 +1,10 @@
-// Savage Wind's settings as pages of the game's own Options screen (pause menu > System > Options): the game draws
+// Rhoam's settings as pages of the game's own Options screen (pause menu > System > Options): the game draws
 // them, with its font, sounds and cursor. The first page has one button per section (Gameplay: the game's own
 // options; Video, Audio, Controls: the game's camera options and the mouse; Keyboard, Controller, Language;
 // Accessibility: assists) and a Quit button; A on a section shows its page, B goes back. The screen opens from the
 // pause menu (System > Options) and from the title screen menu (Options); this replaces the overlay menu in game
 // (menu.mm). Quit (here, and in place of the title menu's amiibo settings) asks with the game's own dialog: desktop or
-// the Savage Wind start screen.
+// the Rhoam start screen.
 //
 // The game side (tools/patches.py): the screen builds one row per entry of a static option table each time it opens
 // (g_site.opt_table: its count, entries, row count and row order; 1.8.2 0x7001cccd98..0x7001cccdb0). The
@@ -333,13 +333,13 @@ const char *ups_label(const Item &, int x) {
         return upscaler_available(u) ? tr("AMD FSR 4") : soon("FSR 4", fsr4_offered() ? "(coming soon)" : "(AMD Radeon only)");
     if (u == UPSCALE_XESS)
         return upscaler_available(u) ? tr("Intel XeSS")
-               : soon("XeSS", xess_fetch_missing() ? "(download it in Savage Wind Configuration)" : "(libxess.dll needed)");
+               : soon("XeSS", xess_fetch_missing() ? "(download it in Rhoam Configuration)" : "(libxess.dll needed)");
     if (upscaler_available(UPSCALE_DLSS)) {
         static std::string available;
         available = tr("DLSS");
         return available.c_str();
     }
-    return soon("DLSS", dlss_fetch_missing() ? "(download it in Savage Wind Configuration)" : "(NVIDIA RTX only)");
+    return soon("DLSS", dlss_fetch_missing() ? "(download it in Rhoam Configuration)" : "(NVIDIA RTX only)");
 }
 
 const char *fps_label(const Item &, int x) {
@@ -410,7 +410,7 @@ void build_items(void) {
         snprintf(buf, sizeof buf, tr("Made %s in the data folder. Attach this file to your report."), g_report_dir);
         return (const char *)buf;
     };
-    v.push_back(button(P_MAIN, "Quit game", "To the desktop, or back to the Savage Wind start screen.", "Quit",
+    v.push_back(button(P_MAIN, "Quit game", "To the desktop, or back to the Rhoam start screen.", "Quit",
                        A_QUIT, 0));
 
     // Video (fullscreen and the window size are applied by the window loop: menu.mm)
@@ -1750,7 +1750,7 @@ bool install(void) {
     uint32_t count = rd32(OPT_COUNT), rows = rd32(OPT_ROWS);
     uint64_t order = rd64(OPT_ORDER);
     if (count != GAME_ENTRIES || !ent || !order || rows == 0 || rows > 32) {
-        fprintf(stderr, "[options] unexpected option table (%u entries, %u rows): Savage Wind's pages left out\n",
+        fprintf(stderr, "[options] unexpected option table (%u entries, %u rows): Rhoam's pages left out\n",
                 count, rows);
         g_installed = 0;
         return false;
@@ -1776,7 +1776,7 @@ bool install(void) {
     for (auto &o : g_order) o.clear();
     // the game's rows: camera and motion aiming ones on Controls; the voice language (Language has the voices) and the
     // VR goggles mode (no use on a PC screen) left out; the rest on Gameplay, amiibo too (the virtual reader: the
-    // figure is chosen in Savage Wind's amiibo tab, runtime/amiibo.h)
+    // figure is chosen in Rhoam's amiibo tab, runtime/amiibo.h)
     for (uint32_t r = 0; r < rows; r++) {
         uint32_t e = ((const uint32_t *)(uintptr_t)order)[r];
         if (e == GAME_VOICE_BUTTON || e == GAME_VOICE_LEVEL || e == GAME_VR) continue;
@@ -1787,7 +1787,7 @@ bool install(void) {
     g_installed = (uint64_t)(uintptr_t)g_entries.data();
     wr64(OPT_ENTRIES, g_installed);
     wr32(OPT_COUNT, (uint32_t)g_entries.size());
-    fprintf(stderr, "[options] Savage Wind's pages added to the Options screen (%zu entries)\n", g_items.size());
+    fprintf(stderr, "[options] Rhoam's pages added to the Options screen (%zu entries)\n", g_items.size());
     return true;
 }
 
@@ -1814,10 +1814,10 @@ uint64_t g_two_header;
 int g_two_column;
 uint64_t g_two_current;
 bool g_two_focusing;
-// Debug log of the two-button rows (SAVAGEWIND_ROW_SPIKE_LOG=1); every stderr line costs about 6 ms on Windows
+// Debug log of the two-button rows (RHOAM_ROW_SPIKE_LOG=1); every stderr line costs about 6 ms on Windows
 bool two_log(void) {
     static int on = -1;
-    if (on < 0) on = getenv("SAVAGEWIND_ROW_SPIKE_LOG") != nullptr;
+    if (on < 0) on = getenv("RHOAM_ROW_SPIKE_LOG") != nullptr;
     return on;
 }
 
@@ -1826,10 +1826,10 @@ bool row_is_header(uint64_t row) { return row && (row == g_two_header || is_bind
 bool two_enabled(void) {
     return g_site.opt_two_redraw && g_site.opt_two_text && g_site.opt_two_help &&
            g_site.opt_two_pane_calc && g_game_version && !strcmp(g_game_version, "1.9.0") &&
-           (!getenv("SAVAGEWIND_TWO_BUTTON_ROWS") || strcmp(getenv("SAVAGEWIND_TWO_BUTTON_ROWS"), "0"));
+           (!getenv("RHOAM_TWO_BUTTON_ROWS") || strcmp(getenv("RHOAM_TWO_BUTTON_ROWS"), "0"));
 }
 float two_header_scale(void) {
-    const char *env = getenv("SAVAGEWIND_HEADER_SCALE");
+    const char *env = getenv("RHOAM_HEADER_SCALE");
     if (env && *env) {
         char *end = nullptr;
         float v = strtof(env, &end);
@@ -2555,7 +2555,7 @@ extern "C" int rt_opt_store(uint64_t row) {
         bool off = it->value_off && it->value_off(*it, x);  // (shown, not stored)
         if (idx < g_shown.size()) g_shown[idx] = off ? x : -1;
         if (!off) it->set(*it, x);
-        if (getenv("SAVAGEWIND_LOG_OPTIONS"))  // (tests: when each value is stored)
+        if (getenv("RHOAM_LOG_OPTIONS"))  // (tests: when each value is stored)
             fprintf(stderr, "[options] %s = %d at %.3f s\n", it->title, x, SDL_GetTicksNS() / 1e9);
     }
     if (it->kind != KIND_BUTTON) settings_save();
@@ -2602,7 +2602,7 @@ extern "C" int rt_opt_msg(uint32_t id, uint64_t out) {
     if (part == MSG_TITLE) {
         const char *title = it->title;
         // Probe fixture only: exercise long labels without changing the actions being captured.
-        if (g_cur_page == P_BINDS && it->action == A_BIND && getenv("SAVAGEWIND_TWO_BUTTON_LABEL_TEST")) {
+        if (g_cur_page == P_BINDS && it->action == A_BIND && getenv("RHOAM_TWO_BUTTON_LABEL_TEST")) {
             if (it->arg == BIND_ACTION) title = "Guard / lock on";
             if (it->arg == BIND_ACTION + 2) title = "Use rune";  // (test fixture, not shown) i18n-skip
             if (it->arg == BIND_ACTION + 3) title = "Master Cycle jump";  // (test fixture, not shown) i18n-skip
@@ -2731,7 +2731,7 @@ extern "C" uint64_t rt_opt_tick(uint64_t screen) {
     g_dirty.pop_back();
     // (the redraw shows the row's own value: read it again, for values set from another row - Colour's preset)
     if (const Item *it = item_of_row(r); it && it->kind != KIND_BUTTON) rt_opt_read(r);
-    if (getenv("SAVAGEWIND_LOG_OPTIONS")) {
+    if (getenv("RHOAM_LOG_OPTIONS")) {
         const Item *it = item_of_row(r);
         fprintf(stderr, "[options] redraw %s value %u (%zu left)\n", it ? it->title : "?", rd32(r + 0x58), g_dirty.size());
     }
@@ -2753,7 +2753,7 @@ extern "C" void rt_opt_back(void) {
     }
 }
 
-// The title menu's Downloadable Content button (id 0x6d) is gone until Savage Wind has DLC: its eShop button opened the
+// The title menu's Downloadable Content button (id 0x6d) is gone until Rhoam has DLC: its eShop button opened the
 // shop applet, which isn't there, and the game waited for it forever (issue #19). Two parts, both through the game's
 // own means, so the menu behaves as it does when the game itself leaves buttons out (no save: no Continue):
 //  - which buttons the cursor can reach: the menu enables them at its start from static lists {u32 count, ids} (one
@@ -2957,12 +2957,12 @@ extern "C" void rt_pause_ach_text(uint64_t str) {
 extern "C" uint32_t rt_pause_button(uint32_t id) {
     // Options and Achievements open the F1 menu on its Gameplay / Achievements page instead of this screen: it has every
     // setting, the game's own options included (menu.mm tab_gameplay). An id the System page has no case for does
-    // nothing there (its switch takes 0x4d..0x53). SAVAGEWIND_GAME_OPTIONS_SCREEN=1: the screen as before.
+    // nothing there (its switch takes 0x4d..0x53). RHOAM_GAME_OPTIONS_SCREEN=1: the screen as before.
     static int screen = -1;
-    if (screen < 0) screen = getenv("SAVAGEWIND_GAME_OPTIONS_SCREEN") && atoi(getenv("SAVAGEWIND_GAME_OPTIONS_SCREEN"));
+    if (screen < 0) screen = getenv("RHOAM_GAME_OPTIONS_SCREEN") && atoi(getenv("RHOAM_GAME_OPTIONS_SCREEN"));
     if (!screen && (id == PAUSE_OPTIONS_BUTTON || id == PAUSE_ACH_BUTTON)) {
         menu_open_page(id == PAUSE_OPTIONS_BUTTON ? 14 : 13);
-        fprintf(stderr, "[options] pause menu %s: Savage Wind's menu\n", id == PAUSE_OPTIONS_BUTTON ? "Options" : "Achievements");
+        fprintf(stderr, "[options] pause menu %s: Rhoam's menu\n", id == PAUSE_OPTIONS_BUTTON ? "Options" : "Achievements");
         return 0;
     }
     if (id != PAUSE_ACH_BUTTON) return id;
@@ -2972,7 +2972,7 @@ extern "C" uint32_t rt_pause_button(uint32_t id) {
 }
 
 // A message file's search by label (label: a C string; out: {char16_t *, u32 length}): the Options screen's title (LayoutMsg/OptionWindow_00 "T_OptionTitle_00") while it shows the Achievements page (the
-// screen opens again on a page change, so the title is looked up once per page). SAVAGEWIND_LOG_PAUSE_MSG=1 logs the
+// screen opens again on a page change, so the title is looked up once per page). RHOAM_LOG_PAUSE_MSG=1 logs the
 // System page's labels as they're looked up.
 extern "C" int rt_pause_msg(uint64_t label, uint64_t out) {
     const char *l = (const char *)(uintptr_t)label;
@@ -2987,7 +2987,7 @@ extern "C" int rt_pause_msg(uint64_t label, uint64_t out) {
     }
     if (strncmp(l, "Pa_Save_00-", 11)) return 0;
     static int log = -1;
-    if (log < 0) log = getenv("SAVAGEWIND_LOG_PAUSE_MSG") && strcmp(getenv("SAVAGEWIND_LOG_PAUSE_MSG"), "0");
+    if (log < 0) log = getenv("RHOAM_LOG_PAUSE_MSG") && strcmp(getenv("RHOAM_LOG_PAUSE_MSG"), "0");
     if (log) fprintf(stderr, "[options] pause message %s\n", l);
     return 0;
 }
@@ -3005,10 +3005,10 @@ extern "C" const char *rt_tr(const char *en) { return tr(en); }
 // button is Quit: 1 (the figure is chosen in the overlay's amiibo tab). The Achievements button reads as Options for this press, with
 // its page due.
 extern "C" int rt_title_event(uint32_t id) {
-    // Options and Achievements: Savage Wind's menu on its Gameplay / Achievements page, as from the pause menu
+    // Options and Achievements: Rhoam's menu on its Gameplay / Achievements page, as from the pause menu
     // (rt_pause_button); 2: the title menu does nothing with the press
     static int screen = -1;
-    if (screen < 0) screen = getenv("SAVAGEWIND_GAME_OPTIONS_SCREEN") && atoi(getenv("SAVAGEWIND_GAME_OPTIONS_SCREEN"));
+    if (screen < 0) screen = getenv("RHOAM_GAME_OPTIONS_SCREEN") && atoi(getenv("RHOAM_GAME_OPTIONS_SCREEN"));
     bool ach = id == TITLE_ACH_BUTTON && g_title_ach && rd32(g_title_ach + 0x44) == TITLE_ACH_BUTTON;
     if (!screen && (id == TITLE_OPTIONS_BUTTON || ach)) {
         menu_open_page(ach ? 13 : 14);
@@ -3048,7 +3048,7 @@ extern "C" uint64_t rt_quit_dialog_begin(uint64_t owner) {
 extern "C" void rt_quit_dialog_texts(uint64_t msg, uint64_t left, uint64_t right) {
     if (!g_quit_texts) return;
     g_quit_texts = false;
-    put_text(MSG_QUIT_QUESTION, tr("Quit to the desktop, or back to the Savage Wind start screen? Unsaved progress "
+    put_text(MSG_QUIT_QUESTION, tr("Quit to the desktop, or back to the Rhoam start screen? Unsaved progress "
                                    "is lost."), msg);
     // (left: the lower button, 0x5a, the cursor's and B's; right: the upper one, 0x5b)
     put_text(MSG_QUIT_START, tr("Start screen"), left);

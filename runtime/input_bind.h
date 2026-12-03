@@ -1,5 +1,5 @@
 // Control remapping (runtime/hle/bindings.c): per-action host bindings and the raw Switch layer. Edited from
-// the in-game menu's Controls tab and the start screen (runtime/ui/controls_ui.mm), saved in savagewind.ini.
+// the in-game menu's Controls tab and the start screen (runtime/ui/controls_ui.mm), saved in rhoam.ini.
 // The runtime overlay and launcher keep fixed navigation shortcuts. The game's menus read the raw Switch layer.
 #pragma once
 #include <stdbool.h>
@@ -86,11 +86,11 @@ bool bind_capture_event(const SDL_Event *e);
 // Last change for the UI: 0 none, 1 set, 2 swapped (with *other), 3 cancelled, 4 timed out, 5 reset, 6 A / B swapped; *serial bumps
 int bind_last_result(int *dev, int *slot, int *other, int *serial);
 
-// savagewind.ini: bind_pad_<input> / bind_key_<input> (only the ones that differ from the defaults are written)
+// rhoam.ini: bind_pad_<input> / bind_key_<input> (only the ones that differ from the defaults are written)
 bool bind_settings_load(const char *key, const char *val);
 void bind_settings_save(FILE *f);
 
-// bind_* names (savagewind.ini): Switch input "a", "zl", "ls_up"... -> slot; controller button "south"... -> PADB value
+// bind_* names (rhoam.ini): Switch input "a", "zl", "ls_up"... -> slot; controller button "south"... -> PADB value
 int bind_slot_from_name(const char *name);
 int bind_pad_from_name(const char *name);
 
@@ -148,7 +148,7 @@ uint64_t act_poll(bool live, uint64_t buttons, int crouch_mode, int scope_mode);
 // answers (factory defaults, a menu or an id out of range). `masks` is the game's mask table.
 int rt_act_query(int kind, uint64_t pad, uint64_t id, uint64_t lr, uint64_t masks);
 
-// Logging build (SAVAGEWIND_ACTLOG=1): a live list of what the game says is pressed / held, drawn over the game by the menu
+// Logging build (RHOAM_ACTLOG=1): a live list of what the game says is pressed / held, drawn over the game by the menu
 // layer (ui/menu.mm act_overlay_draw) next to the "[act] poll N" lines in the log.
 typedef struct {
     int id;

@@ -1,4 +1,4 @@
-// Cheats > Weather in the Savage Wind overlay, and `weather` (settings.h weather): holds the weather the player picks,
+// Cheats > Weather in the Rhoam overlay, and `weather` (settings.h weather): holds the weather the player picks,
 // or keeps out rain or thunderstorms. No patch in the game's code: once a frame, ksys::world::Manager's current weather
 // is replaced before the game reads it, the way the game's own setWeatherType does (mWeatherType at +0x7d1, its timer
 // at +0x794). A cutscene's own weather (mWeatherSetForDemo at +0x7d6) is left alone, so story scenes keep theirs.

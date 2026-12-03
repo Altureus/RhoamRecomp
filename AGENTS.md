@@ -1,10 +1,10 @@
-Savage Wind Recomp
+Rhoam Recomp
 
 Read CONTRIBUTING.md before making changes.
 
 ━━ Project map
 
-Savage Wind statically recompiles Switch BOTW into a locally generated swgame
+Rhoam statically recompiles Switch BOTW into a locally generated swgame
 library loaded by the host runtime. Windows and Linux/Vulkan are the maintained
 targets; macOS/Metal is retained but unmaintained.
 
@@ -14,7 +14,7 @@ targets; macOS/Metal is retained but unmaintained.
 • runtime/nvn/: graphics objects, Maxwell shader translation, and Vulkan
   rendering.
 • tools/test_*, tests/, and Makefile test-* targets: subsystem tests.
-• Build guides: docs/linux.md, docs/BUILD-windows.md. docs/SAVAGE-WIND.md
+• Build guides: docs/linux.md, docs/BUILD-windows.md. docs/RHOAM.md
   contains debugging details; historical publication commands are not the normal
   PR workflow.
 
@@ -108,9 +108,9 @@ For gameplay tests with scratch saves and settings:
 
     tools/linux/test_run.sh                              # Linux
 
-On Windows, point SAVAGEWIND_SAVE_DIR and SAVAGEWIND_SETTINGS at copies, set
-SAVAGEWIND_NO_LAUNCHER=1, and for an unattended run SAVAGEWIND_HIDDEN=1,
-SAVAGEWIND_TEST_WARP=plateau and SAVAGEWIND_INPUT="900:A:8,1400:A:8,1900:A:8"
+On Windows, point RHOAM_SAVE_DIR and RHOAM_SETTINGS at copies, set
+RHOAM_NO_LAUNCHER=1, and for an unattended run RHOAM_HIDDEN=1,
+RHOAM_TEST_WARP=plateau and RHOAM_INPUT="900:A:8,1400:A:8,1900:A:8"
 (it presses Continue; without it the run stays on the title screen). Check the
 draw counts in the "[vk] t=" log lines to confirm the run reached the world.
 

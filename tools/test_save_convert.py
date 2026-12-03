@@ -771,7 +771,7 @@ def ui_cases(r):
             problems.append('left behind: %s' % os.listdir(data))
         r.result('Saves tab: %s is refused and nothing changes' % name, problems)
 
-    # another Savage Wind is in game (its lock is held): import and backup refuse, with the message, and change nothing
+    # another Rhoam is in game (its lock is held): import and backup refuse, with the message, and change nothing
     for scenario, kind in (('locked-import', '2'), ('locked-backup', '4')):
         data, save, before = fresh(scenario.replace('-', '_'))
         rc, o, log = ui_run(exe, scenario, save, game, cemu, cwd=data)

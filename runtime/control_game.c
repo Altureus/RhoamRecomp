@@ -62,7 +62,7 @@ static void cmd_state(int argc, char **argv, ControlReply *r) {
     control_field_bool(r, "hour_held", held);
     extern bool framepace_menu_ui(void), menu_is_open(void);
     control_field_bool(r, "game_menu", framepace_menu_ui());  // (the pause menu, the map, the inventory: a game menu is up)
-    control_field_bool(r, "overlay_menu", menu_is_open());     // (Savage Wind's F1 menu)
+    control_field_bool(r, "overlay_menu", menu_is_open());     // (Rhoam's F1 menu)
 }
 
 // ---- time [freeze | unfreeze | set <0-24> | <0-24>]: with no argument just the hour; a bare number is the same as set
@@ -128,15 +128,15 @@ static bool link_position(float p[3]) {
     return p[0] != 0 || p[1] != 0 || p[2] != 0;
 }
 
-// The place in savagewind.log: the `pos` line every PLACE_LOG_NS while Link moves (no line while he stands still: the
+// The place in rhoam.log: the `pos` line every PLACE_LOG_NS while Link moves (no line while he stands still: the
 // last one still says where), so a report's log says where its bug happened and `goto` takes the line back.
-// SAVAGEWIND_PLACE_LOG=0: no lines.
+// RHOAM_PLACE_LOG=0: no lines.
 #define PLACE_LOG_NS 30000000000ull
 #define PRESENCE_NS 5000000000ull
-// The text's language: SAVAGEWIND_DISCORD_LANG (en, es, or a game language's folder), or the game's. Discord doesn't tell
+// The text's language: RHOAM_DISCORD_LANG (en, es, or a game language's folder), or the game's. Discord doesn't tell
 // its own to a local program.
 static const char *presence_language(void) {
-    const char *lang = getenv("SAVAGEWIND_DISCORD_LANG"), *code = language_text_code();
+    const char *lang = getenv("RHOAM_DISCORD_LANG"), *code = language_text_code();
     if (lang && *lang) return lang;
     for (int i = 1; i < g_ntext_languages; i++)
         if (!strcmp(code, g_text_languages[i].code)) return g_text_languages[i].folder;
@@ -160,7 +160,7 @@ void control_place_frame(void) {
     static int on = -1;
     static uint64_t last_ns;
     static float last[3];
-    if (on < 0) on = !getenv("SAVAGEWIND_PLACE_LOG") || atoi(getenv("SAVAGEWIND_PLACE_LOG")) != 0;
+    if (on < 0) on = !getenv("RHOAM_PLACE_LOG") || atoi(getenv("RHOAM_PLACE_LOG")) != 0;
     if (!on) return;
     uint64_t now = plat_now_ns();
     if (last_ns && now - last_ns < PLACE_LOG_NS) return;
@@ -298,7 +298,7 @@ static void cmd_version(int argc, char **argv, ControlReply *r) {
     control_field_str(r, "version", rt_version());
     control_field_str(r, "os", os_name());
     control_field_str(r, "arch", arch_name());
-    control_text(r, "Savage Wind %s (%s %s)", rt_version(), os_name(), arch_name());
+    control_text(r, "Rhoam %s (%s %s)", rt_version(), os_name(), arch_name());
 }
 
 // report: one block for an issue (also copied): version, machine, the place, how it runs, every setting.
@@ -308,7 +308,7 @@ static void cmd_report(int argc, char **argv, ControlReply *r) {
     char block[4096];
     size_t n = 0;
 #define ADD(...) do { if (n < sizeof block) { int w = snprintf(block + n, sizeof block - n, __VA_ARGS__); if (w > 0) n += (size_t)w < sizeof block - n ? (size_t)w : sizeof block - n - 1; } } while (0)
-    ADD("Savage Wind %s (%s %s)\n", rt_version(), os_name(), arch_name());
+    ADD("Rhoam %s (%s %s)\n", rt_version(), os_name(), arch_name());
     PerfStats ps;
     perfmon_snapshot(&ps);
     if (ps.gpu_name[0] || ps.cpu_name[0]) ADD("GPU: %s | CPU: %s\n", ps.gpu_name[0] ? ps.gpu_name : "unknown", ps.cpu_name[0] ? ps.cpu_name : "unknown");

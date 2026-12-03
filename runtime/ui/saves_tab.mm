@@ -109,7 +109,7 @@ int g_last_frame = -100;                // the frame the tab was last drawn in: 
 
 std::string save_dir() {
     char buf[1100];
-    sp_active_save_dir(NULL, buf, sizeof buf);  // (the same folder the game would use: SAVAGEWIND_SAVE_DIR, else the profile in use)
+    sp_active_save_dir(NULL, buf, sizeof buf);  // (the same folder the game would use: RHOAM_SAVE_DIR, else the profile in use)
     std::string d = buf;
     while (d.size() > 1 && (d.back() == '/' || d.back() == '\\')) d.pop_back();
     return d;
@@ -455,7 +455,7 @@ void failure_text(int code, Kind kind, std::string *head, std::string *hint) {
         break;
     case SC_SWITCH_SAVE:
         *head = tr("That is a Switch save already");
-        *hint = tr("Savage Wind uses those as they are: copy its files into the save folder instead.");
+        *hint = tr("Rhoam uses those as they are: copy its files into the save folder instead.");
         break;
     case SC_WIIU_SAVE:
         *head = tr("That is a Wii U save already");
@@ -472,10 +472,10 @@ void failure_text(int code, Kind kind, std::string *head, std::string *hint) {
         break;
     case SC_LINKED:
         *head = tr("The save folder is a link");
-        *hint = tr("Savage Wind doesn't replace a linked folder. Use a normal save folder.");
+        *hint = tr("Rhoam doesn't replace a linked folder. Use a normal save folder.");
         break;
     case SC_IN_USE:
-        *head = tr("Savage Wind is running in a game");
+        *head = tr("Rhoam is running in a game");
         *hint = tr("Close the game first, then try again.");
         break;
     case SC_MOVED:
@@ -507,7 +507,7 @@ void profile_failure_text(int code, std::string *head, std::string *hint) {
         *hint = tr("Switch to another profile first.");
         break;
     case SP_IN_USE:
-        *head = tr("Savage Wind is running in a game with that profile");
+        *head = tr("Rhoam is running in a game with that profile");
         *hint = tr("Close the game first, then try again.");
         break;
     case SP_NO_SPACE:
@@ -516,7 +516,7 @@ void profile_failure_text(int code, std::string *head, std::string *hint) {
         break;
     case SP_LINKED:
         *head = tr("That profile folder is a link");
-        *hint = tr("Savage Wind doesn't delete linked folders. Remove it yourself if you want it gone.");
+        *hint = tr("Rhoam doesn't delete linked folders. Remove it yourself if you want it gone.");
         break;
     default:
         *head = tr("Files could not be read or written");
@@ -618,7 +618,7 @@ void draw_confirm(int phase) {
         ImGui::TextWrapped("%s", fmt("Slots: %s", slot_list(g_rep).c_str()).c_str());
         ImGui::TextDisabled("%s", fmt("To: %s", shown_path(g_export_dst).c_str()).c_str());
         ImGui::Spacing();
-        ImGui::TextWrapped("%s", tr("Your Savage Wind saves will stay as they are. Existing files in the destination are preserved with a dated .bak suffix."));
+        ImGui::TextWrapped("%s", tr("Your Rhoam saves will stay as they are. Existing files in the destination are preserved with a dated .bak suffix."));
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
         bool yes = ImGui::Button(tr("Export"), ImVec2(ImGui::GetFontSize() * 9, 0));
@@ -712,7 +712,7 @@ void draw_profiles(bool busy) {
     if (sp_override_active()) {
         opt_disable_next();
         opt_action("Profiles are off", "",
-                   "The SAVAGEWIND_SAVE_DIR setting chooses the save folder for this run, so profiles are not used. "
+                   "The RHOAM_SAVE_DIR setting chooses the save folder for this run, so profiles are not used. "
                    "Remove that setting to use profiles.");
         return;
     }
@@ -725,7 +725,7 @@ void draw_profiles(bool busy) {
         if (p.active) label = fmt("%s (in use)", label.c_str());
         std::string desc = fmt("Slots: %d", p.slots);
         if (p.saved) desc += "\n" + fmt("Last saved %s", fmt_time(p.saved).c_str());
-        if (p.is_default) desc += "\n" + std::string(tr("The saves Savage Wind has always used. This profile can't be renamed or deleted."));
+        if (p.is_default) desc += "\n" + std::string(tr("The saves Rhoam has always used. This profile can't be renamed or deleted."));
         if (busy) opt_disable_next();
         if (opt_radio(label.c_str(), g_sel == p.name, desc.c_str()) && !busy) g_sel = p.name;
     }
@@ -888,7 +888,7 @@ void saves_tab_draw(void) {
         if (g_recovery.backup[0])
             ImGui::TextWrapped("%s", fmt("Previous saves (if any): %s", shown_path(g_recovery.backup).c_str()).c_str());
         ImGui::TextWrapped("%s", fmt("Imported saves: %s", shown_path(g_recovery.imported).c_str()).c_str());
-        ImGui::TextWrapped("%s", tr("Close Savage Wind and rename one of these folders to save to recover it. These folders have been kept."));
+        ImGui::TextWrapped("%s", tr("Close Rhoam and rename one of these folders to save to recover it. These folders have been kept."));
     } else if (!working && g_cleanup_code != SC_OK) {
         opt_section("Result");
         ImGui::TextWrapped("%s", tr("Files could not be read or written"));

@@ -1,4 +1,4 @@
-// Savage Wind in the Steam library (runtime/steam_shortcuts.h).
+// Rhoam in the Steam library (runtime/steam_shortcuts.h).
 #if defined(__linux__) && !defined(_GNU_SOURCE)
 #define _GNU_SOURCE
 #endif
@@ -265,11 +265,11 @@ static uint8_t *slurp(const char *p, size_t *n) {
     return b;
 }
 
-// The Steam folders here (a test can point SAVAGEWIND_STEAM_ROOT at a copy)
+// The Steam folders here (a test can point RHOAM_STEAM_ROOT at a copy)
 static int steam_roots(char roots[][1100], int max) {
     int n = 0;
-    if (getenv("SAVAGEWIND_STEAM_ROOT")) {
-        snprintf(roots[n++], 1100, "%s", getenv("SAVAGEWIND_STEAM_ROOT"));
+    if (getenv("RHOAM_STEAM_ROOT")) {
+        snprintf(roots[n++], 1100, "%s", getenv("RHOAM_STEAM_ROOT"));
         return n;
     }
 #ifdef _WIN32
@@ -299,7 +299,7 @@ static int steam_roots(char roots[][1100], int max) {
 
 #ifdef _WIN32
 static bool steam_running(void) {
-    if (getenv("SAVAGEWIND_STEAM_ROOT")) return getenv("SAVAGEWIND_TEST_STEAM_RUNNING") != NULL;
+    if (getenv("RHOAM_STEAM_ROOT")) return getenv("RHOAM_TEST_STEAM_RUNNING") != NULL;
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snap == INVALID_HANDLE_VALUE) return false;
     PROCESSENTRY32W e = {sizeof e};
@@ -330,7 +330,7 @@ static void run_steam(const char *root, const char *args, bool wait) {
 }
 #else
 static bool steam_running(void) {
-    if (getenv("SAVAGEWIND_STEAM_ROOT")) return getenv("SAVAGEWIND_TEST_STEAM_RUNNING") != NULL;
+    if (getenv("RHOAM_STEAM_ROOT")) return getenv("RHOAM_TEST_STEAM_RUNNING") != NULL;
     const char *home = getenv("HOME");
     char p[1100];
     static const char *const pids[] = {"%s/.steam/steam.pid", "%s/.var/app/com.valvesoftware.Steam/.steam/steam.pid"};
@@ -375,9 +375,9 @@ static void run_steam(const char *root, const char *args, bool wait) {
 
 static void unsetenv_running(void) {
 #ifdef _WIN32
-    _putenv("SAVAGEWIND_TEST_STEAM_RUNNING=");
+    _putenv("RHOAM_TEST_STEAM_RUNNING=");
 #else
-    unsetenv("SAVAGEWIND_TEST_STEAM_RUNNING");
+    unsetenv("RHOAM_TEST_STEAM_RUNNING");
 #endif
 }
 
@@ -404,11 +404,11 @@ static int our_entries(SteamEntry *e, char bufs[][1200]) {
     if (!s) return 0;
     *s = 0;
     snprintf(bufs[0], 1200, "\"%s\"", exe);
-    snprintf(bufs[1], 1200, "\"%s\\Savage Wind Configuration.exe\"", dir);
+    snprintf(bufs[1], 1200, "\"%s\\Rhoam Configuration.exe\"", dir);
     snprintf(bufs[2], 1200, "\"%s\\\"", dir);
     snprintf(bufs[3], 1200, "%s", exe);
-    e[0] = (SteamEntry){"Savage Wind", bufs[0], bufs[2], bufs[3], "--game"};
-    e[1] = (SteamEntry){"Savage Wind Configuration", bufs[1], bufs[2], bufs[3], ""};
+    e[0] = (SteamEntry){"Rhoam", bufs[0], bufs[2], bufs[3], "--game"};
+    e[1] = (SteamEntry){"Rhoam Configuration", bufs[1], bufs[2], bufs[3], ""};
 #else
     const char *ai = appimage_path();
     if (!ai) return 0;
@@ -431,8 +431,8 @@ static int our_entries(SteamEntry *e, char bufs[][1200]) {
     }
     snprintf(bufs[0], 1200, "\"%s\"", ai);
     snprintf(bufs[2], 1200, "\"%s/\"", dir);
-    e[0] = (SteamEntry){"Savage Wind", bufs[0], bufs[2], bufs[3], "--game"};
-    e[1] = (SteamEntry){"Savage Wind Configuration", bufs[0], bufs[2], bufs[3], "--config"};
+    e[0] = (SteamEntry){"Rhoam", bufs[0], bufs[2], bufs[3], "--game"};
+    e[1] = (SteamEntry){"Rhoam Configuration", bufs[0], bufs[2], bufs[3], "--config"};
 #endif
     return 2;
 }
@@ -454,8 +454,8 @@ static bool write_all(char roots[][1100], int nroots, const SteamEntry *e, int n
             snprintf(cfg, sizeof cfg, "%s/%s/config", ud, id);
             if (!exists(cfg)) continue;
             snprintf(file, sizeof file, "%s/shortcuts.vdf", cfg);
-            snprintf(tmp, sizeof tmp, "%s.savagewind-tmp", file);
-            snprintf(bak, sizeof bak, "%s.savagewind-backup", file);
+            snprintf(tmp, sizeof tmp, "%s.rhoam-tmp", file);
+            snprintf(bak, sizeof bak, "%s.rhoam-backup", file);
             size_t n = 0;
             uint8_t *in = exists(file) ? slurp(file, &n) : NULL;
             if (exists(file) && !in) {
@@ -499,7 +499,7 @@ static bool write_all(char roots[][1100], int nroots, const SteamEntry *e, int n
                 snprintf(why, ws, "Steam's list of shortcuts was left as it was: %s (%s)", w2, file);
                 return false;
             }
-            fprintf(stderr, "[steam] %s: Savage Wind entries written\n", file);
+            fprintf(stderr, "[steam] %s: Rhoam entries written\n", file);
             ++*users;
         }
         closedir(d);
@@ -511,7 +511,7 @@ static bool write_all(char roots[][1100], int nroots, const SteamEntry *e, int n
     return true;
 }
 
-bool steam_add_savage_wind(char *msg, size_t ms) {
+bool steam_add_rhoam(char *msg, size_t ms) {
     char roots[4][1100];
     int nroots = steam_roots(roots, 4);
     if (!nroots) {
@@ -519,7 +519,7 @@ bool steam_add_savage_wind(char *msg, size_t ms) {
         return false;
     }
     if (getenv("SteamAppId") || getenv("SteamGameId")) {  // (closing Steam would close this window too)
-        snprintf(msg, ms, "Savage Wind was started from Steam. Close it and open Savage Wind Configuration outside Steam to add it.");
+        snprintf(msg, ms, "Rhoam was started from Steam. Close it and open Rhoam Configuration outside Steam to add it.");
         return false;
     }
 #ifndef _WIN32
@@ -532,10 +532,10 @@ bool steam_add_savage_wind(char *msg, size_t ms) {
     SteamEntry e[2];
     char bufs[4][1200];
     if (our_entries(e, bufs) != 2) {
-        snprintf(msg, ms, "This copy of Savage Wind can't tell where it is installed.");
+        snprintf(msg, ms, "This copy of Rhoam can't tell where it is installed.");
         return false;
     }
-    bool test = getenv("SAVAGEWIND_STEAM_ROOT") != NULL;  // (a copy: the real Steam is left alone)
+    bool test = getenv("RHOAM_STEAM_ROOT") != NULL;  // (a copy: the real Steam is left alone)
     bool was_running = steam_running();
     if (was_running) {
         fprintf(stderr, "[steam] closing Steam\n");
@@ -567,12 +567,12 @@ bool steam_add_savage_wind(char *msg, size_t ms) {
         snprintf(msg, ms, "%s", why);
         return false;
     }
-    snprintf(msg, ms, "Added to Steam: \"Savage Wind\" (straight into the game) and \"Savage Wind Configuration\".");
+    snprintf(msg, ms, "Added to Steam: \"Rhoam\" (straight into the game) and \"Rhoam Configuration\".");
     return true;
 }
 
 #elif !defined(STEAM_VDF_ONLY)
-bool steam_add_savage_wind(char *msg, size_t ms) {
+bool steam_add_rhoam(char *msg, size_t ms) {
     snprintf(msg, ms, "Not available here.");
     return false;
 }

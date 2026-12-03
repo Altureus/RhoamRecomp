@@ -13,7 +13,7 @@
 extern "C" {
 #endif
 
-#define POST_UPDATE_HEALTH_EXIT 73  // savagewind.exe --update-health: it starts, so its DLLs are all there
+#define POST_UPDATE_HEALTH_EXIT 73  // rhoam.exe --update-health: it starts, so its DLLs are all there
 
 // An update cut off halfway (a power cut): true once SW Update has put the old files back and started this program again.
 bool post_update_recover_if_cut(void);

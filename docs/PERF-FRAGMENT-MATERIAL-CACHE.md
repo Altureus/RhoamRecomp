@@ -7,14 +7,14 @@ This cache reuses the prepared fragment descriptor and its dynamic offsets,
 keyed by the fragment shader and descriptor layout across vertex programs.
 
 The change is opt-in and leaves `stage_set` itself unchanged. Set
-`SAVAGEWIND_VK_STAGE_REUSE=2` before launch to try it. The default, 0, calls the
+`RHOAM_VK_STAGE_REUSE=2` before launch to try it. The default, 0, calls the
 original preparation path. Mode 1 retains a conservative reference that requires
 the same program and all buffer ranges; it is for comparison, not the proposed
 material strategy. Vertex and compute preparation still use `stage_set`.
-`SAVAGEWIND_VK_NO_SET_CACHE` disables this cache as well as the existing cache.
+`RHOAM_VK_NO_SET_CACHE` disables this cache as well as the existing cache.
 
 For a developer session only, enabling both the control endpoint and
-`SAVAGEWIND_VK_CPU_BENCH=1` registers `cpuopts [0-2]` for mode switching and
+`RHOAM_VK_CPU_BENCH=1` registers `cpuopts [0-2]` for mode switching and
 reuse counters. This is not required for normal play. The mode defaults off
 pending wider validation; the wrapper's diagnostic counters remain in this draft.
 

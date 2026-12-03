@@ -68,7 +68,7 @@ static pthread_mutex_t queue_lock = PTHREAD_MUTEX_INITIALIZER;
 static Request *requests, *requests_tail, *finished, *finished_tail;
 static _Atomic bool enabled, queued;  // enabled: developer mode (see control_enabled); the socket is up when listener is set
 static bool dev_mode, initialized;
-static bool companion;  // the socket is the companion one (SAVAGEWIND_COMPANION): it runs only the CONTROL_READ commands
+static bool companion;  // the socket is the companion one (RHOAM_COMPANION): it runs only the CONTROL_READ commands
 static _Atomic bool companion_listening;
 static bool running_for_console;  // (a handler is running for the console: help lists only what it may run)
 static ControlSocket listener = BAD_SOCKET;
@@ -589,7 +589,7 @@ static void disconnect(int slot) {
 }
 #ifdef SW_PGO_GENERATE
 // The instrumented runtime (tools/pgo/README.md) writes its profile every 3000 presented frames and when
-// SAVAGEWIND_EXIT_AT ends the run; _exit skips the exit handler, so a run ended by the `exit` command writes it here.
+// RHOAM_EXIT_AT ends the run; _exit skips the exit handler, so a run ended by the `exit` command writes it here.
 // (A helper that is empty in the normal build: the callers keep the same statements, so their profile data still fits.)
 static void pgo_dump(void) {
     extern int __llvm_profile_write_file(void);  // (appends a snapshot of the counts since the last one: device.c resets them after each)
@@ -722,7 +722,7 @@ static void *serve(void *arg) {
     return NULL;
 }
 
-// Developer mode: the socket (SAVAGEWIND_CONTROL=<port>) or the console's developer commands alone (SAVAGEWIND_DEV=1).
+// Developer mode: the socket (RHOAM_CONTROL=<port>) or the console's developer commands alone (RHOAM_DEV=1).
 static bool env_on(const char *name) { const char *v = getenv(name); return v && *v && *v != '0'; }
 
 static bool listen_on(unsigned value) {
@@ -778,13 +778,13 @@ static unsigned port_from_env(const char *name) {
 }
 
 void control_init(void) {
-    unsigned value = port_from_env("SAVAGEWIND_CONTROL");
+    unsigned value = port_from_env("RHOAM_CONTROL");
     if (value && listen_on(value)) enabled = true;
     // The companion socket: the same loopback server for map and tracker apps, but only the commands that read state.
-    // SAVAGEWIND_CONTROL wins when both are set; the companion socket never turns developer mode on.
-    unsigned companion_port = value ? 0 : port_from_env("SAVAGEWIND_COMPANION");
+    // RHOAM_CONTROL wins when both are set; the companion socket never turns developer mode on.
+    unsigned companion_port = value ? 0 : port_from_env("RHOAM_COMPANION");
     if (companion_port) control_companion_start(companion_port);
-    dev_mode = enabled || env_on("SAVAGEWIND_DEV");
+    dev_mode = enabled || env_on("RHOAM_DEV");
     static const ControlCmd builtins[] = {
         {"help", "", "List the commands", help, CONTROL_PLAYER | CONTROL_READ},
         {"ping", "", "Check that the game answers", ping, CONTROL_READ},
@@ -794,12 +794,12 @@ void control_init(void) {
     control_game_init();  // (the player safe commands always; the developer ones only in developer mode)
     initialized = true;
     if (enabled) LOG("[control] listening on 127.0.0.1:%u\n", value);
-    else if (dev_mode) LOG("[control] developer commands on in the console (SAVAGEWIND_DEV)\n");
+    else if (dev_mode) LOG("[control] developer commands on in the console (RHOAM_DEV)\n");
 }
 
 // The companion socket: the loopback server for map and tracker apps, running only the CONTROL_READ
-// commands. Opened by SAVAGEWIND_COMPANION=<port> at start or by the Companion apps switch on the start screen. There is
-// one server: when the developer socket (SAVAGEWIND_CONTROL) or a companion socket is already up, nothing changes.
+// commands. Opened by RHOAM_COMPANION=<port> at start or by the Companion apps switch on the start screen. There is
+// one server: when the developer socket (RHOAM_CONTROL) or a companion socket is already up, nothing changes.
 bool control_companion_start(unsigned port) {
     if (enabled || companion || !port || port > 65535) return false;  // (one try per run: a taken port isn't retried)
     companion = true;  // (set before listening, so the first request is already limited; stays set if the port is taken)

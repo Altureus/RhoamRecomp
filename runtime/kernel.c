@@ -30,7 +30,7 @@ KMutex g_klock = KMUTEX_INIT;
 
 // g_klock is taken by every syscall of every guest thread (BOTW's two job workers make thousands a second). Contended,
 // a sleeping lock takes ~5-10 us to come back for a section of a microsecond or two: the game's main thread spent ~6% of
-// a Kakariko frame blocked here. So ksync.c spins a little first (SAVAGEWIND_KLOCK_SPIN=<tries>, default 64; 0: none).
+// a Kakariko frame blocked here. So ksync.c spins a little first (RHOAM_KLOCK_SPIN=<tries>, default 64; 0: none).
 void klock(void) { kmutex_lock(&g_klock); }
 static __thread KThread *t_cur;
 
@@ -94,7 +94,7 @@ uint64_t rt_ticks(void) {
     // 19.2 MHz system tick
     uint64_t ns = plat_now_ns();
     static double scale = -1;
-    if (scale < 0) scale = getenv("SAVAGEWIND_TICK_SCALE") ? atof(getenv("SAVAGEWIND_TICK_SCALE")) : 1.0;
+    if (scale < 0) scale = getenv("RHOAM_TICK_SCALE") ? atof(getenv("RHOAM_TICK_SCALE")) : 1.0;
     if (scale != 1.0) ns = (uint64_t)(ns * scale);
     return (uint64_t)((__uint128_t)ns * 192 / 10000);
 }
@@ -116,7 +116,7 @@ static KCond g_nothread_cond = KCOND_INIT;
 // run guest code. It is let go while the thread blocks or sleeps and handed to the best waiter (lowest priority
 // number, then first come); a thread that sees a better one waiting for its core at a syscall gives it up.
 // Generated code has no preemption points of its own, so a long stretch without syscalls keeps the core.
-// SAVAGEWIND_CORES=0 lets every thread run at once, as before.
+// RHOAM_CORES=0 lets every thread run at once, as before.
 typedef struct {
     KMutex m;
     KCond cv;
@@ -133,13 +133,13 @@ static Core g_cores[4] = {
 };
 static int g_cores_on = -1;
 // The best (lowest) priority among the threads waiting for each core, INT_MAX with none: what dispatch.c checks at every
-// indirect call (kernel_preempt). SAVAGEWIND_NO_PREEMPT=1: kept at INT_MAX (preemption at syscalls only, as before).
+// indirect call (kernel_preempt). RHOAM_NO_PREEMPT=1: kept at INT_MAX (preemption at syscalls only, as before).
 // One cache line per core, written only when it changes: every indirect call of every guest thread reads its core's
 // entry, and one shared line rewritten at each core hand-over missed in their caches.
 CoreBestWait g_core_best_wait[4] = {{INT_MAX}, {INT_MAX}, {INT_MAX}, {INT_MAX}};
 static void core_best_update(Core *k) {  // (k->m held)
     static int off = -1;
-    if (off < 0) off = getenv("SAVAGEWIND_NO_PREEMPT") != NULL;
+    if (off < 0) off = getenv("RHOAM_NO_PREEMPT") != NULL;
     int best = INT_MAX;
     for (int i = 0; i < k->nwaiting && !off; i++)
         if (k->waiting[i]->prio < best) best = k->waiting[i]->prio;
@@ -149,7 +149,7 @@ static void core_best_update(Core *k) {  // (k->m held)
 }
 
 static bool cores_on(void) {
-    if (g_cores_on < 0) g_cores_on = !(getenv("SAVAGEWIND_CORES") && !strcmp(getenv("SAVAGEWIND_CORES"), "0"));
+    if (g_cores_on < 0) g_cores_on = !(getenv("RHOAM_CORES") && !strcmp(getenv("RHOAM_CORES"), "0"));
     return g_cores_on;
 }
 
@@ -164,8 +164,8 @@ static bool core_next(Core *k, KThread *t) {
 
 static void core_acquire(KThread *t) {
     if (!t || !cores_on() || t->core_held >= 0 || t->off_cores) return;
-    static int one_core = -1;  // (debug) SAVAGEWIND_ONE_CORE=1: every thread on core 0, one guest thread at a time
-    if (one_core < 0) one_core = getenv("SAVAGEWIND_ONE_CORE") != NULL;
+    static int one_core = -1;  // (debug) RHOAM_ONE_CORE=1: every thread on core 0, one guest thread at a time
+    if (one_core < 0) one_core = getenv("RHOAM_ONE_CORE") != NULL;
     int idx = one_core ? 0 : t->core & 3;
     Core *k = &g_cores[idx];
     kmutex_lock(&k->m);
@@ -376,13 +376,13 @@ uint64_t rt_game_resource_heap(uint32_t size, int which) {
 // The GPU memory pool the models' textures load into (500 MB, made at boot): with an HD texture pack models whose
 // textures don't fit are left out. It takes two thirds of what game_memory_mb adds, at most 2 GB (the pack's own
 // emulator patch: about 2.5 GB at 6 GB). The game's own size without the setting.
-// The pool stays at the pack's own patch's size at most, 2032 MB (0x7f000000; SAVAGEWIND_TEXTURE_POOL_UNCAPPED=1:
+// The pool stays at the pack's own patch's size at most, 2032 MB (0x7f000000; RHOAM_TEXTURE_POOL_UNCAPPED=1:
 // about 2.5 GB at 6 GB, as before).
 uint64_t rt_game_texture_pool(uint64_t size) {
     uint64_t add = (game_heap - GAME_HEAP_CONSOLE) / 3 * 2;
     if (add > 0x80000000ull) add = 0x80000000ull;
     uint64_t total = size + (add & ~0xFFFFFull);
-    if (total > 0x7f000000ull && !getenv("SAVAGEWIND_TEXTURE_POOL_UNCAPPED")) total = 0x7f000000ull;
+    if (total > 0x7f000000ull && !getenv("RHOAM_TEXTURE_POOL_UNCAPPED")) total = 0x7f000000ull;
     if (total != size) {
         static bool logged;
         if (!logged) LOG("[kernel] game memory: texture pool %llu MB -> %llu MB\n", (unsigned long long)(size >> 20),
@@ -631,10 +631,10 @@ static bool mutex_acquire_or_mark(uint64_t m, uint32_t tag) {
 // Priority inheritance, as Horizon does for its mutexes: a thread holding a mutex runs at the best priority of the
 // threads waiting for it (and that passes on along a chain of mutex waits). BOTW's main thread waits once a second for
 // a mutex a job thread of priority 48 holds; the job thread then waited for its core behind threads the main thread
-// is better than. SAVAGEWIND_NO_PRIO_INHERIT=1: off. (g_klock held for all of these.)
+// is better than. RHOAM_NO_PRIO_INHERIT=1: off. (g_klock held for all of these.)
 static bool prio_inherit_on(void) {
     static int on = -1;
-    if (on < 0) on = getenv("SAVAGEWIND_NO_PRIO_INHERIT") == NULL;
+    if (on < 0) on = getenv("RHOAM_NO_PRIO_INHERIT") == NULL;
     return on;
 }
 
@@ -904,7 +904,7 @@ static uint32_t svc_wait_synchronization(uint64_t handles_ptr, int32_t count, in
     KThread *t = t_cur;
     uint32_t *hs = (uint32_t *)(uintptr_t)handles_ptr;
     uint32_t r;
-    if (ENV("SAVAGEWIND_VSYNC_BT")) {  // (debug) who waits for the display's vsync event: the game's frame loop
+    if (ENV("RHOAM_VSYNC_BT")) {  // (debug) who waits for the display's vsync event: the game's frame loop
         extern uint32_t vi_vsync_handle(void);
         static int shown;
         for (int i = 0; i < count && shown < 2; i++)
@@ -982,7 +982,7 @@ void rt_svc(Cpu *c, uint32_t imm, uint64_t pc) {
 }
 
 static void svc_entry(Cpu *c, uint32_t imm, uint64_t pc) {
-    if (prof_svc < 0) prof_svc = ENV("SAVAGEWIND_PROF_SVC") != NULL;
+    if (prof_svc < 0) prof_svc = ENV("RHOAM_PROF_SVC") != NULL;
     if (prof_svc && imm < 0x80) {
         uint64_t a0 = c->x[0], a1 = c->x[1], a2 = c->x[2], a3 = c->x[3], lr = c->x[30];
         uint32_t h0 = imm == 0x18 && a2 ? *(uint32_t *)(uintptr_t)a1 : 0;
@@ -1015,7 +1015,7 @@ static void svc_entry(Cpu *c, uint32_t imm, uint64_t pc) {
         }
         return;
     }
-    if (trace_svc < 0) trace_svc = getenv("SAVAGEWIND_TRACE_SVC") != NULL;
+    if (trace_svc < 0) trace_svc = getenv("RHOAM_TRACE_SVC") != NULL;
     if (!trace_svc) return svc_impl(c, imm, pc);
     uint64_t in[4] = {c->x[0], c->x[1], c->x[2], c->x[3]};
     svc_impl(c, imm, pc);
@@ -1135,7 +1135,7 @@ static void svc_impl(Cpu *c, uint32_t imm, uint64_t pc) {
         int32_t ideal = (int32_t)x[1];
         uint64_t mask = x[2] & 0xF;
         int core = ideal >= 0 ? ideal : -1;
-        if (ENV("SAVAGEWIND_LOG_CORES"))
+        if (ENV("RHOAM_LOG_CORES"))
             LOG("[kernel] SetThreadCoreMask %x: ideal %d mask %llx (prio %d)\n", ((KThread *)o)->handle, ideal,
                 (unsigned long long)mask, ((KThread *)o)->prio);
         if (core < 0 && mask && !(mask & (mask - 1))) core = __builtin_ctzll(mask);  // pinned to one core
@@ -1288,7 +1288,7 @@ static void svc_impl(Cpu *c, uint32_t imm, uint64_t pc) {
         x[0] = R_OK;
         x[1] = kernel_new_handle(ev);
         x[2] = kernel_new_handle(ev);
-        if (ENV("SAVAGEWIND_PROF_SVC")) LOG("[evt] guest w=%llx r=%llx lr=%llx\n", (unsigned long long)x[1], (unsigned long long)x[2], (unsigned long long)x[30]);
+        if (ENV("RHOAM_PROF_SVC")) LOG("[evt] guest w=%llx r=%llx lr=%llx\n", (unsigned long long)x[1], (unsigned long long)x[2], (unsigned long long)x[30]);
         break;
     }
     default:
@@ -1362,7 +1362,7 @@ void kernel_reset(void) {
     kunlock();
 }
 
-// (debug) SAVAGEWIND_THREAD_DUMP_AT=<seconds>[,<seconds>...]: at those times after start-up, print every guest
+// (debug) RHOAM_THREAD_DUMP_AT=<seconds>[,<seconds>...]: at those times after start-up, print every guest
 // thread's wait state and its guest call chain, walked through the AArch64 frame records (x29 -> {fp, lr}) in
 // guest memory. For hangs: map the return addresses to functions with tools/ghidra/gq.py.
 static bool guest_mapped(uint64_t a, uint64_t n) {
@@ -1371,7 +1371,7 @@ static bool guest_mapped(uint64_t a, uint64_t n) {
     return false;
 }
 
-// The current guest thread's lr and frame-record chain as of its last call boundary (dispatch.c, SAVAGEWIND_WATCH:
+// The current guest thread's lr and frame-record chain as of its last call boundary (dispatch.c, RHOAM_WATCH:
 // who called the memcpy that wrote a watched range).
 void kernel_log_guest_chain(void) {
     KThread *t = t_cur;
@@ -1459,10 +1459,10 @@ static void *thread_dump_timer(void *arg) {
     return NULL;
 }
 
-// (debug) SAVAGEWIND_WATCH=<addr>:<len> (hex, len up to 64): report when those guest bytes change, polled every
+// (debug) RHOAM_WATCH=<addr>:<len> (hex, len up to 64): report when those guest bytes change, polled every
 // millisecond, and when an HLE copy (kernel_watch_write) writes over them. For memory corruption: a change with
-// no HLE report next to it came from guest code; SAVAGEWIND_TRACE_SVC around it shows what the guest was doing.
-// SAVAGEWIND_WATCH_DEREF=<off>:<len> (hex) also watches len bytes at the pointer stored at watch_addr + off (for a
+// no HLE report next to it came from guest code; RHOAM_TRACE_SVC around it shows what the guest was doing.
+// RHOAM_WATCH_DEREF=<off>:<len> (hex) also watches len bytes at the pointer stored at watch_addr + off (for a
 // list head: the first node), following it whenever that pointer changes.
 static uint64_t watch_addr, watch_len, deref_off, deref_len;
 static _Atomic uint64_t deref_addr;
@@ -1496,8 +1496,8 @@ static void *watch_poll(void *arg) {
     double start = plat_now_ns() / 1e9;
     for (;;) {
         double t = plat_now_ns() / 1e9 - start;
-        static bool head_trapped;  // SAVAGEWIND_WATCH_TRAP without a DEREF: the page trap sits on the head itself
-        if (!head_trapped && !deref_len && getenv("SAVAGEWIND_WATCH_TRAP") && guest_mapped(watch_addr, watch_len)) {
+        static bool head_trapped;  // RHOAM_WATCH_TRAP without a DEREF: the page trap sits on the head itself
+        if (!head_trapped && !deref_len && getenv("RHOAM_WATCH_TRAP") && guest_mapped(watch_addr, watch_len)) {
             extern void watch_retarget(uint64_t lo, uint64_t hi);  // runtime/dispatch.c
             head_trapped = true;
             watch_retarget(watch_addr, watch_addr + watch_len);
@@ -1505,8 +1505,8 @@ static void *watch_poll(void *arg) {
         watch_sample("head", watch_addr, watch_len, prev, &have, t);
         if (deref_len && guest_mapped(watch_addr + deref_off, 8)) {
             uint64_t d = *(const uint64_t *)(uintptr_t)(watch_addr + deref_off);
-            static int trap = -1;  // SAVAGEWIND_WATCH_TRAP=1: name the functions touching the node's links instead
-            if (trap < 0) trap = getenv("SAVAGEWIND_WATCH_TRAP") != NULL;
+            static int trap = -1;  // RHOAM_WATCH_TRAP=1: name the functions touching the node's links instead
+            if (trap < 0) trap = getenv("RHOAM_WATCH_TRAP") != NULL;
             if (d != deref_addr) {
                 deref_addr = d;
                 dhave = false;
@@ -1523,13 +1523,13 @@ static void *watch_poll(void *arg) {
 
 void kernel_init(void) {
     static bool watch_started;
-    const char *w = getenv("SAVAGEWIND_WATCH");
+    const char *w = getenv("RHOAM_WATCH");
     if (!watch_started && w) {
         watch_started = true;
         watch_addr = strtoull(w, (char **)&w, 16);
         watch_len = *w == ':' ? strtoull(w + 1, NULL, 16) : 8;
         if (watch_len > 64) watch_len = 64;
-        const char *dw = getenv("SAVAGEWIND_WATCH_DEREF");
+        const char *dw = getenv("RHOAM_WATCH_DEREF");
         if (dw) {
             deref_off = strtoull(dw, (char **)&dw, 16);
             deref_len = *dw == ':' ? strtoull(dw + 1, NULL, 16) : 0x20;
@@ -1541,10 +1541,10 @@ void kernel_init(void) {
         pthread_create(&th, NULL, watch_poll, NULL);
     }
     static bool dump_started;
-    if (!dump_started && getenv("SAVAGEWIND_THREAD_DUMP_AT")) {
+    if (!dump_started && getenv("RHOAM_THREAD_DUMP_AT")) {
         dump_started = true;
         pthread_t th;
-        pthread_create(&th, NULL, thread_dump_timer, (void *)getenv("SAVAGEWIND_THREAD_DUMP_AT"));
+        pthread_create(&th, NULL, thread_dump_timer, (void *)getenv("RHOAM_THREAD_DUMP_AT"));
     }
     // Reserve the heap, alias, stack, and TLS regions.
     region_add(TLS_BASE, TLS_SIZE, 0xC, 3);
@@ -1561,7 +1561,7 @@ KEvent *kernel_create_event_pair(uint32_t *w, uint32_t *r) {
     ev->type = KOBJ_EVENT;
     *w = kernel_new_handle(ev);
     *r = kernel_new_handle(ev);
-    if (ENV("SAVAGEWIND_PROF_SVC")) { const char *s = plat_symbol((uint64_t)(uintptr_t)__builtin_return_address(0), NULL); LOG("[evt] hle w=%x r=%x from %s\n", *w, *r, s ? s : "?"); }
+    if (ENV("RHOAM_PROF_SVC")) { const char *s = plat_symbol((uint64_t)(uintptr_t)__builtin_return_address(0), NULL); LOG("[evt] hle w=%x r=%x from %s\n", *w, *r, s ? s : "?"); }
     return ev;
 }
 

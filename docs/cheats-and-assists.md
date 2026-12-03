@@ -1,16 +1,16 @@
 # Cheats, assists and amiibo
 
-Savage Wind adds options that make the game easier, cheats that hand you items or change the world, a teleport, and
+Rhoam adds options that make the game easier, cheats that hand you items or change the world, a teleport, and
 a virtual amiibo reader. None of them is on until you turn it on, and none of them changes your game files.
 
 | What | Where | Needs |
 |---|---|---|
 | [Colour vision](#colour-vision) | The game's Options > Accessibility | Nothing |
 | [Assists](#assists) | The game's Options > Accessibility | Nothing |
-| [Cheats tab](#cheats-tab) | Savage Wind menu (F1) > Cheats and Teleport | Being in game, started with `-dev` |
+| [Cheats tab](#cheats-tab) | Rhoam menu (F1) > Cheats and Teleport | Being in game, started with `-dev` |
 | [Teleport and console cheats](#teleport-and-console-cheats) | The console (`) | Started with `-dev` |
-| [amiibo](#amiibo) | Savage Wind menu (F1) > amiibo | Your own figure dumps |
-| [Save profiles](#keep-a-separate-save-for-cheats) | Savage Wind Configuration > Settings > Saves | The game closed |
+| [amiibo](#amiibo) | Rhoam menu (F1) > amiibo | Your own figure dumps |
+| [Save profiles](#keep-a-separate-save-for-cheats) | Rhoam Configuration > Settings > Saves | The game closed |
 
 ## Colour vision
 
@@ -26,9 +26,9 @@ apart: a red Chuchu from a green one, the stamina wheel turning red when it runs
 Notes:
 
 - It works with HDR, the upscalers and frame generation, and adds no extra pass: the frame rate stays the same.
-- The Savage Wind menu (F1) and the photos you take with the camera rune keep their real colours. Screenshots and
+- The Rhoam menu (F1) and the photos you take with the camera rune keep their real colours. Screenshots and
   recordings of the window (Steam, OBS) show the corrected picture.
-- Savage Wind's colour look and the Video > Colour settings still apply; the correction comes after them.
+- Rhoam's colour look and the Video > Colour settings still apply; the correction comes after them.
 
 ## Assists
 
@@ -49,9 +49,9 @@ your settings.
 
 ## Cheats tab
 
-Open the Savage Wind menu (**F1**, **Esc**, the controller's Home / Xbox / PlayStation button, or Back + Start) and
+Open the Rhoam menu (**F1**, **Esc**, the controller's Home / Xbox / PlayStation button, or Back + Start) and
 go to the **Cheats** tab. The tab, and the Teleport tab next to it, only show up while you are in game and when
-Savage Wind was started with `-dev` (see [Teleport and console cheats](#teleport-and-console-cheats) for how).
+Rhoam was started with `-dev` (see [Teleport and console cheats](#teleport-and-console-cheats) for how).
 
 ### Items
 
@@ -68,7 +68,7 @@ pinyin input method.
 
 If the pouch is full, you get as many as fit, and the tab says how many were added. If you are in a menu or a
 cutscene, the request waits until you are back in play. The item list comes from your own game files; nothing of the
-game is shipped with Savage Wind.
+game is shipped with Rhoam.
 
 ### Rupees, assists, time, weather and more
 
@@ -106,7 +106,7 @@ it on, and needs version 1.9.0 of the game.
 
 The counts come from your game while the map is open and follow it as you play: the first time, reading them takes a
 moment. They count the 900 Korok seeds and the 120 shrines of the main game; the shrines of The Champions' Ballad are
-not counted. The list of what to count, and the regions' names, come from your own game files: Savage Wind reads them
+not counted. The list of what to count, and the regions' names, come from your own game files: Rhoam reads them
 once, when the game starts with the option on (or the first time the map asks, a fraction of a second). If your files
 don't have what it expects, no hints show and the log says why.
 
@@ -114,8 +114,8 @@ don't have what it expects, no hints show and the log says why.
 
 The teleport and a few more cheats are console commands for developers. To use them:
 
-1. Start Savage Wind with `-dev`: in Steam, right-click the game > Properties > Launch options, or after the path
-   in a shortcut. Or add the launch option `DEV` with the value `1` on the Savage Wind start screen:
+1. Start Rhoam with `-dev`: in Steam, right-click the game > Properties > Launch options, or after the path
+   in a shortcut. Or add the launch option `DEV` with the value `1` on the Rhoam start screen:
    [Launch options](launch-options.md).
 2. Start the game and load your save.
 3. Press **`** (the key under Esc) to open the console. The game gets no input while it is open; press the
@@ -139,21 +139,21 @@ Known limits of the teleport:
 - After a long jump the camera can look odd for 1 to 3 seconds while the area loads.
 - Rarely, the game crashes after long jumps. Save before you teleport often; restarting the game fixes it.
 
-Developer mode also turns on other developer tools, and the Cheats and Teleport tabs of the Savage Wind menu.
+Developer mode also turns on other developer tools, and the Cheats and Teleport tabs of the Rhoam menu.
 
 ## amiibo
 
-Savage Wind has a virtual amiibo reader: the game's amiibo rune finds the figure you choose in the Savage Wind menu.
-It reads dumps of your own amiibo figures. Savage Wind does not include any amiibo data and never will.
+Rhoam has a virtual amiibo reader: the game's amiibo rune finds the figure you choose in the Rhoam menu.
+It reads dumps of your own amiibo figures. Rhoam does not include any amiibo data and never will.
 
 1. Turn on the amiibo rune in the game, as on the console.
-2. Put your figure dumps (`.bin` files) in the `amiibo` folder of Savage Wind's data folder: next to
-   `savagewind.exe` on Windows, and `~/.local/share/savagewind/amiibo/` on Linux and the Steam Deck. Folders inside it
+2. Put your figure dumps (`.bin` files) in the `amiibo` folder of Rhoam's data folder: next to
+   `rhoam.exe` on Windows, and `~/.local/share/rhoam/amiibo/` on Linux and the Steam Deck. Folders inside it
    work too, for example one per series.
 3. For the figures to give game data (their rewards, the nickname, Wolf Link's hearts), also put the amiibo keys file
    `key_retail.bin`, dumped from your own console, in the same folder. Without it the reader still finds the figure,
    but the game gets no data from it.
-4. Open the Savage Wind menu (F1) and go to the **amiibo** tab. Pick a figure from the list; Search and the series
+4. Open the Rhoam menu (F1) and go to the **amiibo** tab. Pick a figure from the list; Search and the series
    filter help with a big collection. The figure you pick stays on the reader until you pick another one or **None**.
 5. In the game, use the amiibo rune as usual. The game finds the figure on the reader.
 
@@ -166,7 +166,7 @@ keep your own playthrough clean, use a second save profile for cheating. A save 
 its own slots, options, Hero's Path, album and compendium, and profiles never touch each other.
 
 1. Close the game. Profiles are only on the start screen, because the game must not be running while saves change.
-2. Open **Savage Wind Configuration** and go to **Settings > Saves**. The **Profiles** section is at the top. Your
+2. Open **Rhoam Configuration** and go to **Settings > Saves**. The **Profiles** section is at the top. Your
    existing saves are the profile called **Default**; they are not moved or changed.
 3. To cheat on a copy of your playthrough: select **Default**, type a name in **Name for a new profile** (for example
    `Cheats`) and choose **Copy this profile**. To start from scratch instead, type the name and choose **Create empty

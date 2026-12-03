@@ -39,10 +39,10 @@
 #include "../renderer.h"
 #include "dlss.h"
 
-// SAVAGEWIND_VK_API12=1: the driver used as a Vulkan 1.2 one (api12_usable below)
+// RHOAM_VK_API12=1: the driver used as a Vulkan 1.2 one (api12_usable below)
 static int api12_forced(void) {  // (0: no, 1: yes, 2: and without dynamic rendering)
     static int on = -1;
-    if (on < 0) { const char *e = getenv("SAVAGEWIND_VK_API12"); on = e && *e && strcmp(e, "0") ? (e[0] == '2' ? 2 : 1) : 0; }
+    if (on < 0) { const char *e = getenv("RHOAM_VK_API12"); on = e && *e && strcmp(e, "0") ? (e[0] == '2' ? 2 : 1) : 0; }
     return on;
 }
 
@@ -56,7 +56,7 @@ VkG g_vk;
 static SDL_Window *window;
 static atomic_bool ui_ready;
 static VkDebugUtilsMessengerEXT messenger;
-uint64_t g_addr_report_lo, g_addr_report_hi;  // (SAVAGEWIND_VK_ADDR_REPORT)
+uint64_t g_addr_report_lo, g_addr_report_hi;  // (RHOAM_VK_ADDR_REPORT)
 uint64_t renderer_present_count(void);
 static bool g_m5;     // maintenance5 enabled (the pipeline cache's header: pc_header)
 static bool g_cs_ext;  // VK_EXT_swapchain_colorspace: HDR10 swapchains can be made (the HDR section below)
@@ -66,7 +66,7 @@ static bool g_portability;  // VK_KHR_portability_enumeration: the instance list
 static VKAPI_ATTR VkBool32 VKAPI_CALL debug_cb(VkDebugUtilsMessageSeverityFlagBitsEXT sev, VkDebugUtilsMessageTypeFlagsEXT type,
                                                const VkDebugUtilsMessengerCallbackDataEXT *d, void *user) {
     (void)user;
-    if (type & VK_DEBUG_UTILS_MESSAGE_TYPE_DEVICE_ADDRESS_BINDING_BIT_EXT) {  // (SAVAGEWIND_VK_ADDR_REPORT)
+    if (type & VK_DEBUG_UTILS_MESSAGE_TYPE_DEVICE_ADDRESS_BINDING_BIT_EXT) {  // (RHOAM_VK_ADDR_REPORT)
         extern uint64_t g_addr_report_lo, g_addr_report_hi;
         const VkDeviceAddressBindingCallbackDataEXT *ab = NULL;
         for (const VkBaseInStructure *x = d->pNext; x; x = x->pNext)
@@ -82,15 +82,15 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL debug_cb(VkDebugUtilsMessageSeverityFlagBi
     static int n;
     if (sev >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT && n++ < 500) {
         LOG("[vk] %s\n", d->pMessage);
-        // SAVAGEWIND_VK_VALIDATION_BT=1: the call stack of each error (with SAVAGEWIND_VK_RECORDER=0 it is the caller's)
+        // RHOAM_VK_VALIDATION_BT=1: the call stack of each error (with RHOAM_VK_RECORDER=0 it is the caller's)
         static int bt = -1;
-        if (bt < 0) bt = getenv("SAVAGEWIND_VK_VALIDATION_BT") != NULL;
+        if (bt < 0) bt = getenv("RHOAM_VK_VALIDATION_BT") != NULL;
         if (bt && sev >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) plat_print_backtrace();
     }
     return VK_FALSE;
 }
 
-// SAVAGEWIND_VK_VALIDATION=1: Khronos validation layer (MSYS2 package vulkan-validation-layers)
+// RHOAM_VK_VALIDATION=1: Khronos validation layer (MSYS2 package vulkan-validation-layers)
 static void create_instance(void) {
 #ifdef __APPLE__
     // MoltenVK: let Metal compile shaders with all its threads (macOS 13.3+). Every new pipeline is a whole Metal
@@ -138,10 +138,10 @@ static void create_instance(void) {
         for (uint32_t j = 0; j < n_ext; j++) duplicate |= !strcmp(ext[j], xess_iext[i]);
         if (!duplicate) ext[n_ext++] = xess_iext[i];
     }
-    bool validate = getenv("SAVAGEWIND_VK_VALIDATION") != NULL;
-    // (debugging) SAVAGEWIND_VK_ADDR_REPORT=<lo>-<hi> (hex GPU addresses): every bind and unbind of GPU memory in that
+    bool validate = getenv("RHOAM_VK_VALIDATION") != NULL;
+    // (debugging) RHOAM_VK_ADDR_REPORT=<lo>-<hi> (hex GPU addresses): every bind and unbind of GPU memory in that
     // range ("[vkaddr]"), to name what a device fault's address was
-    const char *ar = getenv("SAVAGEWIND_VK_ADDR_REPORT");
+    const char *ar = getenv("RHOAM_VK_ADDR_REPORT");
     if (ar) sscanf(ar, "%llx-%llx", (unsigned long long *)&g_addr_report_lo, (unsigned long long *)&g_addr_report_hi);
     if (validate || ar) ext[n_ext++] = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
     const char *layers[] = {"VK_LAYER_KHRONOS_validation"};
@@ -153,11 +153,11 @@ static void create_instance(void) {
     sscanf(rt_version(), "%u.%u.%u-%*[a-z].%u", &vmaj, &vmin, &vpatch, &vpre);
     uint32_t ver = VK_MAKE_API_VERSION(0, vmaj, vmin, vpatch * 100 + vpre);
     char engine[64];  // (the release in the engine's name too: whichever of the two a driver keys its cache on)
-    snprintf(engine, sizeof engine, "Savage Wind %s", rt_version());
-    VkApplicationInfo app = {.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO, .pApplicationName = "Savage Wind",
+    snprintf(engine, sizeof engine, "Rhoam %s", rt_version());
+    VkApplicationInfo app = {.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO, .pApplicationName = "Rhoam",
                              .applicationVersion = ver, .pEngineName = engine, .engineVersion = ver,
                              .apiVersion = api12_forced() ? VK_API_VERSION_1_2 : VK_API_VERSION_1_3};
-    LOG("[vk] application version %u.%u.%u (Savage Wind %s)\n", vmaj, vmin, vpatch * 100 + vpre, rt_version());
+    LOG("[vk] application version %u.%u.%u (Rhoam %s)\n", vmaj, vmin, vpatch * 100 + vpre, rt_version());
     if (xess_api > app.apiVersion) {  // (XeSS's lowest Vulkan API version, when libxess.dll is next to the game)
         app.apiVersion = xess_api;
         LOG("[vk] XeSS raises the application's Vulkan API version to %u.%u.%u\n", VK_API_VERSION_MAJOR(xess_api),
@@ -202,7 +202,7 @@ static bool has_ext(VkExtensionProperties *e, uint32_t n, const char *name) {
 // synchronization2 and the extended dynamic state (both). The commands then go through their KHR / EXT names
 // (vk13.h), the shaders are compiled to SPIR-V 1.5 (spirv.c), and the graphics pipeline libraries, FSR 3 and frame
 // generation stay off. Each extension missing is logged, so a report from such a card says what its driver lacks.
-// SAVAGEWIND_VK_API12=1: a 1.3 driver used that way (testing; with the validation layer, every use of 1.3's core is
+// RHOAM_VK_API12=1: a 1.3 driver used that way (testing; with the validation layer, every use of 1.3's core is
 // reported). =2: and taken as one without dynamic rendering, to see the error a card with such a driver gets.
 // `why` gets what the driver lacks, for the error when no GPU is usable (pick_device).
 static void why_add(char *why, size_t cap, const char *fmt, ...) {
@@ -257,7 +257,7 @@ static void vk13_load(void) {
 #undef FN
 }
 
-// Discrete GPU first (SAVAGEWIND_GPU=<index> picks one), needs Vulkan 1.3 (or 1.2 with the extensions above) and a
+// Discrete GPU first (RHOAM_GPU=<index> picks one), needs Vulkan 1.3 (or 1.2 with the extensions above) and a
 // queue that can present.
 static void pick_device(void) {
     uint32_t n = 0;
@@ -265,10 +265,10 @@ static void pick_device(void) {
     if (!n) FATAL("no Vulkan device\n");
     VkPhysicalDevice *pd = calloc(n, sizeof *pd);
     vkEnumeratePhysicalDevices(g_vk.inst, &n, pd);
-    const char *override = getenv("SAVAGEWIND_GPU");
+    const char *override = getenv("RHOAM_GPU");
     int want = override && *override ? gpu_index_parse(override) : g_settings.gpu;
     if (override && *override && want < 0 && strcmp(override, "auto"))
-        LOG("[vk] invalid SAVAGEWIND_GPU '%s'; using automatic selection\n", override);
+        LOG("[vk] invalid RHOAM_GPU '%s'; using automatic selection\n", override);
     int best = -1, best_score = -1;
     char why[600] = "";  // (each GPU turned down and the reason: the error's text when none is usable)
     for (uint32_t i = 0; i < n; i++) {
@@ -320,7 +320,7 @@ static void pick_device(void) {
     g_vk.api12 = g_vk.props.apiVersion < VK_API_VERSION_1_3 || api12_forced();
     if (g_vk.api12)
         LOG("[vk] a Vulkan 1.2 driver%s: 1.3's commands through their extensions, SPIR-V 1.5, no pipeline libraries, "
-            "no FSR 3\n", api12_forced() ? " (SAVAGEWIND_VK_API12)" : "");
+            "no FSR 3\n", api12_forced() ? " (RHOAM_VK_API12)" : "");
     g_vk.is_mali = g_vk.props.vendorID == 0x13B5;  // (Arm)
 #ifdef _WIN32
     {   // sparse_heap = auto: only an Intel integrated GPU whose shared memory can't hold the whole guest heap
@@ -368,8 +368,8 @@ static void pick_device(void) {
     // the memory traffic it saves pays (Radeon 660M; LAS Recomp 03ee802f measured an Intel UHD 770 faster and an
     // RTX 3080 Ti slightly slower). Not on Linux AMD (RADV: the Steam Deck): there the game showed small purple specks
     // flickering on the ground with them and none without (Great Plateau, user play test 2026-10-29).
-    // SAVAGEWIND_VK_LEAN_USAGE=0 / =1 overrides.
-    const char *lean = getenv("SAVAGEWIND_VK_LEAN_USAGE");
+    // RHOAM_VK_LEAN_USAGE=0 / =1 overrides.
+    const char *lean = getenv("RHOAM_VK_LEAN_USAGE");
     bool lean_default = g_vk.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
 #ifdef __linux__
     if (g_vk.props.vendorID == 0x1002) lean_default = false;
@@ -661,7 +661,7 @@ static void create_device(void) {
     // (a portability driver - MoltenVK - must be asked for it when it lists it; its name is in vulkan_beta.h)
     if (has_ext(ep, ne, "VK_KHR_portability_subset") && n_ext < sizeof ext / sizeof ext[0]) ext[n_ext++] = "VK_KHR_portability_subset";
 
-    const char *memory_priority_env = getenv("SAVAGEWIND_VK_MEMORY_PRIORITY");
+    const char *memory_priority_env = getenv("RHOAM_VK_MEMORY_PRIORITY");
     bool request_memory_priority = memory_priority_env && !strcmp(memory_priority_env, "1");
 
 #ifdef VK_EXT_memory_budget
@@ -688,7 +688,7 @@ static void create_device(void) {
     }
     const char *memory_priority_status = g_vk.memory_priority ? "on" :
                                         request_memory_priority ? "not supported" :
-                                                                  "off (set SAVAGEWIND_VK_MEMORY_PRIORITY=1 to enable)";
+                                                                  "off (set RHOAM_VK_MEMORY_PRIORITY=1 to enable)";
     LOG("[vk] memory priority %s\n", memory_priority_status);
 #endif
 #ifdef VK_EXT_pageable_device_local_memory
@@ -719,18 +719,18 @@ static void create_device(void) {
     bool addr_report = g_addr_report_hi && has_ext(ep, ne, VK_EXT_DEVICE_ADDRESS_BINDING_REPORT_EXTENSION_NAME);
     if (addr_report) ext[n_ext++] = VK_EXT_DEVICE_ADDRESS_BINDING_REPORT_EXTENSION_NAME;
     if (g_addr_report_hi) LOG("[vk] address binding report %s\n", addr_report ? "on" : "not supported");
-    const char *ck = getenv("SAVAGEWIND_VK_CHECKPOINTS");  // (=0: none)
+    const char *ck = getenv("RHOAM_VK_CHECKPOINTS");  // (=0: none)
     g_vk.nv_checkpoints = has_ext(ep, ne, VK_NV_DEVICE_DIAGNOSTIC_CHECKPOINTS_EXTENSION_NAME) && !(ck && !strcmp(ck, "0"));
     if (g_vk.nv_checkpoints) {
         ext[n_ext++] = VK_NV_DEVICE_DIAGNOSTIC_CHECKPOINTS_EXTENSION_NAME;
-        LOG("[vk] GPU checkpoints on (a device loss logs the pass the GPU was in; SAVAGEWIND_VK_CHECKPOINTS=0: off)\n");
+        LOG("[vk] GPU checkpoints on (a device loss logs the pass the GPU was in; RHOAM_VK_CHECKPOINTS=0: off)\n");
     }
     g_vk.custom_border = has_ext(ep, ne, VK_EXT_CUSTOM_BORDER_COLOR_EXTENSION_NAME);
     if (g_vk.custom_border) ext[n_ext++] = VK_EXT_CUSTOM_BORDER_COLOR_EXTENSION_NAME;
     {   // NVN (as GL) takes a flat output from a primitive's last vertex, Vulkan from its first: flat-interpolated values
         // (material and instance indices, flat normals) came from the wrong vertex. VK_EXT_provoking_vertex's last-vertex
-        // mode where the driver has it; SAVAGEWIND_VK_PROVOKING_LAST=0: Vulkan's first vertex, as before.
-        const char *e = getenv("SAVAGEWIND_VK_PROVOKING_LAST");
+        // mode where the driver has it; RHOAM_VK_PROVOKING_LAST=0: Vulkan's first vertex, as before.
+        const char *e = getenv("RHOAM_VK_PROVOKING_LAST");
         if (has_ext(ep, ne, VK_EXT_PROVOKING_VERTEX_EXTENSION_NAME) && !(e && !strcmp(e, "0"))) {
             VkPhysicalDeviceProvokingVertexFeaturesEXT pv = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROVOKING_VERTEX_FEATURES_EXT};
             VkPhysicalDeviceFeatures2 q = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &pv};
@@ -771,8 +771,8 @@ static void create_device(void) {
     g_vk.moltenvk = drv.driverID == VK_DRIVER_ID_MOLTENVK;
     {   // AMD's own shader compiler (its driver without "LLPC" in driverInfo: RDNA 2 and older on Windows) draws the sky
         // wrong from unoptimized SPIR-V (#359): its fragment shaders go through spirv-opt (spirv.c).
-        // SAVAGEWIND_VK_OPT_FS=0 / 1 forces it off or on.
-        const char *e = getenv("SAVAGEWIND_VK_OPT_FS");
+        // RHOAM_VK_OPT_FS=0 / 1 forces it off or on.
+        const char *e = getenv("RHOAM_VK_OPT_FS");
         bool sc = g_vk.amd_proprietary && !strstr(drv.driverInfo, "LLPC");
         bool on = e && *e ? atoi(e) != 0 : sc;
         vk_spirv_optimize_fragments(on);
@@ -785,12 +785,12 @@ static void create_device(void) {
         LOG("[vk] driver: %s %s (id %d), ASTC %s\n", drv.driverName, drv.driverInfo, (int)drv.driverID,
             ap.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT ? "sampled by the GPU" : "decoded on the CPU");
     }
-    // SAVAGEWIND_VK_LEGACY=1: Alpha 2's setup, none of maintenance5, graphics pipeline libraries and attachment
-    // feedback loops (SAVAGEWIND_VK_M5=1 / _GPL=1 / _FEEDBACK_LOOP=1 turn one back on). The 0.3.1 hotfix made it the
+    // RHOAM_VK_LEGACY=1: Alpha 2's setup, none of maintenance5, graphics pipeline libraries and attachment
+    // feedback loops (RHOAM_VK_M5=1 / _GPL=1 / _FEEDBACK_LOOP=1 turn one back on). The 0.3.1 hotfix made it the
     // default on AMD's and Intel's Windows drivers, for a black window from Alpha 3 on (#85); that was their shader
     // caches, from another release or another setup (an RX 9070 XT and a ROG Ally run with all three once the caches
     // are cleared), which each release and setup now keeps apart. Without the three the ROG Ally ran at 12 fps.
-    bool win_legacy = getenv("SAVAGEWIND_VK_LEGACY");
+    bool win_legacy = getenv("RHOAM_VK_LEGACY");
     if (win_legacy) LOG("[vk] %s: maintenance5, pipeline libraries and feedback loops left off\n", drv.driverName);
     bool fault = has_ext(ep, ne, VK_EXT_DEVICE_FAULT_EXTENSION_NAME);  // device-lost diagnostics (vk_device_fault_report)
     if (fault) ext[n_ext++] = VK_EXT_DEVICE_FAULT_EXTENSION_NAME;
@@ -799,7 +799,7 @@ static void create_device(void) {
     // size is undefined, and on RADV with graphics pipeline libraries the GPU hung within the first frames (Steam Deck).
     // With it the size is 1.0, as on the Switch.
     bool m5 = false;
-    if (has_ext(ep, ne, VK_KHR_MAINTENANCE_5_EXTENSION_NAME) && !(win_legacy && !getenv("SAVAGEWIND_VK_M5"))) {
+    if (has_ext(ep, ne, VK_KHR_MAINTENANCE_5_EXTENSION_NAME) && !(win_legacy && !getenv("RHOAM_VK_M5"))) {
         VkPhysicalDeviceMaintenance5FeaturesKHR m5_have = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_5_FEATURES_KHR};
         VkPhysicalDeviceFeatures2 f2 = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &m5_have};
         vkGetPhysicalDeviceFeatures2(g_vk.phys, &f2);
@@ -812,38 +812,38 @@ static void create_device(void) {
     // inside the pass between such draws, instead of a copy of the target before each one. With
     // VK_KHR_unified_image_layouts the target stays in GENERAL layout. Without it (RADV, AMD's Windows driver; Vulkan
     // headers before 1.4.321) it is in ATTACHMENT_FEEDBACK_LOOP_OPTIMAL for the passes that loop (g_vk.feedback_layout,
-    // exec.c begin_pass): on the Steam Deck the copies were half of the GPU's frame. SAVAGEWIND_VK_NO_FEEDBACK_LOOP=1:
-    // copies, as before; SAVAGEWIND_VK_FEEDBACK_LAYOUT=1: the layout path where unified layouts exist too (testing).
+    // exec.c begin_pass): on the Steam Deck the copies were half of the GPU's frame. RHOAM_VK_NO_FEEDBACK_LOOP=1:
+    // copies, as before; RHOAM_VK_FEEDBACK_LAYOUT=1: the layout path where unified layouts exist too (testing).
     // RADV on GCN chips (Polaris, Vega and older) drew the loops wrong: the pause menus' blurred background came out
     // black and their cursor off its slot (RX 560, issue #90); RDNA (the Steam Deck, a 660M) is fine. Those take the
-    // copies; SAVAGEWIND_VK_FEEDBACK_LOOP=1 turns the loops on there anyway.
+    // copies; RHOAM_VK_FEEDBACK_LOOP=1 turns the loops on there anyway.
     // Intel integrated GPUs (Iris Plus on Mesa ANV, UHD / Iris Xe on Intel's Windows driver) drew them wrong as well:
     // flickering text and UI edges, white slivers in the sky, shredded menu labels (#342, #352, #399); with the copies
     // all of it went away, and 0.3.1 (copies) never had it. They take the copies too.
     bool intel_igpu = g_vk.props.vendorID == 0x8086 && g_vk.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
     // Vega (Renoir, Raven) draws the loops right: with the pipeline libraries off (below) the picture was correct at 45 to
     // 60 fps with the loops on and 8 to 12 fps with the copies (#291).
-    bool gcn_off = ((radv_gcn() && !radv_vega()) || win_legacy || intel_igpu) && !getenv("SAVAGEWIND_VK_FEEDBACK_LOOP");
-    bool fbl = !getenv("SAVAGEWIND_VK_NO_FEEDBACK_LOOP") && !gcn_off &&
+    bool gcn_off = ((radv_gcn() && !radv_vega()) || win_legacy || intel_igpu) && !getenv("RHOAM_VK_FEEDBACK_LOOP");
+    bool fbl = !getenv("RHOAM_VK_NO_FEEDBACK_LOOP") && !gcn_off &&
                has_ext(ep, ne, VK_EXT_ATTACHMENT_FEEDBACK_LOOP_LAYOUT_EXTENSION_NAME) &&
                has_ext(ep, ne, VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
 #ifdef VK_KHR_unified_image_layouts
-    bool uil = fbl && !getenv("SAVAGEWIND_VK_FEEDBACK_LAYOUT") && has_ext(ep, ne, VK_KHR_UNIFIED_IMAGE_LAYOUTS_EXTENSION_NAME);
+    bool uil = fbl && !getenv("RHOAM_VK_FEEDBACK_LAYOUT") && has_ext(ep, ne, VK_KHR_UNIFIED_IMAGE_LAYOUTS_EXTENSION_NAME);
 #else
     bool uil = false;
 #endif
     // Pipelines linked from shaders compiled apart from the fixed state (exec.c, graphics pipeline libraries), when
-    // the driver links them fast. SAVAGEWIND_VK_NO_GPL=1: whole pipelines, as before. RADV on RDNA 4 (Mesa 26.0, an
-    // RX 9070 XT) hung the GPU ~46 s in, at the title screen, with them and ran without (#228); SAVAGEWIND_VK_GPL=1
+    // the driver links them fast. RHOAM_VK_NO_GPL=1: whole pipelines, as before. RADV on RDNA 4 (Mesa 26.0, an
+    // RX 9070 XT) hung the GPU ~46 s in, at the title screen, with them and ran without (#228); RHOAM_VK_GPL=1
     // turns them on there anyway.
     // RADV from a Mesa before 26.2: the world came out white with them, correct without, whatever the chip (#291, #332:
     // Vega 8 / Renoir and RX 580 on Mesa 25.2.8, an RX 580 on 26.0.8, a Legion Go S on SteamOS). On 26.2 they draw right
-    // (RX 560, Renoir, the Steam Deck, RX 7900 XTX, 890M); SAVAGEWIND_VK_GPL=1 turns them on anyway.
-    bool gpl_off = (win_legacy || radv_gfx12() || radv_before_mesa_26_2()) && !getenv("SAVAGEWIND_VK_GPL");
-    bool gpl = !getenv("SAVAGEWIND_VK_NO_GPL") && !gpl_off && has_ext(ep, ne, VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME) &&
+    // (RX 560, Renoir, the Steam Deck, RX 7900 XTX, 890M); RHOAM_VK_GPL=1 turns them on anyway.
+    bool gpl_off = (win_legacy || radv_gfx12() || radv_before_mesa_26_2()) && !getenv("RHOAM_VK_GPL");
+    bool gpl = !getenv("RHOAM_VK_NO_GPL") && !gpl_off && has_ext(ep, ne, VK_EXT_GRAPHICS_PIPELINE_LIBRARY_EXTENSION_NAME) &&
                has_ext(ep, ne, VK_KHR_PIPELINE_LIBRARY_EXTENSION_NAME);
-    // when each frame reached the display (SAVAGEWIND_LOG_PRESENT, tests: "present timing" below)
-    bool pwait = getenv("SAVAGEWIND_LOG_PRESENT") && has_ext(ep, ne, VK_KHR_PRESENT_ID_EXTENSION_NAME) &&
+    // when each frame reached the display (RHOAM_LOG_PRESENT, tests: "present timing" below)
+    bool pwait = getenv("RHOAM_LOG_PRESENT") && has_ext(ep, ne, VK_KHR_PRESENT_ID_EXTENSION_NAME) &&
                  has_ext(ep, ne, VK_KHR_PRESENT_WAIT_EXTENSION_NAME);
 
     // features the backend relies on (all present on current desktop drivers)
@@ -1058,7 +1058,7 @@ static void create_device(void) {
         next_feature = xess_features;
     }
     VkPhysicalDeviceFeatures2 f = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = next_feature};
-    // Ray tracing (raytrace.c, SAVAGEWIND_RT=1): acceleration structures and ray queries, where the device has them
+    // Ray tracing (raytrace.c, RHOAM_RT=1): acceleration structures and ray queries, where the device has them
     VkPhysicalDeviceAccelerationStructureFeaturesKHR as_on = {
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR, .accelerationStructure = VK_TRUE};
     VkPhysicalDeviceRayQueryFeaturesKHR rq_on = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR,
@@ -1235,8 +1235,8 @@ static void create_device(void) {
     // inside its vkQueuePresentKHR on that queue without waiting for the game's, showed black or broken frames (#293).
     // Since driver calls went to a thread of their own (record.c) presenting there costs nothing: RTX 3060, visible,
     // fullscreen and windowed, at 120 fps with VSync and unlimited, the same or 1-3 fps more than with the second
-    // queue. SAVAGEWIND_VK_PRESENT_THREAD=1: two queues and the present thread, as before (testing).
-    const char *pt_env = getenv("SAVAGEWIND_VK_PRESENT_THREAD");
+    // queue. RHOAM_VK_PRESENT_THREAD=1: two queues and the present thread, as before (testing).
+    const char *pt_env = getenv("RHOAM_VK_PRESENT_THREAD");
     bool two_q = g_vk.qfam_count >= 2 && pt_env && strcmp(pt_env, "0") != 0;
     VkDeviceQueueCreateInfo qi = {.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, .queueFamilyIndex = g_vk.qfam,
                                   .queueCount = two_q ? 2 : 1, .pQueuePriorities = prio};
@@ -1278,7 +1278,7 @@ static void create_device(void) {
                                 ? device_types[device_type] : "unknown";
     const char *probe = !plat_guest_sparse_heap_enabled() ? "not run" :
                         g_vk.sparse_host_import ? "passed" : "failed";
-    const char *override = getenv("SAVAGEWIND_VK_SPARSE_HEAP");
+    const char *override = getenv("RHOAM_VK_SPARSE_HEAP");
     LOG("[vk] sparse heap path: %s, adapter \"%s\", vendor %#06x, type %s, setting %s, override %s, host-import probe %s\n",
         plat_guest_sparse_heap_enabled() ? "enabled" : "disabled", g_vk.props.deviceName, g_vk.props.vendorID,
         type_name,
@@ -1323,7 +1323,7 @@ static void create_device(void) {
 // driver checks its own header too, and data it rejects starts the cache empty as well.
 // Saved at exit and, while the game runs, from a thread of its own a few seconds after new pipelines stop coming
 // (at most every 30 s, at least every 2 minutes while there are new ones), so a crash loses little. A temporary
-// file replaces the old one only once complete. SAVAGEWIND_VK_NO_PIPELINE_CACHE=1: neither loaded nor saved.
+// file replaces the old one only once complete. RHOAM_VK_NO_PIPELINE_CACHE=1: neither loaded nor saved.
 // cache/vk_precompiled.bin (with graphics pipeline libraries): the libraries of every shader of the game, made by the
 // precompilation (precompile.c) and only read while playing - ~0.85 GB that each save of vk_pipelines.bin would
 // otherwise write again. exec.c looks a shader's library up there first (failing instead of compiling when it is not
@@ -1473,10 +1473,10 @@ void vk_pipeline_cache_wait(void) {
 }
 
 static void pipeline_cache_load(void) {
-    pc_off = getenv("SAVAGEWIND_VK_NO_PIPELINE_CACHE") != NULL;
+    pc_off = getenv("RHOAM_VK_NO_PIPELINE_CACHE") != NULL;
     char path[512];
     size_t sz;
-    const char *why = pc_off ? "off (SAVAGEWIND_VK_NO_PIPELINE_CACHE)" : "no file yet";
+    const char *why = pc_off ? "off (RHOAM_VK_NO_PIPELINE_CACHE)" : "no file yet";
     vk_cache_path(path, sizeof path, "vk_pipelines.bin");
     FILE *probe = g_vk.moltenvk && !g_vk.gpl && !pc_off ? fopen(path, "rb") : NULL;
     if (probe) {
@@ -1502,7 +1502,7 @@ static void pipeline_cache_load(void) {
 }
 
 // precompile.c: the cache the shader libraries go into (made empty when there is none yet), NULL when they are not
-// kept (no graphics pipeline libraries, or SAVAGEWIND_VK_NO_PIPELINE_CACHE)
+// kept (no graphics pipeline libraries, or RHOAM_VK_NO_PIPELINE_CACHE)
 VkPipelineCache vk_precompiled_cache(void) {
     if (!g_vk.gpl || pc_off) return VK_NULL_HANDLE;
     pthread_mutex_lock(&pc_save_lock);
@@ -1630,7 +1630,7 @@ static void *pc_saver(void *arg) {
 
 // ================================================================== swapchain
 // The present mode of Video > VSync (settings.h VSYNC_*): On FIFO, Fast MAILBOX, Adaptive FIFO_RELAXED, Off
-// IMMEDIATE. SAVAGEWIND_VK_PRESENT=fifo|mailbox|relaxed|immediate overrides it (tests). Fast is the default: the
+// IMMEDIATE. RHOAM_VK_PRESENT=fifo|mailbox|relaxed|immediate overrides it (tests). Fast is the default: the
 // runtime paces the frames itself (runtime/hle/framepace.c), and with FIFO a compositor that slows down (window
 // captured, covered, busy) slows the game with it (4-21 fps with the GPU mostly idle, before the present thread).
 // With G-SYNC / FreeSync, On is the one that lets the display follow the game without tearing (framepace.c keeps the
@@ -1639,7 +1639,7 @@ static VkPresentModeKHR wanted_present_mode(void) {
     static const VkPresentModeKHR by_vsync[VSYNC_COUNT] = {
         VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_FIFO_RELAXED_KHR,
         VK_PRESENT_MODE_IMMEDIATE_KHR};
-    const char *e = getenv("SAVAGEWIND_VK_PRESENT");
+    const char *e = getenv("RHOAM_VK_PRESENT");
     if (e && *e)
         return !strcmp(e, "mailbox")     ? VK_PRESENT_MODE_MAILBOX_KHR
              : !strcmp(e, "immediate") ? VK_PRESENT_MODE_IMMEDIATE_KHR
@@ -1676,7 +1676,7 @@ static VkPresentModeKHR present_mode(char *have, size_t cap) {
         {VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR, NONE},   // fast: nothing queued behind vsync
         {VK_PRESENT_MODE_FIFO_RELAXED_KHR, VK_PRESENT_MODE_FIFO_KHR, NONE},   // adaptive -> on
         {VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_MAILBOX_KHR, NONE}};  // off -> fast
-    const char *env = getenv("SAVAGEWIND_VK_PRESENT");
+    const char *env = getenv("RHOAM_VK_PRESENT");
     VkPresentModeKHR forced = wanted_present_mode();
     const VkPresentModeKHR one_shot[2] = {forced, NONE};  // the env override is a single mode, FIFO behind it
     int v = g_settings.vsync;
@@ -1697,7 +1697,7 @@ static VkPresentModeKHR present_mode(char *have, size_t cap) {
 // colours, on many displays (issue #95). So while it is on for the window's display (SDL's HDR state of the window) or
 // Video > HDR is On, the swapchain is HDR10 (BT.2020 primaries, PQ): everything is still drawn into 8-bit images as
 // before (g_vk.sc_images are those then), and vk_frame_end writes the frame into the swapchain image in one pass:
-// sRGB-encoded to linear (gamma 2.2, as SDR displays show it; SAVAGEWIND_HDR_SRGB=1: the piecewise sRGB curve), BT.709
+// sRGB-encoded to linear (gamma 2.2, as SDR displays show it; RHOAM_HDR_SRGB=1: the piecewise sRGB curve), BT.709
 // to BT.2020, scaled to SDR white (the brightness Windows gives SDR content on that display, which SDL reports;
 // hdr_paper_white in the ini fixes it), PQ-encoded. Off, or where the display can't take it: SDR as before.
 static bool g_hdr;                    // the swapchain is HDR10
@@ -1807,7 +1807,7 @@ bool vk_hdr_game_enabled(void) { return g_hdr && !fg_mode(); }
 bool vk_hdr_output(void) { return g_hdr; }  // (the swapchain is HDR10, frame generation or not)
 bool vk_hdr_targets_wanted(void) {  // (hdr.c: the final linear 10-bit image as RGBA16F)
     static int off = -1;
-    if (off < 0) off = getenv("SAVAGEWIND_HDR_RT8") ? atoi(getenv("SAVAGEWIND_HDR_RT8")) != 0 : 0;  // (testing: the old 10-bit targets)
+    if (off < 0) off = getenv("RHOAM_HDR_RT8") ? atoi(getenv("RHOAM_HDR_RT8")) != 0 : 0;  // (testing: the old 10-bit targets)
     if (off || !window) return false;
     float white;
     return hdr_wanted(&white);  // (On, or Automatic while the display is in HDR; otherwise the SDR path is unchanged)
@@ -1988,7 +1988,7 @@ static void create_swapchain(void) {
     VkPresentModeKHR mode = present_mode(modes, sizeof modes);
     // (MoltenVK, Fast as FIFO: the surface's fewest images - less input delay - unless frame generation queues a pair)
     if (g_vk.moltenvk && mode == VK_PRESENT_MODE_FIFO_KHR && g_settings.vsync == VSYNC_FAST && !g_settings.frame_gen &&
-        !getenv("SAVAGEWIND_VK_PRESENT"))
+        !getenv("RHOAM_VK_PRESENT"))
         count = caps.minImageCount;
     VkSwapchainCreateInfoKHR ci = {
         .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR, .surface = g_vk.surface, .minImageCount = count,
@@ -2036,11 +2036,11 @@ static void create_swapchain(void) {
 static void hdr_write(VkCommandBuffer cb, uint32_t i);
 
 // ================================================================== present timing
-// SAVAGEWIND_LOG_PRESENT=<frames> (tests): every <frames> presents, a "[present]" line with how evenly the frames went
+// RHOAM_LOG_PRESENT=<frames> (tests): every <frames> presents, a "[present]" line with how evenly the frames went
 // to the display: when vkQueuePresentKHR was called and, with VK_KHR_present_wait, when each frame was shown (a
 // thread of its own waits for each present id). Per series: the mean time between frames, its standard deviation,
 // the 99th percentile of how far one is from the median, and the share 2 ms or more off; and present to shown.
-// SAVAGEWIND_PRESENT_CSV=<file> also writes every present there (pt_report).
+// RHOAM_PRESENT_CSV=<file> also writes every present there (pt_report).
 #define PT_RING 2048
 static struct { uint64_t call, shown; } pt[PT_RING];
 static pthread_mutex_t pt_m = PTHREAD_MUTEX_INITIALIZER;
@@ -2090,9 +2090,9 @@ static void pt_report(uint64_t last) {
             lat += l, lat2 += l * l, nl++;
         }
     }
-    static FILE *csv;  // SAVAGEWIND_PRESENT_CSV=<file>: every present, "id,presented ns,shown ns,target fps"
+    static FILE *csv;  // RHOAM_PRESENT_CSV=<file>: every present, "id,presented ns,shown ns,target fps"
     static int csv_open;
-    if (!csv_open++ && getenv("SAVAGEWIND_PRESENT_CSV")) csv = fopen(getenv("SAVAGEWIND_PRESENT_CSV"), "w");
+    if (!csv_open++ && getenv("RHOAM_PRESENT_CSV")) csv = fopen(getenv("RHOAM_PRESENT_CSV"), "w");
     for (int i = 0; csv && i < n; i++)
         fprintf(csv, "%llu,%llu,%llu,%d\n", (unsigned long long)(pt_from + i), (unsigned long long)call[i],
                 (unsigned long long)shown[i], framepace_target());
@@ -2137,14 +2137,14 @@ static void *pt_waiter(void *arg) {
     }
 }
 
-// (testing) SAVAGEWIND_DEBUG_PRESENT_LIMIT=<fps>: each present held until 1/fps after the last one, inside the present
+// (testing) RHOAM_DEBUG_PRESENT_LIMIT=<fps>: each present held until 1/fps after the last one, inside the present
 // call, as an external frame limiter does (RivaTuner hooks vkQueuePresentKHR, Radeon Chill holds it in the driver):
 // the thread that presents waits there, not the game
 static void external_limiter(void) {
     static double iv = -1;
     static uint64_t next;
     if (iv < 0) {
-        const char *e = getenv("SAVAGEWIND_DEBUG_PRESENT_LIMIT");
+        const char *e = getenv("RHOAM_DEBUG_PRESENT_LIMIT");
         iv = e && atof(e) > 0 ? 1e9 / atof(e) : 0;
         if (iv > 0) LOG("[vk] presents held to %.1f fps inside the present (an external limiter, testing)\n", 1e9 / iv);
     }
@@ -2154,12 +2154,12 @@ static void external_limiter(void) {
     next = next && now - next < (uint64_t)iv ? next + (uint64_t)iv : now + (uint64_t)iv;
 }
 
-// vkQueuePresentKHR, timed and given a present id for the waiter when SAVAGEWIND_LOG_PRESENT asks
+// vkQueuePresentKHR, timed and given a present id for the waiter when RHOAM_LOG_PRESENT asks
 static VkResult queue_present(VkQueue q, const VkPresentInfoKHR *info) {
     external_limiter();
     if (info->swapchainCount > 0 && info->pSwapchains) hdr_metadata_tick(info->pSwapchains[0]);
     if (pt_every < 0) {
-        const char *e = getenv("SAVAGEWIND_LOG_PRESENT");
+        const char *e = getenv("RHOAM_LOG_PRESENT");
         pt_every = e ? atoi(e) : 0;
         if (pt_every > PT_RING) pt_every = PT_RING;
         if (pt_every > 0) {
@@ -2215,7 +2215,7 @@ static void recreate_swapchain(void) {
 // next frame is drawn); vkQueuePresentKHR and vkAcquireNextImageKHR take sc_lock (the swapchain is externally
 // synchronized). The next frame begins once only a game frame after a generated one is still waiting (vk_frame_begin:
 // one frame at a time otherwise, as before); a swapchain change and teardown wait for them all.
-// Only with SAVAGEWIND_VK_PRESENT_THREAD=1 now (create_device: one queue by default, #36, #293); otherwise presents on
+// Only with RHOAM_VK_PRESENT_THREAD=1 now (create_device: one queue by default, #36, #293); otherwise presents on
 // the calling thread.
 pthread_mutex_t g_vk_queue_lock = PTHREAD_MUTEX_INITIALIZER;  // (vk.h)
 static pthread_mutex_t pres_m = PTHREAD_MUTEX_INITIALIZER;
@@ -2265,9 +2265,9 @@ static void *present_thread(void *arg) {
         present_wait_turn(q.kind, q.seq, q.pos, q.n);
         // Handed over once drawn: capture and overlay layers copy the image inside their vkQueuePresentKHR, on this
         // second queue, without waiting for the first one (#293: OBS's Game Capture showed black or broken frames).
-        // NVIDIA's windowed present waited for the GPU anyway. SAVAGEWIND_VK_PRESENT_DRAWN=0: not waited for here.
+        // NVIDIA's windowed present waited for the GPU anyway. RHOAM_VK_PRESENT_DRAWN=0: not waited for here.
         static int drawn = -1;
-        if (drawn < 0) drawn = !getenv("SAVAGEWIND_VK_PRESENT_DRAWN") || atoi(getenv("SAVAGEWIND_VK_PRESENT_DRAWN"));
+        if (drawn < 0) drawn = !getenv("RHOAM_VK_PRESENT_DRAWN") || atoi(getenv("RHOAM_VK_PRESENT_DRAWN"));
         if (drawn && q.kind == PRES_PLAIN) {  // (the frame generation pair: present_wait_turn waited)
             VkSemaphoreWaitInfo wi = {.sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO, .semaphoreCount = 1,
                                       .pSemaphores = &g_vk.timeline, .pValues = &q.seq};
@@ -2299,7 +2299,7 @@ static void *present_thread(void *arg) {
 static bool present_threaded(void) {
     static int on = -1;
     if (on < 0) {
-        const char *e = getenv("SAVAGEWIND_VK_PRESENT_THREAD");
+        const char *e = getenv("RHOAM_VK_PRESENT_THREAD");
         on = g_vk.present_queue != g_vk.queue && !(e && !strcmp(e, "0"));
         if (on) { pthread_t t; pthread_create(&t, NULL, present_thread, NULL); }
         LOG("[vk] presents on %s\n", on ? "a thread of their own (second queue)" : "the calling thread");
@@ -2314,11 +2314,11 @@ static bool present_threaded(void) {
 // without frame generation, 47 presented with it). The present thread makes them instead, on the same queue
 // (g_vk_queue_lock), and the translating thread goes on to the next frame; present_wait_room still holds it at two
 // pairs ahead. Plain presents stay with the recorder, except while the thread still has some to make (their order).
-// SAVAGEWIND_VK_FG_PACER=0: on the calling thread, as before.
+// RHOAM_VK_FG_PACER=0: on the calling thread, as before.
 static bool fg_pacer(void) {
     static int on = -1;
     if (on < 0) {
-        const char *e = getenv("SAVAGEWIND_VK_FG_PACER");
+        const char *e = getenv("RHOAM_VK_FG_PACER");
         on = !(e && !strcmp(e, "0"));
         if (on) { pthread_t t; pthread_create(&t, NULL, present_thread, NULL); }
         LOG("[vk] frame generation's presents made by %s\n", on ? "the present thread, on the game's queue" : "the calling thread");
@@ -2355,14 +2355,14 @@ static void present_wait_room(void) {
 // core busy. An exclusive fullscreen window that loses the focus is minimised by SDL and gives its display mode back;
 // a swapchain that no longer gets an image back then (and never says out of date) kept it there. Now the frame is left
 // out (vk_frame_begin), the swapchain is made again, and the next frame tries anew.
-// SAVAGEWIND_TEST_ACQUIRE_TIMEOUT=<frame>,<frames> (tests): from that presented frame on, for that many, every acquire
+// RHOAM_TEST_ACQUIRE_TIMEOUT=<frame>,<frames> (tests): from that presented frame on, for that many, every acquire
 // answers VK_TIMEOUT at once, as that driver did.
 #define ACQUIRE_GIVE_UP_NS 250000000ull
 static uint64_t presented_frames(void);
 static bool acquire_test_timeout(void) {
     static long from = -1, n;
     if (from < 0) {
-        const char *e = getenv("SAVAGEWIND_TEST_ACQUIRE_TIMEOUT");
+        const char *e = getenv("RHOAM_TEST_ACQUIRE_TIMEOUT");
         from = 0;
         if (e && sscanf(e, "%ld,%ld", &from, &n) != 2) from = 0;
     }
@@ -2396,7 +2396,7 @@ static VkResult acquire_image(VkSemaphore sem, uint32_t *img) {
 // (rec_wait_submitted, ~9 % of that thread at Rito on 4 cores) and for the present itself. The recorder owns the queue;
 // sc_lock keeps it off the swapchain while the translating thread acquires. A present that says the swapchain is out
 // of date or suboptimal is seen at the next one (rec_present_stale), which makes the swapchain again.
-// SAVAGEWIND_VK_PRESENT_RECORDER=0: presents on the calling thread after its submission, as before.
+// RHOAM_VK_PRESENT_RECORDER=0: presents on the calling thread after its submission, as before.
 #define RECP_N 64
 static struct { VkSwapchainKHR sc; VkSemaphore sem; uint32_t img; } recp[RECP_N];
 static unsigned recp_n;
@@ -2415,7 +2415,7 @@ static void rec_present_run(void *arg) {
 static bool present_on_recorder(void) {
     static int on = -1;
     if (on < 0) {
-        const char *e = getenv("SAVAGEWIND_VK_PRESENT_RECORDER");
+        const char *e = getenv("RHOAM_VK_PRESENT_RECORDER");
         on = rec_on() && !(e && !strcmp(e, "0"));
         LOG("[vk] plain presents made by %s\n", on ? "the recorder thread, after the frame's submission" : "the calling thread");
     }
@@ -2499,7 +2499,7 @@ static void hdr_write(VkCommandBuffer cb, uint32_t i) {
     rec_CmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, hdr_pipe);
     rec_CmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, hdr_layout, 0, 1, &hdr_sets[i], 0, NULL);
     static int srgb = -1;
-    if (srgb < 0) srgb = getenv("SAVAGEWIND_HDR_SRGB") != NULL;
+    if (srgb < 0) srgb = getenv("RHOAM_HDR_SRGB") != NULL;
     float peak;
     { float g, u; vk_hdr_nits(&peak, &g, &u); }
     float white = g_hdr_white < peak ? g_hdr_white : peak;  // (the peak caps this fallback path too)
@@ -2762,7 +2762,7 @@ static bool frame_begin(const float clear[4], bool hdr_game) {
         recreate_swapchain();
     if (!g_vk.swapchain) return false;
     static int trace = -1;
-    if (trace < 0) trace = getenv("SAVAGEWIND_VK_TRACE") != NULL;
+    if (trace < 0) trace = getenv("RHOAM_VK_TRACE") != NULL;
     if (trace) LOG("[vk] frame begin %dx%d (swapchain %ux%u)\n", w, h, g_vk.sc_extent.width, g_vk.sc_extent.height);
     slot = (slot + 1) % FRAMES;
     if (!acquire_sem[slot]) acquire_sem[slot] = binary_semaphore();
@@ -3011,8 +3011,8 @@ static void present_progress(float done) {
         VkClearRect cr = {parts[i].r, 0, 1};
         rec_CmdClearAttachments(cb, 1, &a, 1, &cr);
     }
-    static int shot;  // (SAVAGEWIND_PSO_SLOW_MS, exec.c: the first bar frame past a quarter)
-    bool save = !shot && done > 0.25f && getenv("SAVAGEWIND_PSO_SLOW_MS");
+    static int shot;  // (RHOAM_PSO_SLOW_MS, exec.c: the first bar frame past a quarter)
+    bool save = !shot && done > 0.25f && getenv("RHOAM_PSO_SLOW_MS");
     if (save) { shot = 1; mkdir("build", 0755); }
     vk_frame_end(save ? "build/pso_wait.png" : NULL);
 }
@@ -3032,7 +3032,7 @@ static uint64_t pso_wait(void) {  // ns waited
 
 // Frame generation (Video > Frame generation; exec.c vk_fg_generate): wanted in play, not over the menus (the pause
 // menu's pages, the map, the title screen, the F1 menu), where the picture mostly stands and the game's own frames
-// keep its cursor crisp. SAVAGEWIND_FG=0/1/2 (or off/fsr3/dlss) overrides the setting (tests). g_fg_want: FG_FSR3 or
+// keep its cursor crisp. RHOAM_FG=0/1/2 (or off/fsr3/dlss) overrides the setting (tests). g_fg_want: FG_FSR3 or
 // FG_DLSS, 0 for none; DLSS where NGX can't run it is FSR 3.
 extern volatile int g_fg_want;
 extern volatile int g_fg_active;  // (framepace.c: the game draws every other presented frame)
@@ -3057,7 +3057,7 @@ static void write_runtime_profile(void) {}  // (empty in the normal build: the c
 static void pgo_frame(void) {}              // so the profile trained on the instrumented one still fits them)
 #endif
 
-static char fg_real_shot[256];  // (SAVAGEWIND_FG_SHOT_AT: the game's frame after a generated one saved)
+static char fg_real_shot[256];  // (RHOAM_FG_SHOT_AT: the game's frame after a generated one saved)
 
 // Before an effect's contexts are made again (frame generation, framegen.cpp; the FSR 3 / FSR 4 upscalers, fsr3.cpp and
 // fsr_api.cpp: the sizes changed, as when the scene's size does at a shop's sell list): the GPU done with what used
@@ -3082,11 +3082,11 @@ void vk_wait_idle_for_contexts(void) {
     vkDeviceWaitIdle(g_vk.dev);
 }
 
-// The frame generation the player chose (Video > Frame generation, or SAVAGEWIND_FG), whatever the menus: 0 when off
+// The frame generation the player chose (Video > Frame generation, or RHOAM_FG), whatever the menus: 0 when off
 static int fg_mode(void) {
     static int forced = -2;
     if (forced == -2) {
-        const char *e = getenv("SAVAGEWIND_FG");
+        const char *e = getenv("RHOAM_FG");
         forced = !e ? -1 : !strcmp(e, "dlss") ? FG_DLSS : !strcmp(e, "fsr3") ? FG_FSR3 : !strcmp(e, "off") ? FG_OFF : atoi(e);
     }
     int mode = forced >= 0 ? forced : g_settings.frame_gen;
@@ -3107,7 +3107,7 @@ static int fg_wanted(void) {
     if (!mode) return 0;
     static int log = -1;
     static uint64_t n;
-    if (log < 0) log = getenv("SAVAGEWIND_FG_LOG") != NULL;
+    if (log < 0) log = getenv("RHOAM_FG_LOG") != NULL;
     if (log && n++ % 300 == 0)
         LOG("[fg] wanted? title %d menu %d paused %d F1 menu %d\n", framepace_title_ui(), framepace_menu_ui(),
             framepace_paused(), menu_is_open());
@@ -3134,12 +3134,12 @@ bool control_camera_view(float view[12]) {
 
 // ---- the boot picture (ui/launcher.mm boot_splash_*): the start screen's background, moving, in the window from the
 // game's start until its title screen shows, in place of ~11 s of black (launcher.mm says where they come from). A
-// thread draws it while Savage Wind loads and the game has presented nothing (the main thread is busy in boot, then
+// thread draws it while Rhoam loads and the game has presented nothing (the main thread is busy in boot, then
 // waits for events); from the game's first present on, present_locked draws it instead of the game's frames. The
 // game's title screen is up ~2.5 s before anything of it shows (its world loads, black): the picture stays until the
 // draws a frame have settled (BOOT_SETTLE_NS within 15 % of each other, at least BOOT_MIN_DRAWS: the title's world is
 // drawn), then fades into the game's frames over BOOT_FADE_NS. A loading screen (a start straight into the world) ends
-// it too, and BOOT_MAX_NS. Off with SAVAGEWIND_HIDDEN (tests) and SAVAGEWIND_NO_BOOT_SPLASH.
+// it too, and BOOT_MAX_NS. Off with RHOAM_HIDDEN (tests) and RHOAM_NO_BOOT_SPLASH.
 void boot_splash_open(void);
 bool boot_splash_active(void);
 void boot_splash_draw(void *cmd, uint32_t w, uint32_t h, float alpha);
@@ -3175,14 +3175,14 @@ static int boot_splash_thread(void *arg) {
 
 static bool window_hidden;  // (made hidden: ui_window_init_hidden) until ui_window_show
 void ui_window_show(void) {
-    if (window && window_hidden && !getenv("SAVAGEWIND_HIDDEN")) SDL_ShowWindow(window);
+    if (window && window_hidden && !getenv("RHOAM_HIDDEN")) SDL_ShowWindow(window);
     window_hidden = false;
 }
 
 // (runtime/main.c, before each boot; the main thread) the picture up, and the window shown with it
 void boot_splash_start(void) {
     if (!window) return;  // (made later, in ui_run: Linux and macOS)
-    if (!getenv("SAVAGEWIND_HIDDEN") && !getenv("SAVAGEWIND_NO_BOOT_SPLASH") && g_settings.boot_picture) {
+    if (!getenv("RHOAM_HIDDEN") && !getenv("RHOAM_NO_BOOT_SPLASH") && g_settings.boot_picture) {
         gpu_lock();
         boot_splash_open();
         boot_hold = true, boot_alpha = 1, boot_hold_since = SDL_GetTicksNS();
@@ -3378,9 +3378,9 @@ static void present_locked(NvnTexture *t) {
     TexBackend *gens[3];
     int ngen;
     { SW_ZONE("present/frame_gen"); ngen = (held || hdr_src) ? 0 : vk_fg_generate(t, b, gens); }
-    {   // (measuring) SAVAGEWIND_FG_TEST=1: the frames made, not presented
+    {   // (measuring) RHOAM_FG_TEST=1: the frames made, not presented
         static int test = -1;
-        if (test < 0) test = getenv("SAVAGEWIND_FG_TEST") ? atoi(getenv("SAVAGEWIND_FG_TEST")) : 0;
+        if (test < 0) test = getenv("RHOAM_FG_TEST") ? atoi(getenv("RHOAM_FG_TEST")) : 0;
         if (test == 1) ngen = 0;
     }
     g_fg_active = ngen;
@@ -3430,13 +3430,13 @@ static void present_locked(NvnTexture *t) {
             vk_present_draw(cb, gens[k], (float)vx, (float)vy, (float)vw, (float)vh, pv);
             if (menu_render_needed()) rec_drain();  // (ImGui records into cb itself, and may upload its fonts on the queue)
             menu_render((void *)cb, g_vk.sc_extent.width, g_vk.sc_extent.height);
-            // SAVAGEWIND_FG_SHOT_AT=<frame>,... (counted as SAVAGEWIND_SHOT_AT): the window at two presents in a row
+            // RHOAM_FG_SHOT_AT=<frame>,... (counted as RHOAM_SHOT_AT): the window at two presents in a row
             // from there, each generated frame and the game's after it -> build/frames/window_N_<0|1>_<gen|real>.png
             // (real 0, gen 1, real 1: a generated frame between the two it was made from)
             static const char *gnext;
             static int ginit, gleft;
             static long gat;
-            if (!ginit) { ginit = 1; gnext = getenv("SAVAGEWIND_FG_SHOT_AT"); if (gnext) mkdir("build/frames", 0755); }
+            if (!ginit) { ginit = 1; gnext = getenv("RHOAM_FG_SHOT_AT"); if (gnext) mkdir("build/frames", 0755); }
             if (!k && !gleft && gnext && *gnext) {  // (a group from its first generated frame)
                 extern uint64_t framepace_script_frame(uint64_t presented);
                 long at = strtol(gnext, NULL, 10);
@@ -3466,10 +3466,10 @@ static void present_locked(NvnTexture *t) {
         if (held)  // (fading into the game's title screen: the boot picture over it, less each frame)
             boot_splash_draw(vk_frame_cmd(), g_vk.sc_extent.width, g_vk.sc_extent.height, boot_alpha);
         static long menu_at = -1;
-        if (menu_at < 0) menu_at = getenv("SAVAGEWIND_MENU_AT") ? atol(getenv("SAVAGEWIND_MENU_AT")) : 0;
+        if (menu_at < 0) menu_at = getenv("RHOAM_MENU_AT") ? atol(getenv("RHOAM_MENU_AT")) : 0;
         if (menu_at && (long)total_frames + 1 == menu_at) { extern void menu_test_open(void); menu_test_open(); }
-        static long menu_close_at = -1;  // (test: SAVAGEWIND_MENU_CLOSE_AT=<frame> closes it again, as B / Esc)
-        if (menu_close_at < 0) menu_close_at = getenv("SAVAGEWIND_MENU_CLOSE_AT") ? atol(getenv("SAVAGEWIND_MENU_CLOSE_AT")) : 0;
+        static long menu_close_at = -1;  // (test: RHOAM_MENU_CLOSE_AT=<frame> closes it again, as B / Esc)
+        if (menu_close_at < 0) menu_close_at = getenv("RHOAM_MENU_CLOSE_AT") ? atol(getenv("RHOAM_MENU_CLOSE_AT")) : 0;
         if (menu_close_at && (long)total_frames + 1 == menu_close_at) { extern void menu_test_close(void); menu_test_close(); }
         bool menu = menu_render_needed();
         if (menu) {
@@ -3479,14 +3479,14 @@ static void present_locked(NvnTexture *t) {
         }
         g_present_split[2] += SDL_GetTicksNS() - td;
         static long win_shot = -1;
-        if (win_shot < 0) win_shot = getenv("SAVAGEWIND_WINDOW_SHOT") ? atol(getenv("SAVAGEWIND_WINDOW_SHOT")) : 0;
+        if (win_shot < 0) win_shot = getenv("RHOAM_WINDOW_SHOT") ? atol(getenv("RHOAM_WINDOW_SHOT")) : 0;
         bool shot = win_shot && (long)total_frames + 1 == win_shot;
-        // SAVAGEWIND_WINDOW_SHOT_AT=<frame>,... (ascending, counted as SAVAGEWIND_SHOT_AT): the window as presented
+        // RHOAM_WINDOW_SHOT_AT=<frame>,... (ascending, counted as RHOAM_SHOT_AT): the window as presented
         // (bars and menus included) -> build/frames/window_N.png
         static const char *wnext;
         static int winit;
         char wpath[256] = "";
-        if (!winit) { winit = 1; wnext = getenv("SAVAGEWIND_WINDOW_SHOT_AT"); if (wnext) mkdir("build/frames", 0755); }
+        if (!winit) { winit = 1; wnext = getenv("RHOAM_WINDOW_SHOT_AT"); if (wnext) mkdir("build/frames", 0755); }
         if (wnext && *wnext && !shot) {
             extern uint64_t framepace_script_frame(uint64_t presented);
             long at = strtol(wnext, NULL, 10);
@@ -3498,7 +3498,7 @@ static void present_locked(NvnTexture *t) {
         }
         vk_frame_end(shot ? "build/window.png" : wpath[0] ? wpath : fg_real_shot[0] ? fg_real_shot : NULL);
         fg_real_shot[0] = 0;
-        if (shot && getenv("SAVAGEWIND_EXIT_AFTER_SHOT")) { fflush(stderr); _exit(0); }
+        if (shot && getenv("RHOAM_EXIT_AFTER_SHOT")) { fflush(stderr); _exit(0); }
     } else {
         renderer_submit();
     }
@@ -3508,9 +3508,9 @@ presented:
     vk_prof_frame(total_frames, SDL_GetTicksNS() - t0);
     extern void vk_list_stats_frame(void);
     vk_list_stats_frame();
-    {   // SAVAGEWIND_FRAME_LOG=1: "[ft] <ms> <frame> <target fps>" at every present (frame time statistics)
+    {   // RHOAM_FRAME_LOG=1: "[ft] <ms> <frame> <target fps>" at every present (frame time statistics)
         static int ft = -1;
-        if (ft < 0) ft = getenv("SAVAGEWIND_FRAME_LOG") != NULL;
+        if (ft < 0) ft = getenv("RHOAM_FRAME_LOG") != NULL;
         extern int framepace_target(void);
         if (ft) LOG("[ft] %.3f %llu %d\n", SDL_GetTicksNS() / 1e6, (unsigned long long)total_frames, framepace_target());
     }
@@ -3519,12 +3519,12 @@ presented:
     g_frame_counter++;
     extern void input_frame(uint64_t frame);
     extern uint64_t framepace_script_frame(uint64_t presented);
-    uint64_t script_frame = framepace_script_frame(total_frames);  // (SAVAGEWIND_SCRIPT_CLOCK: 30ths of a second)
+    uint64_t script_frame = framepace_script_frame(total_frames);  // (RHOAM_SCRIPT_CLOCK: 30ths of a second)
     input_frame(script_frame);
     pgo_frame();
-    {   // SAVAGEWIND_EXIT_AT=<frame> (counted as SAVAGEWIND_INPUT): end the run there
+    {   // RHOAM_EXIT_AT=<frame> (counted as RHOAM_INPUT): end the run there
         static long exit_at = -1;
-        if (exit_at < 0) exit_at = getenv("SAVAGEWIND_EXIT_AT") ? atol(getenv("SAVAGEWIND_EXIT_AT")) : 0;
+        if (exit_at < 0) exit_at = getenv("RHOAM_EXIT_AT") ? atol(getenv("RHOAM_EXIT_AT")) : 0;
         if (exit_at && (long)script_frame >= exit_at) {
             write_runtime_profile();  // (a training run: the scripted exit skips atexit, so the profile is finished here)
             fflush(stderr);
@@ -3532,34 +3532,34 @@ presented:
         }
     }
     static long slow_ms = -1;
-    if (slow_ms < 0) slow_ms = getenv("SAVAGEWIND_SLOW_FRAME_MS") ? atol(getenv("SAVAGEWIND_SLOW_FRAME_MS")) : 0;
+    if (slow_ms < 0) slow_ms = getenv("RHOAM_SLOW_FRAME_MS") ? atol(getenv("RHOAM_SLOW_FRAME_MS")) : 0;
     if (slow_ms > 0 && total_frames > 2600) SDL_Delay((Uint32)slow_ms);
     prof_frame(total_frames);  // (the profiler: a new frame starts here, for every thread's events)
     extern void fnprof_frame(uint64_t frame);
     fnprof_frame(total_frames);
-    extern void reboot_test_frame(uint64_t frame);  // runtime/main.c (SAVAGEWIND_REBOOT_AT)
+    extern void reboot_test_frame(uint64_t frame);  // runtime/main.c (RHOAM_REBOOT_AT)
     reboot_test_frame(total_frames);
-    extern void test_warp_frame(uint64_t frame);  // runtime/services/test_warp.c (SAVAGEWIND_TEST_TIME)
+    extern void test_warp_frame(uint64_t frame);  // runtime/services/test_warp.c (RHOAM_TEST_TIME)
     test_warp_frame(total_frames);
     extern void weather_frame(void);  // runtime/weather.c (Cheats > Weather, `weather`)
     weather_frame();
     extern void blood_moon_frame(void);  // runtime/blood_moon.c (Cheats > Blood moon now, the console's bloodmoon)
     blood_moon_frame();
-    extern void control_frame(uint64_t frame);  // runtime/control.c (SAVAGEWIND_CONTROL)
+    extern void control_frame(uint64_t frame);  // runtime/control.c (RHOAM_CONTROL)
     control_frame(total_frames);
     static long shot_every = -1;
-    if (shot_every < 0) { const char *e = getenv("SAVAGEWIND_SCREENSHOT_EVERY"); shot_every = e ? atol(e) : 0; }
+    if (shot_every < 0) { const char *e = getenv("RHOAM_SCREENSHOT_EVERY"); shot_every = e ? atol(e) : 0; }
     extern bool g_debug_frame;
     static long debug_at = -1;
-    if (debug_at < 0) { const char *e = getenv("SAVAGEWIND_DEBUG_FRAME"); debug_at = e ? atol(e) : 0; }
+    if (debug_at < 0) { const char *e = getenv("RHOAM_DEBUG_FRAME"); debug_at = e ? atol(e) : 0; }
     extern volatile int g_debug_frame_request;
     if (g_debug_frame_request) { g_debug_frame_request = 0; debug_at = (long)total_frames + 1; }
-    // SAVAGEWIND_DEBUG_FRAMES=<n> (with SAVAGEWIND_DEBUG_FRAME / F9): dump n consecutive frames (build/pass_<frame>_NNN.png)
+    // RHOAM_DEBUG_FRAMES=<n> (with RHOAM_DEBUG_FRAME / F9): dump n consecutive frames (build/pass_<frame>_NNN.png)
     static long debug_n = -1;
-    if (debug_n < 0) { const char *e = getenv("SAVAGEWIND_DEBUG_FRAMES"); debug_n = e && atol(e) > 1 ? atol(e) : 1; }
+    if (debug_n < 0) { const char *e = getenv("RHOAM_DEBUG_FRAMES"); debug_n = e && atol(e) > 1 ? atol(e) : 1; }
     g_debug_frame = debug_at && total_frames >= (uint64_t)debug_at && total_frames < (uint64_t)debug_at + (uint64_t)debug_n;
-    if (!g_debug_frame) { extern void vk_pick_report(void); vk_pick_report(); }  // (SAVAGEWIND_DEBUG_PICK)
-    {   // SAVAGEWIND_GPUPROF_AT=<frame>[,<frame>...]: GPU time per pass of those frames ("[gpuprof]" in the log)
+    if (!g_debug_frame) { extern void vk_pick_report(void); vk_pick_report(); }  // (RHOAM_DEBUG_PICK)
+    {   // RHOAM_GPUPROF_AT=<frame>[,<frame>...]: GPU time per pass of those frames ("[gpuprof]" in the log)
         extern bool g_gpuprof_frame;
         extern void vk_gpuprof_report(void);
         if (g_gpuprof_frame) { g_gpuprof_frame = false; vk_gpuprof_report(); }
@@ -3569,7 +3569,7 @@ presented:
             g_gpuprof_frame = true;
             LOG("[gpuprof] capture of frame %llu (gpuprof command)\n", (unsigned long long)total_frames);
         }
-        const char *e = getenv("SAVAGEWIND_GPUPROF_AT");
+        const char *e = getenv("RHOAM_GPUPROF_AT");
         for (const char *p = e; p && *p;) {
             long at = strtol(p, (char **)&p, 10);
             if (at == (long)total_frames) { g_gpuprof_frame = true; break; }
@@ -3579,13 +3579,13 @@ presented:
     extern void vk_gpu_collect(void);
     vk_gpu_collect();  // (the profiler: GPU time of the submissions that have finished)
     if (g_debug_frame) LOG("===== debug frame %llu =====\n", (unsigned long long)total_frames);
-    {   // (testing) SAVAGEWIND_UPSCALE_AT=<frame>:<off|ultra|quality|balanced|performance>,... (ascending): the
+    {   // (testing) RHOAM_UPSCALE_AT=<frame>:<off|ultra|quality|balanced|performance>,... (ascending): the
         // upscaler from that frame on, as the Video page sets it (A/B of the same view a few frames apart): FSR 1, or
         // FSR 3 with a fsr3- in front of the mode (fsr3-quality); fsr3-native: FSR 3 at the window's size (its native
         // AA: the reference for TAA, which is the same reconstruction)
         static const char *next;
         static int init;
-        if (!init) { init = 1; next = getenv("SAVAGEWIND_UPSCALE_AT"); }
+        if (!init) { init = 1; next = getenv("RHOAM_UPSCALE_AT"); }
         while (next && *next) {
             char *end;
             long at = strtol(next, &end, 10);
@@ -3605,11 +3605,11 @@ presented:
             if (next) next++;
         }
     }
-    {   // (testing) SAVAGEWIND_FILTER_AT=<frame>:<anisotropy 0-4>/<sharpening 0-10>,... (ascending): Video >
+    {   // (testing) RHOAM_FILTER_AT=<frame>:<anisotropy 0-4>/<sharpening 0-10>,... (ascending): Video >
         // Anisotropic filtering and Sharpening from that frame on (A/B of the same view)
         static const char *next;
         static int init;
-        if (!init) { init = 1; next = getenv("SAVAGEWIND_FILTER_AT"); }
+        if (!init) { init = 1; next = getenv("RHOAM_FILTER_AT"); }
         while (next && *next) {
             char *end;
             long at = strtol(next, &end, 10);
@@ -3624,11 +3624,11 @@ presented:
             if (next) next++;
         }
     }
-    {   // (testing) SAVAGEWIND_COLOUR_AT=<frame>:<exposure>/<contrast>/<saturation>/<temperature>/<tint>/<LUT %>/<LUT>,...
+    {   // (testing) RHOAM_COLOUR_AT=<frame>:<exposure>/<contrast>/<saturation>/<temperature>/<tint>/<LUT %>/<LUT>,...
         // (ascending; the LUT as the ini names it, may be empty): Video > Colour from that frame on (A/B of one view)
         static const char *next;
         static int init;
-        if (!init) { init = 1; next = getenv("SAVAGEWIND_COLOUR_AT"); }
+        if (!init) { init = 1; next = getenv("RHOAM_COLOUR_AT"); }
         while (next && *next) {
             char *end;
             long at = strtol(next, &end, 10);
@@ -3650,13 +3650,13 @@ presented:
             if (next) next++;
         }
     }
-    {   // SAVAGEWIND_SHOT_AT=<frame>,<frame>,... (ascending): the game image at those frames -> build/frames/frame_N.png
+    {   // RHOAM_SHOT_AT=<frame>,<frame>,... (ascending): the game image at those frames -> build/frames/frame_N.png
         static const char *next;
         static int init;
-        if (!init) { init = 1; next = getenv("SAVAGEWIND_SHOT_AT"); if (next) mkdir("build/frames", 0755); }
+        if (!init) { init = 1; next = getenv("RHOAM_SHOT_AT"); if (next) mkdir("build/frames", 0755); }
         while (next && *next) {
             long at = strtol(next, (char **)&next, 10);
-            if ((long)script_frame < at) { while (next > getenv("SAVAGEWIND_SHOT_AT") && next[-1] != ',') next--; break; }
+            if ((long)script_frame < at) { while (next > getenv("RHOAM_SHOT_AT") && next[-1] != ',') next--; break; }
             if ((long)script_frame >= at) {  // (the script clock can step over a number)
                 char path[256];
                 snprintf(path, sizeof path, "build/frames/frame_%05ld.png", at);
@@ -3690,19 +3690,19 @@ presented:
         }
     }
     static long shot_from = -1;
-    if (shot_from < 0) { const char *e = getenv("SAVAGEWIND_SCREENSHOT_FROM"); shot_from = e ? atol(e) : 0; }
+    if (shot_from < 0) { const char *e = getenv("RHOAM_SCREENSHOT_FROM"); shot_from = e ? atol(e) : 0; }
     if (shot_every && total_frames % shot_every == 0 && (long)total_frames >= shot_from) {
         char path[256];
         if (shot_from) mkdir("build/frames", 0755);
         snprintf(path, sizeof path, shot_from ? "build/frames/frame_%05llu.png" : "build/frame_%05llu.png",
                  (unsigned long long)total_frames);
         renderer_save_texture_tex(b, path);
-        // a series (SCREENSHOT_FROM) runs on until SAVAGEWIND_WINDOW_SHOT exits
-        if (getenv("SAVAGEWIND_EXIT_AFTER_SHOT") && !shot_from) { fflush(stderr); _exit(0); }
+        // a series (SCREENSHOT_FROM) runs on until RHOAM_WINDOW_SHOT exits
+        if (getenv("RHOAM_EXIT_AFTER_SHOT") && !shot_from) { fflush(stderr); _exit(0); }
     }
     double now = SDL_GetTicks() / 1000.0;
     static double fps_iv = -1, prev_present, max_gap;
-    if (fps_iv < 0) fps_iv = getenv("SAVAGEWIND_FPS_INTERVAL") ? atof(getenv("SAVAGEWIND_FPS_INTERVAL")) : 2.0;
+    if (fps_iv < 0) fps_iv = getenv("RHOAM_FPS_INTERVAL") ? atof(getenv("RHOAM_FPS_INTERVAL")) : 2.0;
     if (prev_present > 0 && now - prev_present > max_gap) max_gap = now - prev_present;
     prev_present = now;
     if (now - last_fps_time >= fps_iv) {
@@ -3740,7 +3740,7 @@ void vk_shaders_init(void);
 // teardown (driver / validation-layer threads can stall it for minutes while the game's threads still run).
 static void quick_exit_handler(void) {
     static int trace = -1;
-    if (trace < 0) trace = getenv("SAVAGEWIND_VK_TRACE") != NULL;
+    if (trace < 0) trace = getenv("RHOAM_VK_TRACE") != NULL;
     if (trace) LOG("[vk] exit: waiting for the GPU\n");
     if (g_vk.dev) {
         vk_present_idle();
@@ -3773,18 +3773,18 @@ void ui_window_init(void) {
     winsize_refresh(NULL);
     WinSize ws = winsize_effective(false);
     // made on Video > Monitor's display (the primary one: Automatic; test windows too)
-    bool test = getenv("SAVAGEWIND_WINDOW") || getenv("SAVAGEWIND_HIDDEN");
+    bool test = getenv("RHOAM_WINDOW") || getenv("RHOAM_HIDDEN");
     SDL_DisplayID disp = test ? 0 : (SDL_DisplayID)winsize_start_display();
     const SDL_DisplayMode *dm = SDL_GetDesktopDisplayMode(disp ? disp : SDL_GetPrimaryDisplay());
     float density = dm && dm->pixel_density > 0 ? dm->pixel_density : 1;
     int win_w = (int)lroundf(ws.w / density), win_h = (int)lroundf(ws.h / density);
-    if (winsize_config_active())  // (Savage Wind Configuration: made at its own window size, not the game's)
+    if (winsize_config_active())  // (Rhoam Configuration: made at its own window size, not the game's)
         winsize_config_size(disp ? disp : SDL_GetPrimaryDisplay(), &win_w, &win_h, NULL, NULL);
-    if (getenv("SAVAGEWIND_WINDOW")) sscanf(getenv("SAVAGEWIND_WINDOW"), "%dx%d", &win_w, &win_h);
+    if (getenv("RHOAM_WINDOW")) sscanf(getenv("RHOAM_WINDOW"), "%dx%d", &win_w, &win_h);
     SDL_WindowFlags wflags = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-    if (getenv("SAVAGEWIND_HIDDEN") || window_hidden) wflags |= SDL_WINDOW_HIDDEN;
+    if (getenv("RHOAM_HIDDEN") || window_hidden) wflags |= SDL_WINDOW_HIDDEN;
     SDL_PropertiesID props = SDL_CreateProperties();
-    SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, "Savage Wind");
+    SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, "Rhoam");
     SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, win_w);
     SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, win_h);
     SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, (Sint64)wflags);
@@ -3897,11 +3897,11 @@ int ui_run(void) {
         input_mouse_update(window);
         {   // No frame for HANG_WATCH_MS while the window still runs (#952: the picture stopped selling to a merchant, the
             // window still took focus and the mouse): what each of the game's threads waits for goes to the log, once
-            // per stop, so a player's log shows where it hung. SAVAGEWIND_HANG_WATCH=<seconds>, 0 off.
+            // per stop, so a player's log shows where it hung. RHOAM_HANG_WATCH=<seconds>, 0 off.
             static int watch_s = -1;
             static uint64_t seen = ~0ull, since;
             static bool dumped;
-            if (watch_s < 0) watch_s = getenv("SAVAGEWIND_HANG_WATCH") ? atoi(getenv("SAVAGEWIND_HANG_WATCH")) : 10;
+            if (watch_s < 0) watch_s = getenv("RHOAM_HANG_WATCH") ? atoi(getenv("RHOAM_HANG_WATCH")) : 10;
             uint64_t now = SDL_GetTicks();
             bool shown = !(SDL_GetWindowFlags(window) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED));
             if (total_frames != seen || !shown) seen = total_frames, since = now, dumped = false;

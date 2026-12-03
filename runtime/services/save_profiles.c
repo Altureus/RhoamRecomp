@@ -207,12 +207,12 @@ static void read_active_file(const char *root, char *name, size_t cap) {
 void sp_active(const char *root, char *name, size_t cap) { read_active_file(root, name, cap); }
 
 bool sp_override_active(void) {
-    const char *e = getenv("SAVAGEWIND_SAVE_DIR");
+    const char *e = getenv("RHOAM_SAVE_DIR");
     return e && *e;
 }
 
 void sp_active_save_dir(const char *root, char *out, size_t cap) {
-    const char *e = getenv("SAVAGEWIND_SAVE_DIR");  // (tests: a scratch copy; wins, as it always did)
+    const char *e = getenv("RHOAM_SAVE_DIR");  // (tests: a scratch copy; wins, as it always did)
     if (e && *e) {
         snprintf(out, cap, "%s", e);
         return;

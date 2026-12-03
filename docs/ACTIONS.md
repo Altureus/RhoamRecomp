@@ -43,7 +43,7 @@ page shows the same table from the same in-process state; the launcher is a sepa
 
 The two-button rows hook the game's Options code through one strict optional signature group
 (`tools/game_sites.py`, tested by `tools/test_two_button_sites.py`). If any signature does not match exactly, the group is
-off and the page falls back to the single-button rows. `SAVAGEWIND_TWO_BUTTON_ROWS=0` turns them off by hand. The layout
+off and the page falls back to the single-button rows. `RHOAM_TWO_BUTTON_ROWS=0` turns them off by hand. The layout
 numbers live in `runtime/ui/binding_row_layout.h`; the research notes are in `docs/research/`.
 
 ## Menu inputs
@@ -70,8 +70,8 @@ actions are rows of their own, bound to the same raw slots with the same default
 Left stick click (Crouch, a menu use) has no function of its own beyond the action, so it is not listed; it keeps its
 slot and default. D-pad down's own is Magnesis pulling closer (#967); Call horse and Throw distance, its actions, keep
 their own bindings when it moves. Two greyed rows, Esc and F2, are fixed
-and cannot be rebound: Esc is Plus in play and B in menus, F2 frees the mouse cursor. F1 opens the Savage Wind overlay
-(controller: Back + Start or Home / Guide), unless the game is started with `SAVAGEWIND_OVERLAY=0`; that overlay's
+and cannot be rebound: Esc is Plus in play and B in menus, F2 frees the mouse cursor. F1 opens the Rhoam overlay
+(controller: Back + Start or Home / Guide), unless the game is started with `RHOAM_OVERLAY=0`; that overlay's
 own page lists it greyed too.
 
 ## The actions
@@ -107,7 +107,7 @@ own page lists it greyed too.
 | 39 | Cycle brake | B | Master Cycle Zero |
 | 40 | Cycle jump | L | Master Cycle Zero |
 
-## savagewind.ini
+## rhoam.ini
 
 The schema marker is written before all action and raw-button bindings, followed by factory-default differences:
 
@@ -152,7 +152,7 @@ before the next poll is kept for the next query, so a short tap is not lost.
 
 - Customized actions bypass the game's own **Jump button** option; bind those actions directly. Factory-default
   actions retain the game's option.
-- Raw Switch injection (`SAVAGEWIND_INPUT` or a control-endpoint button) reaches factory-default actions through the
+- Raw Switch injection (`RHOAM_INPUT` or a control-endpoint button) reaches factory-default actions through the
   game, but customized actions require host key/controller injection.
 - The button icons the game draws follow the Switch layer and the controller family. With Controls > Prompts follow
   action bindings, the face buttons' characters follow the actions in play: the button every action of that Switch
@@ -163,11 +163,11 @@ before the next poll is kept for the next query, so a short tap is not lost.
 
 ## Naming the actions (logging build)
 
-`SAVAGEWIND_ACTLOG=1` prints the queried action ids, callers and host-action answers. Use host input to exercise
+`RHOAM_ACTLOG=1` prints the queried action ids, callers and host-action answers. Use host input to exercise
 these bindings (frame numbers must be after the save has loaded). For example:
 
 ```
-SAVAGEWIND_ACTLOG=1 SAVAGEWIND_HOST_INPUT="3000:key:Space:60" SAVAGEWIND_EXIT_AT=5000 <the game's executable>
+RHOAM_ACTLOG=1 RHOAM_HOST_INPUT="3000:key:Space:60" RHOAM_EXIT_AT=5000 <the game's executable>
 ```
 
 `tools/actlog_script.py` emits raw Switch injection for calibrating the game table with factory-default actions.

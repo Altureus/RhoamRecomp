@@ -39,7 +39,7 @@ static void check(float v, float dec, float ratio, float want, const char *what)
 int main(void) {
     const float traced_v = 1.493f, traced_dec = 0.002f;  /* the traced OverSpeedDec update */
     const float ratios[] = {0.105f, 0.5f, 1.0f, 1.5f};
-    int on = env_int("SAVAGEWIND_GLIDE_DECAY", 1) != 0;  /* default on; =0 is the kill switch */
+    int on = env_int("RHOAM_GLIDE_DECAY", 1) != 0;  /* default on; =0 is the kill switch */
 
     if (!on) {
         /* =0 (kill switch): every ratio gives the guest's subtraction, bit for bit. */

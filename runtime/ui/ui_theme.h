@@ -1,4 +1,4 @@
-// Savage Wind's UI look, shared by Savage Wind Configuration (runtime/ui/launcher.mm) and the in-game menu (F1,
+// Rhoam's UI look, shared by Rhoam Configuration (runtime/ui/launcher.mm) and the in-game menu (F1,
 // runtime/ui/menu.mm): the same look as SWMM+, the mod manager, so both programs read as one. Its colours, fonts and
 // sizes come from SWMM+'s theme (crates/widgets/src/visuals.rs there):
 //

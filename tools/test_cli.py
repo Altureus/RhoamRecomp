@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""savagewind <command> (runtime/cli.c, docs/cli.md): every command against a scratch data root, no game files needed.
+"""rhoam <command> (runtime/cli.c, docs/cli.md): every command against a scratch data root, no game files needed.
 
 Checks exit statuses, that every --json output parses, and the commands that change files: settings set (taken and
 refused), launch options, save profiles, and a backup restored without losing the saves it replaces (a synthetic
 save folder). Never touches the player's own data root: everything is in build/test_cli/, removed at the end.
 
-usage: tools/test_cli.py [path to savagewind]      (make test-cli)
+usage: tools/test_cli.py [path to rhoam]      (make test-cli)
 """
 import json
 import os
@@ -14,18 +14,18 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EXE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'savagewind' + ('.exe' if os.name == 'nt' else ''))
+EXE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'rhoam' + ('.exe' if os.name == 'nt' else ''))
 DATA = os.path.join(ROOT, 'build', 'test_cli')
 failures = []
 
 
 def run(*args, code=None):
-    env = dict(os.environ, SAVAGEWIND_DATA_ROOT=DATA, SAVAGEWIND_NO_UPDATE_CHECK='1')
-    env.pop('SAVAGEWIND_SETTINGS', None)
-    env.pop('SAVAGEWIND_SAVE_DIR', None)
+    env = dict(os.environ, RHOAM_DATA_ROOT=DATA, RHOAM_NO_UPDATE_CHECK='1')
+    env.pop('RHOAM_SETTINGS', None)
+    env.pop('RHOAM_SAVE_DIR', None)
     p = subprocess.run([EXE, *args], capture_output=True, text=True, env=env, timeout=120)
     if code is not None and p.returncode != code:
-        failures.append(f'savagewind {" ".join(args)}: exit {p.returncode}, wanted {code}\n{p.stdout}')
+        failures.append(f'rhoam {" ".join(args)}: exit {p.returncode}, wanted {code}\n{p.stdout}')
     return p
 
 
@@ -39,7 +39,7 @@ def as_json(*args, code=0):
     try:
         return [json.loads(line) for line in out.splitlines() if line.strip()]
     except ValueError:
-        failures.append(f'savagewind {" ".join(args)} --json: not JSON:\n{out}')
+        failures.append(f'rhoam {" ".join(args)} --json: not JSON:\n{out}')
         return [None]
 
 
@@ -64,9 +64,9 @@ def tests():
     check('help lists skip-launcher', '--skip-launcher' in run('help', code=0).stdout and '--no-launcher' in run('help', code=0).stdout)
     check('help <command>', 'restore' in run('help', 'saves', code=0).stdout)
     run('help', 'nosuch', code=2)
-    check('version', run('version', code=0).stdout.startswith('Savage Wind '))
+    check('version', run('version', code=0).stdout.startswith('Rhoam '))
     for shell in ('bash', 'zsh', 'fish'):
-        check(f'completion {shell}', 'savagewind' in run('completion', shell, code=0).stdout)
+        check(f'completion {shell}', 'rhoam' in run('completion', shell, code=0).stdout)
     run('completion', 'tcsh', code=2)
 
     # an empty data root: nothing ready, nothing to delete
@@ -88,7 +88,7 @@ def tests():
     check('settings list --json', s and 'frame_rate' in s and 'vsync' in s, s and len(s))
     run('settings', 'set', 'volume', '0.5', code=0)
     check('settings set volume', run('settings', 'get', 'volume', code=0).stdout.strip() == '0.50')
-    ini = os.path.join(DATA, 'savagewind.ini')
+    ini = os.path.join(DATA, 'rhoam.ini')
     before = open(ini).read()
     run('settings', 'set', 'vsync', 'banana', code=1)
     check('a refused value leaves the file as it was', open(ini).read() == before)
@@ -96,15 +96,15 @@ def tests():
     run('settings', 'get', 'nosuch', code=1)
 
     # launch options
-    run('launch-options', 'set', 'SAVAGEWIND_FPS_CAP', '90', code=0)
-    run('launch-options', 'set', 'SAVAGEWIND_DATA_ROOT', '/x', code=1)
+    run('launch-options', 'set', 'RHOAM_FPS_CAP', '90', code=0)
+    run('launch-options', 'set', 'RHOAM_DATA_ROOT', '/x', code=1)
     lo = as_json('launch-options', 'list')[0]
-    check('launch-options list --json', lo == [{'name': 'SAVAGEWIND_FPS_CAP', 'value': '90', 'skipped': False}], lo)
-    check('a command after a launch option is saved still prints', 'SAVAGEWIND_FPS_CAP=90' in run('launch-options', code=0).stdout)
+    check('launch-options list --json', lo == [{'name': 'RHOAM_FPS_CAP', 'value': '90', 'skipped': False}], lo)
+    check('a command after a launch option is saved still prints', 'RHOAM_FPS_CAP=90' in run('launch-options', code=0).stdout)
     av = as_json('launch-options', 'available')[0]
     check('launch-options available --json', av and all(f['group'] in ('play', 'other') for f in av), len(av or []))
-    run('launch-options', 'remove', 'SAVAGEWIND_FPS_CAP', code=0)
-    run('launch-options', 'remove', 'SAVAGEWIND_FPS_CAP', code=1)
+    run('launch-options', 'remove', 'RHOAM_FPS_CAP', code=0)
+    run('launch-options', 'remove', 'RHOAM_FPS_CAP', code=1)
     run('launch-options', 'clear', code=0)
 
     # saves: profiles, a backup, and a restore that keeps the saves it replaces
@@ -138,7 +138,7 @@ def tests():
     # shaders, log
     sh = as_json('shaders')[0]
     check('shaders --json', sh and 'available' in sh, sh)
-    check('log', '[savagewind]' in run('log', code=0).stdout)
+    check('log', '[rhoam]' in run('log', code=0).stdout)
 
 
 if __name__ == '__main__':

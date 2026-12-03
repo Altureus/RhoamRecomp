@@ -66,7 +66,7 @@ bool mods_set_all_enabled(const char *root, bool enabled);
 // Move `id` in load order by `delta` (< 0 moves higher toward #1 / index 0; > 0 moves lower).
 bool mods_move(const char *root, const char *id, int delta);
 
-// Read SAVAGEWIND_ROMFS_OVERLAY from environment if non-empty.
+// Read RHOAM_ROMFS_OVERLAY from environment if non-empty.
 bool mods_env_override(char *out, size_t cap);
 
 // Snapshot active overlay layers for the current boot: env override first, then enabled mods #1..#N.
@@ -77,7 +77,7 @@ int mods_session_mod_count(void);
 // True if saved enabled mod order in <root>/mods.txt differs from the booted session snapshot.
 bool mods_session_pending_restart(const char *root);
 
-// Active overlay layers for the running session (falls back to SAVAGEWIND_ROMFS_OVERLAY before session_begin).
+// Active overlay layers for the running session (falls back to RHOAM_ROMFS_OVERLAY before session_begin).
 int         mods_active_count(void);
 const char *mods_active_dir(int index);
 const char *mods_active_name(int index);

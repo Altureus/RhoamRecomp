@@ -133,7 +133,7 @@ extern "C" bool fsr_api_has(int major) { return major >= 1 && major <= 4 && ver_
 extern "C" bool fsr4_available(void) { return fsr_api_has(4); }
 extern "C" bool fsr3_api_wanted(void) {
     static int on = -1;
-    if (on < 0) on = getenv("SAVAGEWIND_FSR3_API") && atoi(getenv("SAVAGEWIND_FSR3_API")) != 0;
+    if (on < 0) on = getenv("RHOAM_FSR3_API") && atoi(getenv("RHOAM_FSR3_API")) != 0;
     return on && fsr_api_has(3);
 }
 
@@ -169,17 +169,17 @@ static bool env_on(const char *name) {
     const char *v = getenv(name);
     return v && atoi(v) != 0;
 }
-static bool linear_colour(void) { static int on = -1; if (on < 0) on = env_on("SAVAGEWIND_FSR4_LINEAR"); return on; }
-static bool debug_view(void) { static int on = -1; if (on < 0) on = env_on("SAVAGEWIND_FSR3_VIEW"); return on; }
+static bool linear_colour(void) { static int on = -1; if (on < 0) on = env_on("RHOAM_FSR4_LINEAR"); return on; }
+static bool debug_view(void) { static int on = -1; if (on < 0) on = env_on("RHOAM_FSR3_VIEW"); return on; }
 
 static bool make_context(const Fsr3Dispatch *d, int major) {
     fsr_api_destroy();
     ffxCreateContextDescUpscale cd = {};
     cd.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
     // (LDR input, low-resolution and jitter-free motion vectors, standard depth, as fsr3.cpp. FSR 4 is told the
-    // colours are perceptual, sRGB-like: the scene is the game's finished, graded image; SAVAGEWIND_FSR4_LINEAR=1 does
-    // not. SAVAGEWIND_FSR3_DEBUG=1: the DLL's checks of the inputs in the log; SAVAGEWIND_FSR3_VIEW=1: its debug view)
-    cd.flags = env_on("SAVAGEWIND_FSR3_DEBUG") ? FFX_UPSCALE_ENABLE_DEBUG_CHECKING : 0;
+    // colours are perceptual, sRGB-like: the scene is the game's finished, graded image; RHOAM_FSR4_LINEAR=1 does
+    // not. RHOAM_FSR3_DEBUG=1: the DLL's checks of the inputs in the log; RHOAM_FSR3_VIEW=1: its debug view)
+    cd.flags = env_on("RHOAM_FSR3_DEBUG") ? FFX_UPSCALE_ENABLE_DEBUG_CHECKING : 0;
     if (debug_view()) cd.flags |= FFX_UPSCALE_ENABLE_DEBUG_VISUALIZATION;
     if (major == 4 && !linear_colour()) cd.flags |= FFX_UPSCALE_ENABLE_NON_LINEAR_COLORSPACE;
     cd.maxRenderSize = {d->color.width, d->color.height};
@@ -261,7 +261,7 @@ extern "C" bool fsr_api_dispatch(const Fsr3Dispatch *d, int major) {
     dd.viewSpaceToMetersFactor = 1.0f;  // (BOTW's units are meters)
     if (major == 4 && !linear_colour()) dd.flags |= FFX_UPSCALE_FLAG_NON_LINEAR_COLOR_SRGB;
     if (debug_view()) dd.flags |= FFX_UPSCALE_FLAG_DRAW_DEBUG_VIEW;
-    vk_gpuprof_mark(d->cb, major == 4 ? "AMD FSR 4 upscale" : "AMD FSR API upscale");  // (SAVAGEWIND_GPUPROF_AT)
+    vk_gpuprof_mark(d->cb, major == 4 ? "AMD FSR 4 upscale" : "AMD FSR API upscale");  // (RHOAM_GPUPROF_AT)
     ffxReturnCode_t e = dispatch(&ctx, &dd.header);
     vk_gpuprof_mark(d->cb, "after the AMD FSR API upscale");
     if (e != FFX_API_RETURN_OK) {

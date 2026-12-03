@@ -164,7 +164,7 @@ static void run_capture(int frames, Counts *out) {
 }
 
 int main(void) {
-    setenv("SAVAGEWIND_PROF_MB", "8", 1);  // small buffer: the full-buffer test below fills it
+    setenv("RHOAM_PROF_MB", "8", 1);  // small buffer: the full-buffer test below fills it
     char dir[] = "/tmp/test_prof_XXXXXX";
     assert(mkdtemp(dir));
     assert(chdir(dir) == 0);

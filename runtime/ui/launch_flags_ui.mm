@@ -64,20 +64,20 @@ void load_once(void) {
 
 const char *const k_dev_options_desc =
     "The console's developer commands and cheats (give, tp, time, bloodmoon), and the Cheats and Teleport tabs of the "
-    "Savage Wind menu. The same as starting the game with -dev. Takes effect when you press Play.";
+    "Rhoam menu. The same as starting the game with -dev. Takes effect when you press Play.";
 
 bool launch_flags_dev(void) {
     load_once();
-    int i = lf_index(&g_list, "SAVAGEWIND_DEV");
+    int i = lf_index(&g_list, "RHOAM_DEV");
     return i >= 0 && !lf_value_is_off(g_list.flag[i].value);
 }
 
 void launch_flags_set_dev(bool on) {
     load_once();
-    int i = lf_index(&g_list, "SAVAGEWIND_DEV");
+    int i = lf_index(&g_list, "RHOAM_DEV");
     if (on == (i >= 0 && !lf_value_is_off(g_list.flag[i].value))) return;
     if (i >= 0) lf_remove(&g_list, i);
-    if (on) lf_set(&g_list, "SAVAGEWIND_DEV", "1");
+    if (on) lf_set(&g_list, "RHOAM_DEV", "1");
     memset(g_row_active, 0, sizeof g_row_active);
     save();
 }
@@ -178,7 +178,7 @@ void launch_flags_ui(float sc) {
             ImGui::PushID(sug[i]->name);
             bool dev = sug[i]->group == LF_GROUP_DEV;
             if (dev) ImGui::PushStyleColor(ImGuiCol_Text, kWarn);
-            if (ImGui::Selectable(sug[i]->name + 11, false)) {  // (without SAVAGEWIND_, as people type it)
+            if (ImGui::Selectable(sug[i]->name + sizeof "RHOAM_" - 1, false)) {  // (without RHOAM_, as people type it)
                 snprintf(g_name, sizeof g_name, "%s", sug[i]->name);
                 snprintf(g_value, sizeof g_value, "%s", sug[i]->example);
                 g_msg[0] = 0;

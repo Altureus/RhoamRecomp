@@ -294,7 +294,7 @@ bool xess_dispatch(const Fsr3Dispatch *d) {
     }
     // The Dynamic mode changes the render size without touching the output size or the mode, so this is not a
     // re-init - XeSS is told the input's size per execute call (ep.inputWidth below). Logged once per change so the
-    // "initialized ..." line above is not the only size in the file, and to keep SAVAGEWIND_DYNAMIC_LOG's steps
+    // "initialized ..." line above is not the only size in the file, and to keep RHOAM_DYNAMIC_LOG's steps
     // readable against what XeSS was actually given.
     if (d->color.width != ctx_iw || d->color.height != ctx_ih) {
         LOG("[xess] render size %ux%u -> %ux%u (Dynamic: the output stays %ux%u)\n", ctx_iw, ctx_ih, d->color.width,

@@ -378,12 +378,12 @@ static void test_session_overlay_and_restart(void) {
     write_text(root, "mods.txt", "1 top_mod\n1 low_mod\n");
 
     // Part A: pre-session standalone env override fallback (must run BEFORE mods_session_begin!)
-    set_env_var("SAVAGEWIND_ROMFS_OVERLAY", NULL);
+    set_env_var("RHOAM_ROMFS_OVERLAY", NULL);
     CHECK(!mods_env_override(NULL, 0));
     CHECK(mods_active_count() == 0);
     CHECK(mods_active_dir(0) == NULL);
 
-    set_env_var("SAVAGEWIND_ROMFS_OVERLAY", env_dir);
+    set_env_var("RHOAM_ROMFS_OVERLAY", env_dir);
     char env_buf[MOD_PATH_CAP];
     CHECK(mods_env_override(env_buf, sizeof env_buf));
     CHECK(strcmp(env_buf, env_dir) == 0);
@@ -399,7 +399,7 @@ static void test_session_overlay_and_restart(void) {
     CHECK(ends_with(found, "/env_overlay/aoc/0010/Actor/DlcActor.sbactorpack"));
     CHECK(strstr(found, "//") == NULL);
 
-    // Part B: session_begin with SAVAGEWIND_ROMFS_OVERLAY set (env beats top_mod beats low_mod)
+    // Part B: session_begin with RHOAM_ROMFS_OVERLAY set (env beats top_mod beats low_mod)
     mods_session_begin(root);
     CHECK(mods_active_count() == 3);
     CHECK(strcmp(mods_active_dir(0), env_dir) == 0);
@@ -435,7 +435,7 @@ static void test_session_overlay_and_restart(void) {
     CHECK(mods_session_pending_restart(root));
 
     // Part C: session_begin with env override cleared
-    set_env_var("SAVAGEWIND_ROMFS_OVERLAY", NULL);
+    set_env_var("RHOAM_ROMFS_OVERLAY", NULL);
     mods_session_begin(root);
     CHECK(!mods_session_pending_restart(root));
     CHECK(mods_active_count() == 2);
@@ -449,7 +449,7 @@ static void test_session_overlay_and_restart(void) {
     rm_rf(root);
 }
 
-// What mods_session_begin writes to stderr (savagewind.log), read back from `path`
+// What mods_session_begin writes to stderr (rhoam.log), read back from `path`
 static char *session_log(const char *root, const char *path) {
     fflush(stderr);
     int keep = dup(2);
@@ -486,7 +486,7 @@ static void test_session_log(void) {
     char report[400];
 
     // No mods: one line that says so
-    set_env_var("SAVAGEWIND_ROMFS_OVERLAY", NULL);
+    set_env_var("RHOAM_ROMFS_OVERLAY", NULL);
     CHECK(mods_set_enabled(root, "top_mod", false));
     char *log = session_log(root, cap);
     CHECK(strstr(log, "[mods] none (") != NULL);
@@ -495,18 +495,18 @@ static void test_session_log(void) {
 
     // An overlay with no list: its file count and top folders; the mod from mods/ with its version
     CHECK(mods_set_enabled(root, "top_mod", true));
-    set_env_var("SAVAGEWIND_ROMFS_OVERLAY", env_dir);
+    set_env_var("RHOAM_ROMFS_OVERLAY", env_dir);
     log = session_log(root, cap);
     CHECK(strstr(log, "[mods] active overlay layers (2), highest priority first:\n") != NULL);
-    snprintf(want, sizeof want, "[mods]   #1 SAVAGEWIND_ROMFS_OVERLAY (%s)\n", env_dir);
+    snprintf(want, sizeof want, "[mods]   #1 RHOAM_ROMFS_OVERLAY (%s)\n", env_dir);
     CHECK(strstr(log, want) != NULL);
     CHECK(strstr(log, "[mods]     no savagewind-mods.txt (no list of the mods in it): 2 files") != NULL);
     CHECK(strstr(log, "Actor") != NULL && strstr(log, "Pack") != NULL);
     CHECK(strstr(log, "[mods]   #2 Top Priority 1.2 (mods/top_mod: 1 file,") != NULL);
     CHECK(strstr(log, "[mods] 2 mods loaded:") != NULL);
     CHECK(mods_report_line(report, sizeof report) > 0);
-    CHECK(strcmp(report, "Mods: 2 overlay layers (SAVAGEWIND_ROMFS_OVERLAY, Top Priority); the mods are listed in "
-                         "savagewind.log\n") == 0);
+    CHECK(strcmp(report, "Mods: 2 overlay layers (RHOAM_ROMFS_OVERLAY, Top Priority); the mods are listed in "
+                         "rhoam.log\n") == 0);
 
     // The list a mod manager writes: notes and mods copied (CR, control characters and blank lines dropped, a long
     // line cut), only the mods counted
@@ -530,7 +530,7 @@ static void test_session_log(void) {
     CHECK(mods_report_line(report, 24) > 0);
     CHECK(strlen(report) == 23 && ends_with(report, "...\n"));
 
-    set_env_var("SAVAGEWIND_ROMFS_OVERLAY", NULL);
+    set_env_var("RHOAM_ROMFS_OVERLAY", NULL);
     rm_rf(root);
 }
 

@@ -898,7 +898,7 @@ static bool profile_is_big_endian(const char *p) {
 }
 
 // What the search found: the first Wii U (or Switch) profile, else the first profile of any kind (so that a Switch save can be
-// told apart from no save, and a folder holding both Savage Wind's own saves and a Cemu profile finds the desired one)
+// told apart from no save, and a folder holding both Rhoam's own saves and a Cemu profile finds the desired one)
 typedef struct { int visits; time_t t0; const ScCancel *cancel; bool prefer_le, have_be, have_le, have_any; char be[PATH_CAP], le[PATH_CAP], any[PATH_CAP]; } Search;
 
 static bool search_over(Search *s) {  // (out of folders or of time: stop looking)

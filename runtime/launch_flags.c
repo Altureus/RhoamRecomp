@@ -10,7 +10,7 @@
 #include "platform/win_compat.h"  // (setenv, unsetenv)
 #endif
 
-#define PREFIX "SAVAGEWIND_"
+#define PREFIX "RHOAM_"
 
 static int ci_cmp(const char *a, const char *b) {
     for (;; a++, b++) {
@@ -34,7 +34,7 @@ const char *lf_error_text(LfError e) {
     case LF_ERR_NAME_LONG: return "That name is too long.";
     case LF_ERR_BAD_VALUE: return "The value can't have line breaks or other control characters.";
     case LF_ERR_VALUE_LONG: return "That value is too long.";
-    case LF_ERR_INTERNAL: return "Savage Wind uses this one itself, so it can't be set here.";
+    case LF_ERR_INTERNAL: return "Rhoam uses this one itself, so it can't be set here.";
     case LF_ERR_LAUNCHER: return "This one would skip or lock this screen, so it can't be set here.";
     case LF_ERR_BUILD: return "This one is for building the game code, not for playing, so it can't be set here.";
     case LF_ERR_SYSTEM: return "This is a system setting, so it can't be set here.";
@@ -178,8 +178,8 @@ int lf_parse(LfList *l, const char *text) {
 
 size_t lf_format(const LfList *l, char *out, size_t cap) {
     static const char head[] =
-        "# Savage Wind launch options: environment flags set at every start. One NAME=value per line.\n"  // i18n-skip
-        "# Change them in Settings > Prelaunch. Delete this file, or start Savage Wind with " LF_OFF_SWITCH ", to start without them.\n";  // i18n-skip
+        "# Rhoam launch options: environment flags set at every start. One NAME=value per line.\n"  // i18n-skip
+        "# Change them in Settings > Prelaunch. Delete this file, or start Rhoam with " LF_OFF_SWITCH ", to start without them.\n";  // i18n-skip
     size_t n = 0;
     int w = snprintf(out, cap, "%s", head);
     if (w < 0 || (size_t)w >= cap) return 0;

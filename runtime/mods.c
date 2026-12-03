@@ -934,7 +934,7 @@ bool mods_save(const char *root, const ModList *list) {
     FILE *f = fopen(tmp_path, "wb");
     if (!f) return false;
 
-    fprintf(f, "# Savage Wind Mod Manager load order\n");
+    fprintf(f, "# Rhoam Mod Manager load order\n");
     fprintf(f, "# Format: 1 <id> (enabled) or 0 <id> (disabled), top = highest priority (#1)\n");
     for (int i = 0; i < list->count; i++) {
         if (!list->items[i].id[0]) continue;
@@ -1037,7 +1037,7 @@ bool mods_move(const char *root, const char *id, int delta) {
 }
 
 bool mods_env_override(char *out, size_t cap) {
-    const char *e = getenv("SAVAGEWIND_ROMFS_OVERLAY");
+    const char *e = getenv("RHOAM_ROMFS_OVERLAY");
     if (!e || !*e) return false;
     if (out && cap > 0) {
         mod_str_copy(out, cap, e);
@@ -1072,9 +1072,9 @@ static bool mod_push_session_id(const char *id) {
     return true;
 }
 
-// savagewind.log names the mods each run loads, so that a bug report shows them (docs/FAQ.md, "Can I use mods?": a
+// rhoam.log names the mods each run loads, so that a bug report shows them (docs/FAQ.md, "Can I use mods?": a
 // problem seen with mods is tried without them first). A mod manager that deploys one merged folder for
-// SAVAGEWIND_ROMFS_OVERLAY (SWMM+) names the mods merged into it in MOD_LIST_FILE at that folder's root: one mod per
+// RHOAM_ROMFS_OVERLAY (SWMM+) names the mods merged into it in MOD_LIST_FILE at that folder's root: one mod per
 // line, highest priority first; lines that start with '#' are notes. The log copies those lines. Without the file it
 // gives the folder's file count and top folders.
 #define MOD_LIST_FILE  "savagewind-mods.txt"
@@ -1161,7 +1161,7 @@ void mods_session_begin(const char *root) {
     char env_dir[MOD_PATH_CAP];
     bool has_env = mods_env_override(env_dir, sizeof env_dir);
     if (has_env) {
-        mod_push_layer(env_dir, "SAVAGEWIND_ROMFS_OVERLAY");
+        mod_push_layer(env_dir, "RHOAM_ROMFS_OVERLAY");
     }
 
     ModList list;
@@ -1175,12 +1175,12 @@ void mods_session_begin(const char *root) {
     }
 
     if (!g_mod_layer_count) {
-        fprintf(stderr, "[mods] none (no SAVAGEWIND_ROMFS_OVERLAY, no mod turned on in the Mods tab)\n");
+        fprintf(stderr, "[mods] none (no RHOAM_ROMFS_OVERLAY, no mod turned on in the Mods tab)\n");
     } else {
         fprintf(stderr, "[mods] active overlay layers (%d), highest priority first:\n", g_mod_layer_count);
         int layer = 0, mods = 0;
         if (has_env) {
-            fprintf(stderr, "[mods]   #%d SAVAGEWIND_ROMFS_OVERLAY (%s)\n", ++layer, env_dir);
+            fprintf(stderr, "[mods]   #%d RHOAM_ROMFS_OVERLAY (%s)\n", ++layer, env_dir);
             int listed = mod_log_list_file(env_dir);
             if (listed < 0) mod_log_folder(env_dir);
             mods += listed < 0 ? 1 : listed;
@@ -1211,7 +1211,7 @@ int mods_report_line(char *out, size_t cap) {
         const char *name = mods_active_name(i);
         at += (size_t)snprintf(out + at, cap - at, "%s%s", i ? ", " : "", name ? name : "?");
     }
-    if (at < cap) at += (size_t)snprintf(out + at, cap - at, "); the mods are listed in savagewind.log\n");
+    if (at < cap) at += (size_t)snprintf(out + at, cap - at, "); the mods are listed in rhoam.log\n");
     if (at >= cap && cap > 5) memcpy(out + cap - 5, "...\n", 5);  // (cut: still a line)
     return (int)strlen(out);
 }
@@ -1261,7 +1261,7 @@ const char *mods_active_name(int index) {
         return g_mod_layers[index].name;
     }
     if (index != 0 || !mods_env_override(NULL, 0)) return NULL;
-    return "SAVAGEWIND_ROMFS_OVERLAY";
+    return "RHOAM_ROMFS_OVERLAY";
 }
 
 bool mods_find_file(const char *ov_sub, const char *rel,

@@ -1,26 +1,26 @@
-# Savage Wind on Linux (x86-64, aarch64)
+# Rhoam on Linux (x86-64, aarch64)
 
 Status (inherited from LASRecomp): builds and runs on Vulkan on x86-64. aarch64 is **experimental**: cross-compiled, its start screen checked under emulation,
 the game itself untested on real hardware - community reports decide (see the end). `make appimage` / `make appimages`
 package the release AppImages.
 
 ## Running the AppImage
-    chmod +x Savage_Wind-0.3.0-alpha.3-x86_64.AppImage
-    ./Savage_Wind-0.3.0-alpha.3-x86_64.AppImage
+    chmod +x Rhoam-0.3.0-alpha.3-x86_64.AppImage
+    ./Rhoam-0.3.0-alpha.3-x86_64.AppImage
 
 Needs: a distribution with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36, Arch, ...), a Vulkan 1.3 driver
 (Mesa RADV / ANV / NVK / Turnip / Asahi Honeykrisp, or NVIDIA's; a 1.2 driver with dynamic rendering, synchronization2
 and extended dynamic state 1 and 2 is also taken), and on x86-64 a CPU with SSE4.2 (2008 or newer;
 without AVX2 / FMA the game code is built in a slower compatible mode).
 The start screen asks for the folder with your own game files and sets them up; from then on the game starts
-straight away. `--config` (`./Savage_Wind-*.AppImage --config`) opens the configuration screen: Play, Settings, the
+straight away. `--config` (`./Rhoam-*.AppImage --config`) opens the configuration screen: Play, Settings, the
 game files, Quit. Once the AppImage is in your applications menu (AppImageLauncher, Gear Lever, or your desktop's own
-AppImage integration), its entry has a **Savage Wind Configuration** action (right-click it) that does the same. A picture of your own as `splash.jpg` / `splash.png` in the data folder below replaces the start
+AppImage integration), its entry has a **Rhoam Configuration** action (right-click it) that does the same. A picture of your own as `splash.jpg` / `splash.png` in the data folder below replaces the start
 screen's art.
 
-Everything the app writes lives in `~/.local/share/savagewind` (`$XDG_DATA_HOME/savagewind`): game files (`extracted/`),
-saves, settings (`savagewind.ini`), shader caches, imported fonts. Started without a terminal the log is
-`~/.local/share/savagewind/savagewind.log` (from a terminal it prints there instead). `SAVAGEWIND_DATA_ROOT=<dir>` uses
+Everything the app writes lives in `~/.local/share/rhoam` (`$XDG_DATA_HOME/rhoam`): game files (`extracted/`),
+saves, settings (`rhoam.ini`), shader caches, imported fonts. Started without a terminal the log is
+`~/.local/share/rhoam/rhoam.log` (from a terminal it prints there instead). `RHOAM_DATA_ROOT=<dir>` uses
 another folder. See [Moving the data folder](data-folder.md) for copying existing data and setting up a launch
 wrapper, including on Steam Deck.
 
@@ -32,11 +32,11 @@ Switch pads) the user needs access to `/dev/hidraw*`, which most distributions g
 Steam with Steam Input on, the game sees Steam's virtual Xbox controller.
 
 If the AppImage won't start with a FUSE error, install your distribution's `fuse3` package (the AppImage runtime
-needs `fusermount3`), or run it as `./Savage_Wind-....AppImage --appimage-extract-and-run`.
+needs `fusermount3`), or run it as `./Rhoam-....AppImage --appimage-extract-and-run`.
 
 ### Updating
 
-Savage Wind Configuration offers a new release when there is one. Its Update entry downloads the AppImage for this
+Rhoam Configuration offers a new release when there is one. Its Update entry downloads the AppImage for this
 machine (x86_64 or aarch64) with the system's `curl`, checks its signature and replaces the running file under the same
 name, so shortcuts and Steam entries keep working. The previous file stays next to it as `<name>.old` until the new
 version has finished setting up. The AppImage's folder must be writable.
@@ -60,29 +60,29 @@ Controls-page motion sensitivity and inversion apply to either sensor source. No
 4. Return to Gaming Mode and launch. DSU fallback is automatic; no launch option is required. To enable DSU
    explicitly, use Steam launch options:
 
-       SAVAGEWIND_DSU=on %command%
+       RHOAM_DSU=on %command%
 
 5. Enable the game's motion-controls option, hold the Deck still briefly for bias calibration, then check bow
    aiming and a tilt shrine. Motion should only affect the contexts where the game normally uses it.
 
-`SAVAGEWIND_DSU=auto` is the Linux default: contact DSU only when fresh SDL motion is unavailable.
-`SAVAGEWIND_DSU=off` disables DSU completely. `SAVAGEWIND_DSU=on` keeps discovery/subscription active even when SDL
-works, with SDL still taking priority. An optional `SAVAGEWIND_DSU_ENDPOINT=127.0.0.1:26760` accepts a numeric IPv4
+`RHOAM_DSU=auto` is the Linux default: contact DSU only when fresh SDL motion is unavailable.
+`RHOAM_DSU=off` disables DSU completely. `RHOAM_DSU=on` keeps discovery/subscription active even when SDL
+works, with SDL still taking priority. An optional `RHOAM_DSU_ENDPOINT=127.0.0.1:26760` accepts a numeric IPv4
 address and port (no DNS lookup on the game thread). Windows has the same DSU client (see the
 [FAQ](FAQ.md#does-gyro-work)); macOS keeps its SDL motion path. A controller sensor SDL gives no data rate (a
 handheld's own sensor lent to its gamepad by SDL's sensor fusion) comes after a DSU server that answers.
 
-Look in `~/.local/share/savagewind/savagewind.log` (or terminal output; custom data roots use their own log) for
+Look in `~/.local/share/rhoam/rhoam.log` (or terminal output; custom data roots use their own log) for
 `[motion]` and `[dsu]`. SDL availability is logged when opening a controller; `[dsu] connected: slot ...` means
 valid motion packets were received; `[motion] source: none -> DSU` means they are being used. `enabled` alone
-means the client is trying, not that the server was detected. `SAVAGEWIND_MOTION_LOG=1` adds the existing periodic
+means the client is trying, not that the server was detected. `RHOAM_MOTION_LOG=1` adds the existing periodic
 fusion/orientation diagnostic. Logs are never emitted per sample by default.
 
 Troubleshooting:
 
 - Buttons working with no gyro is expected when Steam exposes a virtual Xbox pad: check for a DSU connection.
 - If DSU stays unavailable, check the service above and its port. If you changed `SDGYRO_SERVER_PORT` on the
-  server, set the matching `SAVAGEWIND_DSU_ENDPOINT` on the game. Check that localhost UDP is permitted.
+  server, set the matching `RHOAM_DSU_ENDPOINT` on the game. Check that localhost UDP is permitted.
 - A timeout means no advancing, valid motion for 500 ms. The client drops stale data and retries discovery and
   subscriptions every second; starting/restarting the service later needs no game restart. A still controller
   remains valid if packets/timestamps keep advancing. Duplicate and out-of-order packets do not refresh it.
@@ -120,7 +120,7 @@ code (~16 minutes on the Deck's 8 threads), precompiling the shaders (~7 minutes
     layout.
   - amdgpu revisits every page of an imported host-memory buffer at each submission: ~4 ms a submit for the 3 GB
     guest heap. The heap is now GPU memory, exported as a dma-buf and mapped at the heap's addresses
-    (`SAVAGEWIND_VK_HEAP_IMPORT=1`: the import, as before).
+    (`RHOAM_VK_HEAP_IMPORT=1`: the import, as before).
 
   Measured standing on the Great Plateau after Continue: about 40 fps with the 60 fps cap, a steady 30 with the 30
   fps cap.
@@ -153,10 +153,10 @@ Then from the repo root:
     python3 -m venv tools/venv && tools/venv/bin/pip install lz4 capstone unicorn
     make -j         # the start screen only (no game code yet): set up the game files there, or put extracted/ here
     make gen        # once: recompile the game from your own game files
-    make -j         # -> build/savagewind and the game code library build/swgame.so
+    make -j         # -> build/rhoam and the game code library build/swgame.so
 
-Run `./build/savagewind` from the repo root: with `extracted/` in the starting folder it uses that folder for
-everything (dev mode) instead of `~/.local/share/savagewind`.
+Run `./build/rhoam` from the repo root: with `extracted/` in the starting folder it uses that folder for
+everything (dev mode) instead of `~/.local/share/rhoam`.
 
 `ARCH` picks the target, separately from the OS: the generated code differs per arch (aarch64 runs the guest's
 FP/SIMD as inline asm, like Apple Silicon; x86-64 lowers it to C with `-march=x86-64-v3`, like Windows, or for CPUs
@@ -168,7 +168,7 @@ keeps its own `generated-aarch64/` and `build/aarch64/`. The build detects wheth
 ## AppImages
 Needs podman, and for aarch64 QEMU user emulation with binfmt (`sudo apt install podman qemu-user qemu-user-binfmt`).
 
-    make appimage                # this machine's arch -> build/dist/Savage_Wind-<version>-<arch>.AppImage
+    make appimage                # this machine's arch -> build/dist/Rhoam-<version>-<arch>.AppImage
     make appimage ARCH=aarch64   # cross-compiled from x86-64
     make appimages               # both
 
@@ -179,7 +179,7 @@ the amd64 container against the arm64 image's root filesystem (`build/linux/aarc
 generator helper (`tools/linux/gen_helper.sh`, PyInstaller) is frozen in a container of its own arch (on arm64 under
 QEMU).
 
-The AppImage holds `savagewind`, `swgen/`, `zig/`, the start screen font and the bundled libraries (SDL3,
+The AppImage holds `rhoam`, `swgen/`, `zig/`, the start screen font and the bundled libraries (SDL3,
 FFmpeg, shaderc). Not bundled: glibc, libstdc++, zlib, the Vulkan loader and the GPU drivers (always the system's). No game
 files or fonts.
 
@@ -189,7 +189,7 @@ files or fonts.
 - The HLE / service / reset tables are ELF sections found through the linker's `__start_` / `__stop_` symbols.
 - Renderer: the Windows Vulkan backend unchanged.
 - Without the user's Switch fonts the game text uses DejaVu Sans (TrueType; the game's font engine can't use CFF
-  fonts such as Noto Sans CJK). For Chinese or Korean text set `SAVAGEWIND_CJK_FONT` to a TrueType CJK font (e.g.
+  fonts such as Noto Sans CJK). For Chinese or Korean text set `RHOAM_CJK_FONT` to a TrueType CJK font (e.g.
   `wqy-microhei.ttc`), or install one where the game looks for it; see `fonts/README.md`.
 - Pages: 4K and 16K kernels (Asahi) work; 64K-page kernels (some ARM servers) are not supported.
 
@@ -202,15 +202,15 @@ The aarch64 AppImage is experimental: built on x86-64, only its start screen has
    `deviceName`, `driverName` and `driverInfo`.
 3. **What happened**: start screen? extraction? in game? where it stopped, any visual problems (screenshots help).
    With a controller: its model, and whether it works (the log names it: `[input] gamepad: ...`).
-4. **The log**: `~/.local/share/savagewind/savagewind.log` (or the terminal output when started from a terminal).
+4. **The log**: `~/.local/share/rhoam/rhoam.log` (or the terminal output when started from a terminal).
    A crash writes `*** signal ...` and a backtrace there; attach the whole file. Opened again since? The run before is
-   `savagewind.prev.log` next to it.
+   `rhoam.prev.log` next to it.
 5. **A crash backtrace with gdb** when the log's isn't enough:
 
-       ./Savage_Wind-0.3.0-alpha.3-aarch64.AppImage --appimage-extract    # -> squashfs-root/
-       cd ~/.local/share/savagewind
+       ./Rhoam-0.3.0-alpha.3-aarch64.AppImage --appimage-extract    # -> squashfs-root/
+       cd ~/.local/share/rhoam
        gdb -batch -ex 'handle SIGSEGV nostop noprint pass' -ex run -ex 'thread apply all bt 20' \
-           --args ~/squashfs-root/usr/bin/savagewind > gdb.txt 2>&1
+           --args ~/squashfs-root/usr/bin/rhoam > gdb.txt 2>&1
 
    (Adjust the `squashfs-root` path to where you extracted it. The game itself uses SIGSEGV for memory watches, hence
    the `handle` line; a real crash still ends in the backtrace. Attach `gdb.txt`.)

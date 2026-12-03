@@ -1,8 +1,8 @@
 // Tests for the command layer behind the control endpoint and the in-game console (runtime/control.c): who may run
 // what, the console's queue and its text, the table help prints, completion. No game needed; run it twice:
 //   test_control                    a normal player: only the player safe commands exist for the console
-//   SAVAGEWIND_DEV=1 test_control dev   developer commands too
-//   SAVAGEWIND_COMPANION=<port> test_control companion   the companion socket: only the read-only commands
+//   RHOAM_DEV=1 test_control dev   developer commands too
+//   RHOAM_COMPANION=<port> test_control companion   the companion socket: only the read-only commands
 // (make test-control runs all three)
 #include <stdio.h>
 #include <stdlib.h>
@@ -85,12 +85,12 @@ static void expect(const char *line, bool failed, const char *text) {
 int main(int argc, char **argv) {
     bool dev = argc > 1 && !strcmp(argv[1], "dev");
     bool companion = argc > 1 && !strcmp(argv[1], "companion");
-    // (the environment says which mode: the Makefile sets SAVAGEWIND_DEV=1 for the dev run and SAVAGEWIND_COMPANION for
+    // (the environment says which mode: the Makefile sets RHOAM_DEV=1 for the dev run and RHOAM_COMPANION for
     // the companion run; no setenv, Windows has none)
-    if (getenv("SAVAGEWIND_CONTROL") || (getenv("SAVAGEWIND_DEV") != NULL) != dev ||
-        (getenv("SAVAGEWIND_COMPANION") != NULL) != companion) {
-        printf("run it through make test-control (SAVAGEWIND_DEV=1 goes with dev, SAVAGEWIND_COMPANION with companion, "
-               "SAVAGEWIND_CONTROL unset)\n");
+    if (getenv("RHOAM_CONTROL") || (getenv("RHOAM_DEV") != NULL) != dev ||
+        (getenv("RHOAM_COMPANION") != NULL) != companion) {
+        printf("run it through make test-control (RHOAM_DEV=1 goes with dev, RHOAM_COMPANION with companion, "
+               "RHOAM_CONTROL unset)\n");
         return 2;
     }
     control_init();

@@ -1,4 +1,4 @@
-// Cheats: Infinite rupees (the wallet kept at 9999, from the Savage Wind overlay's Cheats tab or `rupees lock`) and
+// Cheats: Infinite rupees (the wallet kept at 9999, from the Rhoam overlay's Cheats tab or `rupees lock`) and
 // `rupees <n>` (the wallet set once). Update both GameDataMgr buffers so the next transaction starts with the
 // new balance. Set once on demand or top up every RUPEE_POLL_MS while the cheat is on.
 //

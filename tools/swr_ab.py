@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One play session, every optimization measured: how much each cpuopts bit adds, from windows of normal play.
 
-The game runs with SAVAGEWIND_CONTROL=<port> and SAVAGEWIND_VK_CPU_BENCH=1 (docs/PERF-CPU-CANDIDATES.md). While you
+The game runs with RHOAM_CONTROL=<port> and RHOAM_VK_CPU_BENCH=1 (docs/PERF-CPU-CANDIDATES.md). While you
 play, this tool switches the optimizations on and off live (`cpuopts <mask>`; the two low bits, the material cache mode
 the game started with, stay as they are in every window), three seconds at a time, in a shuffled
 order that is a balanced design (a Hadamard matrix of 16 windows, run eight times, every second run with every switch
@@ -486,8 +486,8 @@ def main(argv=None):
     try:
         game.cmd('cpuopts')
     except RuntimeError as e:
-        raise SystemExit('the game has no cpuopts command: start it with SAVAGEWIND_CONTROL=%d and '
-                         'SAVAGEWIND_VK_CPU_BENCH=1 (%s)' % (args.port, e))
+        raise SystemExit('the game has no cpuopts command: start it with RHOAM_CONTROL=%d and '
+                         'RHOAM_VK_CPU_BENCH=1 (%s)' % (args.port, e))
     print('\nPlay now: stand somewhere busy and move the camera now and then; do not open menus.\n')
     windows, main_key, start_mask = run_session(game, plan, args.window, args.settle, args.warmup, time.sleep)
     out = args.out or os.path.join('build' if os.path.isdir('build') else '.', 'swr_ab_%d.json' % int(time.time()))

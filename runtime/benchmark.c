@@ -145,7 +145,7 @@ size_t bench_format_markdown(const BenchSnapshot *snap, char *buf, size_t n) {
     if (!snap || !buf || !n) return 0;
     buf[0] = 0;
     size_t o = 0;
-    o = appendf(buf, n, o, "## Savage Wind Benchmark\n\n");
+    o = appendf(buf, n, o, "## Rhoam Benchmark\n\n");
     if (snap->gpu_name[0]) o = appendf(buf, n, o, "- **GPU**: %s\n", snap->gpu_name);
     if (snap->cpu_name[0]) o = appendf(buf, n, o, "- **CPU**: %s\n", snap->cpu_name);
     if (snap->width > 0 && snap->height > 0) o = appendf(buf, n, o, "- **Resolution**: %d x %d\n", snap->width, snap->height);

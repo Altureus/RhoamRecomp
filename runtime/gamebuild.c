@@ -111,7 +111,7 @@ static void args_free(Args *a) {
 // ------------------------------------------------------------------ the tools
 typedef struct {
     char gen[1100], gen_script[1100];  // generator: swgen, or (source checkout) the venv's python + tools/gen.py
-    char cc[1100];                     // compiler: zig (as `zig cc`), or SAVAGEWIND_CC / clang
+    char cc[1100];                     // compiler: zig (as `zig cc`), or RHOAM_CC / clang
     bool zig;
     char inc[1100], entry[1100], hle[1100];  // headers the game code includes, tools/gamelib_entry.c, HLE names
 #ifdef _WIN32
@@ -127,13 +127,13 @@ static bool file_exists(const char *p) {
 
 static bool find_tools(Tools *t) {
     memset(t, 0, sizeof *t);
-    const char *e = getenv("SAVAGEWIND_GEN");
+    const char *e = getenv("RHOAM_GEN");
     if (e && *e) snprintf(t->gen, sizeof t->gen, "%s", e);
     else if (!rt_resource("swgen" SEP "swgen" PLAT_EXE_SUFFIX, NULL, t->gen, sizeof t->gen) &&
              !(rt_resource(NULL, "tools/" PLAT_VENV_PYTHON, t->gen, sizeof t->gen) &&
                rt_resource(NULL, "tools/gen.py", t->gen_script, sizeof t->gen_script)))
         return false;
-    e = getenv("SAVAGEWIND_CC");
+    e = getenv("RHOAM_CC");
     if (e && *e) snprintf(t->cc, sizeof t->cc, "%s", e);
     else if (rt_resource("zig" SEP "zig" PLAT_EXE_SUFFIX, NULL, t->cc, sizeof t->cc)) t->zig = true;
 #ifndef _WIN32
@@ -148,7 +148,7 @@ static bool find_tools(Tools *t) {
     if (b > s) s = b;
     if (s) *s = 0;
 #ifdef _WIN32
-    if (!rt_resource("savagewind.dll.a", "build/savagewind.dll.a", t->implib, sizeof t->implib)) return false;
+    if (!rt_resource("rhoam.dll.a", "build/rhoam.dll.a", t->implib, sizeof t->implib)) return false;
     t->zig_rt[0] = 0;
     if (t->zig && rt_resource("zig" SEP "rt" SEP "link.rsp", NULL, t->zig_rt, sizeof t->zig_rt)) {
         char *s = strrchr(t->zig_rt, '/'), *b = strrchr(t->zig_rt, '\\');
@@ -330,9 +330,9 @@ static void add_cflags(Args *a, const Tools *t) {
 
 // ------------------------------------------------------------------ pieces kept between builds
 // Every compiled piece of game code is kept in <data root>/cache/gamecode/, named by a hash of its C, the compiler
-// (zig's executable), the flags and the headers it includes. The game code is rebuilt after every Savage Wind update,
+// (zig's executable), the flags and the headers it includes. The game code is rebuilt after every Rhoam update,
 // but most of the generated C comes out the same, so a rebuild compiles only the pieces that changed. After a good
-// build only the pieces it used stay, so the folder holds about one build. SAVAGEWIND_NO_GAMECODE_CACHE=1: not used.
+// build only the pieces it used stay, so the folder holds about one build. RHOAM_NO_GAMECODE_CACHE=1: not used.
 // Unit 0, the shipped entry file, is always compiled: it carries this build's GAMELIB_ID.
 static char gc_dir[1100];
 static uint64_t gc_seed;  // the hash everything but the C itself adds up to; 0: off
@@ -358,7 +358,7 @@ static uint64_t gc_hash_file(uint64_t h, const char *path) {  // 0: unreadable
 static void gc_begin(const Tools *t) {
     gc_nused = gc_reused = 0;
     gc_seed = 0;
-    const char *off = getenv("SAVAGEWIND_NO_GAMECODE_CACHE");
+    const char *off = getenv("RHOAM_NO_GAMECODE_CACHE");
     if (off && *off && strcmp(off, "0")) return;
     uint64_t h = gc_hash_file(1469598103934665603ull, t->cc);
     if (!h) return;
@@ -481,7 +481,7 @@ bool gamebuild_run(const char *game_dir, const GameBuildOpts *o, char *why, size
     if (!registered) registered = true, atexit(end_all);
     Tools t;
     if (!find_tools(&t)) {
-        snprintf(why, why_size, "the game code builder is missing from this copy of Savage Wind");
+        snprintf(why, why_size, "the game code builder is missing from this copy of Rhoam");
         return false;
     }
     char work[1100], lib[1100], tmp[1100];

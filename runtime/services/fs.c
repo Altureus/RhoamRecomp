@@ -1,6 +1,6 @@
 // fsp-srv: RomFS as a raw storage image, save data and SD card backed by host directories.
 //
-// RomFS overlay (development): SAVAGEWIND_ROMFS_OVERLAY=<dir>, a folder laid out like the RomFS. Its files replace
+// RomFS overlay (development): RHOAM_ROMFS_OVERLAY=<dir>, a folder laid out like the RomFS. Its files replace
 // the game's files of the same path, and files the game doesn't have are added (into directories it has). The
 // image the game reads stays one virtual RomFS: patched copies of its tables, the host files appended past its end.
 #include <dirent.h>
@@ -59,7 +59,7 @@ typedef struct { uint64_t off, size; char *path; uint32_t meta; } RomFile;
 // (voice_redirect), the HUD's layout (hud_letters_patch) and the overlay folder's replacements (mod: a mod's own table
 // already sizes those)
 typedef struct { const char *path; uint64_t grow; bool mod; } GrownFile;
-// A RomFS image the game reads and what Savage Wind changes in it: the game's own (base + update, extracted/romfs)
+// A RomFS image the game reads and what Rhoam changes in it: the game's own (base + update, extracted/romfs)
 // and each add-on content's (extracted/aoc<index>). Both get the same changes (voices, overlay folder,
 // ResourceSizeTable, HUD letters); the functions below work on R, the image being indexed.
 typedef struct {
@@ -864,7 +864,7 @@ static void inventory_layout_from_overlay(const char *host) {
 // second one, and those text panes use it. The patched layouts go at the end of the archive, the archive is
 // recompressed into Pack/Bootup.pack where it was (what follows it moves by a multiple of 0x2000, so every file keeps
 // its alignment) and the pack is served from memory; the archive's ResourceSizeTable entry grows with it.
-// SAVAGEWIND_NO_HUD_LETTERS=1: the game's letters.
+// RHOAM_NO_HUD_LETTERS=1: the game's letters.
 
 #define HUD_ICON_SCALE 1.5f
 
@@ -1099,7 +1099,7 @@ static void text_sheets_scan(void) {
 // Pa_SaveFile_00..05 and Pa_SaveFileHardMode_00, all in use with the downloadable content; an eighth, Pa_SaveFile_06 (a
 // copy of Pa_SaveFile_05, 40 down), reads Achievements in the menu language: its three text boxes hold it, as the game
 // sets the texts of the seven it knows only. The game makes its button like the others' (runtime/ui/game_options.mm
-// puts it above Options and has it open the Achievements page). ach: its text (UTF-16), NULL or SAVAGEWIND_NO_TITLE_ACH:
+// puts it above Options and has it open the Achievements page). ach: its text (UTF-16), NULL or RHOAM_NO_TITLE_ACH:
 // none.
 #define TITLE_FOOTER_UP 20.0f  // (the footer's line height: the version line's own step in Title_00_VerType)
 #define TITLE_ACH_PART "Pa_SaveFile_06"
@@ -1216,7 +1216,7 @@ static void title_footer_patch(const uint8_t *fmeta, uint64_t foff, uint64_t fsz
     int k = 0;
     while (k < R->rom_nfiles && strcmp(R->rom_files[k].path, pack_path)) k++;
     char host[1200];
-    if (k == R->rom_nfiles || getenv("SAVAGEWIND_NO_TITLE_FOOTER")) return;
+    if (k == R->rom_nfiles || getenv("RHOAM_NO_TITLE_FOOTER")) return;
     if (mods_find_file(R->ov_sub, pack_path, host, sizeof host, NULL, 0)) {
         LOG("[fs] title footer: a mod replaces %s, left as it is\n", pack_path);
         return;
@@ -1225,7 +1225,7 @@ static void title_footer_patch(const uint8_t *fmeta, uint64_t foff, uint64_t fsz
     snprintf(text, sizeof text, "Mods installed %d", mods_session_mod_count());
     uint16_t ach[16];
     int ach_n = 0;
-    if (!getenv("SAVAGEWIND_NO_TITLE_ACH")) {  // (UTF-8 to UTF-16: the Basic Multilingual Plane)
+    if (!getenv("RHOAM_NO_TITLE_ACH")) {  // (UTF-8 to UTF-16: the Basic Multilingual Plane)
         extern const char *rt_tr(const char *en);  // (runtime/ui/game_options.mm)
         for (const unsigned char *q = (const unsigned char *)rt_tr("Achievements"); *q && ach_n < 16;) {
             uint32_t ch = *q++;
@@ -1326,7 +1326,7 @@ static void hud_letters_patch(const uint8_t *fmeta, uint64_t foff, uint64_t fsz)
         node = sarc_find(pack, pn, "Layout/Common.sblarc", &pdoff, &ps, &pe);
     if (node >= 0) arc = yaz0_unpack(pack + pdoff + ps, pe - ps, &an);
     if (R == &images[0] && arc) inventory_layout_from_common(arc, an);
-    if (getenv("SAVAGEWIND_NO_HUD_LETTERS")) { free(pack), free(arc); return; }
+    if (getenv("RHOAM_NO_HUD_LETTERS")) { free(pack), free(arc); return; }
     const char *why = node < 0 ? "no Layout/Common.sblarc" : !arc ? "archive not readable" : NULL;
     int pos[4];
     glyphs_hud_positions(pos);
@@ -1408,7 +1408,7 @@ static void hud_letters_patch(const uint8_t *fmeta, uint64_t foff, uint64_t fsz)
 // off centre. Each font archive (Font/Font_*.sbfarc, Yaz0 over SARC) with External_00.bffnt gets those cells' widths
 // (CWDH: left, glyph width, advance) set to the letters'; same size unpacked, so the ResourceSizeTable stays.
 static void font_widths_patch(const uint8_t *fmeta, uint64_t foff, uint64_t fsz) {
-    if (getenv("SAVAGEWIND_NO_HUD_LETTERS")) return;
+    if (getenv("RHOAM_NO_HUD_LETTERS")) return;
     int done = 0, nf = 0;
     for (int k = 0; k < R->rom_nfiles && nf < 8; k++) {
         const char *p = R->rom_files[k].path;
@@ -1460,7 +1460,7 @@ static void font_widths_patch(const uint8_t *fmeta, uint64_t foff, uint64_t fsz)
     if (nf || done) LOG("[fs] HUD letters: %d font archive(s) with the letters' widths\n", done);
 }
 
-// (Savage Wind+) Video > Haze: the air's haze. BOTW's outdoor haze is its atmospheric scattering, set per climate in
+// (Rhoam+) Video > Haze: the air's haze. BOTW's outdoor haze is its atmospheric scattering, set per climate in
 // Pack/TitleBG.pack's WorldMgr/normal.bwinfo (AAMP, 20 climates): CalcMie and CalcRayleigh (the white and the blue of
 // the air: lower, clearer; at 0.6x the sky darkens and turns teal) and CalcSfParamNear (0 or below: the haze close by,
 // least at 0). The setting's share k of the game's haze gives those 0.7 + 0.3 k times theirs and k times the near one.
@@ -1504,9 +1504,9 @@ static void haze_walk_list(uint8_t *d, size_t n, size_t o, const uint32_t h[3], 
 }
 static void haze_patch(void) {
     int pct = g_settings.haze < HAZE_MIN ? HAZE_MIN : g_settings.haze > HAZE_MAX ? HAZE_MAX : g_settings.haze;
-    if (g_settings.haze_low >= 0 && g_settings.haze_low < HAZE_MIN) {  // (savagewind.ini's haze_low: the player's call, #915)
+    if (g_settings.haze_low >= 0 && g_settings.haze_low < HAZE_MIN) {  // (rhoam.ini's haze_low: the player's call, #915)
         pct = g_settings.haze_low;
-        LOG("[fs] haze: %d %% from savagewind.ini's haze_low (below the menu's %d %%)\n", pct, HAZE_MIN);
+        LOG("[fs] haze: %d %% from rhoam.ini's haze_low (below the menu's %d %%)\n", pct, HAZE_MIN);
     }
     if (pct == 100 || R != &images[0] || R->npatches >= 16) return;
     static const char pack_path[] = "Pack/TitleBG.pack", name[] = "WorldMgr/normal.bwinfo";
@@ -1548,8 +1548,8 @@ static void haze_patch(void) {
     int changed = 0;
     haze_walk_list(d, n, 0x30 + (size_t)pio, h, f, &changed, 0);
     if (!changed) { free(d); LOG("[fs] haze: no climate values found, the game's haze stays\n"); return; }
-    if (getenv("SAVAGEWIND_HAZE_DUMP")) {  // (tests) the patched file, to compare
-        FILE *df = fopen(getenv("SAVAGEWIND_HAZE_DUMP"), "wb");
+    if (getenv("RHOAM_HAZE_DUMP")) {  // (tests) the patched file, to compare
+        FILE *df = fopen(getenv("RHOAM_HAZE_DUMP"), "wb");
         if (df) fwrite(d, 1, n, df), fclose(df);
     }
     R->patches[R->npatches++] = (Patch){at, n, d};
@@ -1755,11 +1755,11 @@ static void mod_grown(int i, const char *host, uint64_t host_size) {
 // temporary heap from a model's entry and allocates one node per material from it without checking for failure; in
 // the Gerudo desert (the Wasteland Tower save) a few models (FldObj_RuinStatueKnight_A-03) overflow it, and the
 // allocation returns NULL: "access violation: write at 0x8" about one load in five. 64 KB held for 20 loads in a row
-// (unpatched, a crash came within 7 loads each time); 256 KB held for 20. SAVAGEWIND_RSTB_MODEL_KB=n changes it, 0 leaves the table as it is.
+// (unpatched, a crash came within 7 loads each time); 256 KB held for 20. RHOAM_RSTB_MODEL_KB=n changes it, 0 leaves the table as it is.
 #define RSTB_MODEL_KB 64
 
 static uint32_t rstb_model_grow(void) {
-    const char *e = getenv("SAVAGEWIND_RSTB_MODEL_KB");
+    const char *e = getenv("RHOAM_RSTB_MODEL_KB");
     long kb = e && *e ? atol(e) : RSTB_MODEL_KB;
     return kb > 0 ? (uint32_t)kb << 10 : 0;
 }
@@ -1915,7 +1915,7 @@ static void rom_index(void) {
         R->ov_n++;
         R->ov_end = (R->ov_end + size + 0xF) & ~0xFull;
     }
-    // The title screen's version line shows System/Version.txt ("1.8.2") through "Ver.%s": it reads "Savage Wind
+    // The title screen's version line shows System/Version.txt ("1.8.2") through "Ver.%s": it reads "Rhoam
     // <major>.<minor>" instead (the "Ver." goes in fs_title_version_patch), unless the overlay folder replaces the
     // file. The game keeps that file's text in 16 bytes, so the whole version comes from rt_title_version_text where
     // the game code has that patch; this is what is left without it.
@@ -1928,8 +1928,8 @@ static void rom_index(void) {
         static char text[64];
         const char *v = rt_version(), *dot = strchr(v, '.');
         int n = dot ? (int)strcspn(dot + 1, ".-") + (int)(dot - v) + 1 : (int)strlen(v);  // (up to the second '.')
-        snprintf(text, sizeof text, "Savage Wind %.*s", n, v);
-        if (strlen(text) > 15) snprintf(text, sizeof text, "Savage Wind");
+        snprintf(text, sizeof text, "Rhoam %.*s", n, v);
+        if (strlen(text) > 15) snprintf(text, sizeof text, "Rhoam");
         meta_copy(fmeta, foff, fsz);
         uint64_t rel = R->ov_end - R->rom_data_off, size = strlen(text);
         memcpy(R->ov_meta + R->rom_files[i].meta + 8, &rel, 8);
@@ -1960,7 +1960,7 @@ static void rom_index(void) {
 }
 
 // The title screen's version line: main formats System/Version.txt with "Ver.%s" (title_version_format; 1.8.2
-// 0x71014b854e in the Ghidra project, read by FUN_7100d4b57c and FUN_7100d4bca0); "%s" leaves just "Savage Wind
+// 0x71014b854e in the Ghidra project, read by FUN_7100d4b57c and FUN_7100d4bca0); "%s" leaves just "Rhoam
 // <version>". Called once main is loaded; anything else at that address is left alone.
 void fs_title_version_patch(void) {
     char *fmt = (char *)(uintptr_t)g_site.title_version_format;
@@ -1969,14 +1969,14 @@ void fs_title_version_patch(void) {
 }
 
 // The version line's own text (tools/patches.py _title_version_text, where main loads System/Version.txt's for it):
-// "Savage Wind" and the whole version without -alpha.N / -beta.N, "Savage Wind 0.6.0". The game keeps Version.txt's
-// text in 16 bytes, which cut it to "Savage Wind 0.6". orig: the game's own, when there is nothing here.
+// "Rhoam" and the whole version without -alpha.N / -beta.N, "Rhoam 0.6.0". The game keeps Version.txt's
+// text in 16 bytes, which cut it to "Rhoam 0.6". orig: the game's own, when there is nothing here.
 uint64_t rt_title_version_text(uint64_t orig) {
     static char text[48];
     if (!text[0]) {
         extern const char *rt_version(void);  // (runtime/ui/launcher.mm)
         const char *v = rt_version();
-        snprintf(text, sizeof text, "Savage Wind %.*s", (int)strcspn(v, "-+ "), v);
+        snprintf(text, sizeof text, "Rhoam %.*s", (int)strcspn(v, "-+ "), v);
     }
     return text[0] ? (uint64_t)(uintptr_t)text : orig;
 }
@@ -2136,7 +2136,7 @@ static void storage(Service *s, IpcReq *req, IpcResp *resp) {
             static const char *last;
             if (path && path != last) {
                 last = path;
-                if (getenv("SAVAGEWIND_LOG_FILES")) LOG("[fs] read aoc %s\n", path);
+                if (getenv("RHOAM_LOG_FILES")) LOG("[fs] read aoc %s\n", path);
                 game_place_on_read(path);
             }
             break;
@@ -2147,13 +2147,13 @@ static void storage(Service *s, IpcReq *req, IpcResp *resp) {
             if (path && path != last) {
                 last = path;
                 recent_files[atomic_load(&recent_n) & 7] = path, atomic_fetch_add(&recent_n, 1);
-                if (getenv("SAVAGEWIND_LOG_FILES")) LOG("[fs] read %s\n", path);
+                if (getenv("RHOAM_LOG_FILES")) LOG("[fs] read %s\n", path);
                 game_place_on_read(path);
             }
-            // SAVAGEWIND_LOG_STREAMS=1: every read of a stream's header (a .bfstm read from its start: the sound
+            // RHOAM_LOG_STREAMS=1: every read of a stream's header (a .bfstm read from its start: the sound
             // system opening it, once per playback of a BGM or other streamed sound)
             static int log_streams = -1;
-            if (log_streams < 0) log_streams = getenv("SAVAGEWIND_LOG_STREAMS") ? 1 : 0;
+            if (log_streams < 0) log_streams = getenv("RHOAM_LOG_STREAMS") ? 1 : 0;
             size_t pl = path && log_streams ? strlen(path) : 0;
             if (pl > 6 && !strcmp(path + pl - 6, ".bfstm") && romfs_file_start(off) == off)
                 LOG("[fs] stream %s (%.2f s)\n", path, plat_now_ns() / 1e9);
@@ -2266,7 +2266,7 @@ static void save_written(const char *path) {
         if (!access(g, F_OK)) ach_game_wrote(g);
     }
 }
-// (test only) runtime/services/test_warp.c: game_data.sav read with some values rewritten (SAVAGEWIND_TEST_WARP...)
+// (test only) runtime/services/test_warp.c: game_data.sav read with some values rewritten (RHOAM_TEST_WARP...)
 bool test_warp_active(void);
 void test_warp_patch(uint8_t *data, uint64_t size);
 typedef struct { DIR *d; char path[1024]; int mode; } HostDir;
@@ -2515,8 +2515,8 @@ static void filesystem(Service *s, IpcReq *req, IpcResp *resp) {
     HostFs *fs = s->state;
     char p[2048], p2[2048];
     host_path(fs, in_path(req, 0), p, sizeof p);
-    static int log_saves = -1;  // SAVAGEWIND_LOG_SAVES=1: what the game creates, deletes and renames in its save folder
-    if (log_saves < 0) log_saves = getenv("SAVAGEWIND_LOG_SAVES") && strcmp(getenv("SAVAGEWIND_LOG_SAVES"), "0");
+    static int log_saves = -1;  // RHOAM_LOG_SAVES=1: what the game creates, deletes and renames in its save folder
+    if (log_saves < 0) log_saves = getenv("RHOAM_LOG_SAVES") && strcmp(getenv("RHOAM_LOG_SAVES"), "0");
     if (log_saves && (req->cmd <= 6 || req->cmd == 13)) {
         static const char *const what[] = {"create", "delete", "mkdir", "rmdir", "rmdir -r", "rename", "rename dir"};
         if (req->cmd == 5 || req->cmd == 6) host_path(fs, in_path(req, 1), p2, sizeof p2);
@@ -2627,7 +2627,7 @@ static void filesystem(Service *s, IpcReq *req, IpcResp *resp) {
 
 static Service *open_host_fs(const char *sub) {
     HostFs *fs = calloc(1, sizeof *fs);
-    g_save_dir = sp_session_save_dir();  // SAVAGEWIND_SAVE_DIR (test runs use a scratch copy), else the active save profile
+    g_save_dir = sp_session_save_dir();  // RHOAM_SAVE_DIR (test runs use a scratch copy), else the active save profile
     snprintf(fs->root, sizeof fs->root, "%s/%s", g_save_dir, sub);
     char cmd[1200];
     snprintf(cmd, sizeof cmd, "%s", fs->root);

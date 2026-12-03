@@ -23,10 +23,10 @@
 #include <unistd.h>
 #include <fcntl.h>
 
-#define REPO "Revivedx/SavageWindRecomp"
+#define REPO "Altureus/RhoamRecomp"
 #define FEED_URL "https://api.github.com/repos/" REPO "/releases?per_page=30"
 #define DOWNLOAD_PREFIX "https://github.com/" REPO "/releases/download/"
-#define HEALTH_EXIT 73  // savagewind --update-health (runtime/main.c)
+#define HEALTH_EXIT 73  // rhoam --update-health (runtime/main.c)
 
 #if defined(__x86_64__)
 #define ASSET_SUFFIX "-x86_64.AppImage"
@@ -136,12 +136,12 @@ static bool curl_problem(int rc, UpdateProblem *p) {
     switch (rc) {
         case 127:
             return fail(p, "no_curl", "curl is not installed",
-                        "Savage Wind uses your system's curl program to download updates and could not find it. Install "
+                        "Rhoam uses your system's curl program to download updates and could not find it. Install "
                         "curl with your distribution's package manager, or get the new AppImage from the project's "
                         "GitHub releases page.");
         case 6:
             return fail(p, "no_internet", "No internet connection",
-                        "Savage Wind could not find GitHub, where the updates are. Check that this device is connected "
+                        "Rhoam could not find GitHub, where the updates are. Check that this device is connected "
                         "to the internet and try again. You can keep playing the version you have.");
         case 5:
             return fail(p, "proxy", "The proxy settings don't work",
@@ -207,7 +207,7 @@ static bool http_problem(long code, const char *headers, UpdateProblem *p) {
     if (code >= 500)
         return fail(p, "github_down", "GitHub is having problems",
                     "GitHub answered with an error of its own (HTTP %ld). Nothing is wrong on your side: try again in a few minutes.", code);
-    return fail(p, "bad_response", "GitHub sent an unexpected answer", "Savage Wind received HTTP %ld. Try again later.", code);
+    return fail(p, "bad_response", "GitHub sent an unexpected answer", "Rhoam received HTTP %ld. Try again later.", code);
 }
 
 static char *read_text(const char *path, size_t max, size_t *out_n) {
@@ -235,7 +235,7 @@ bool appimage_find_update(const char *work, const char *current, UcRelease *out,
     snprintf(body, sizeof body, "%s/update-feed.json", work);
     snprintf(headers, sizeof headers, "%s/update-feed.headers", work);
     snprintf(code_f, sizeof code_f, "%s/update-feed.code", work);
-    char *const argv[] = {"curl", "-sS", "-L", "--connect-timeout", "15", "--max-time", "45", "-A", "SavageWind-SWUpdate",
+    char *const argv[] = {"curl", "-sS", "-L", "--connect-timeout", "15", "--max-time", "45", "-A", "Rhoam-SWUpdate",
                           "-H", "Accept: application/vnd.github+json", "-D", headers, "-o", body, "-w", "%{http_code}",
                           (char *)feed_url(), NULL};
     int rc = run(argv, code_f, 60, true, NULL, 0, 0, NULL, 0, 0);
@@ -263,7 +263,7 @@ bool appimage_find_update(const char *work, const char *current, UcRelease *out,
                                    strncmp(out->sig_url, DOWNLOAD_PREFIX, sizeof DOWNLOAD_PREFIX - 1))) {
                     *available = false;
                     ok = fail(p, "bad_response", "GitHub sent an unexpected answer",
-                              "The download address is not where Savage Wind's releases are. Nothing was downloaded.");
+                              "The download address is not where Rhoam's releases are. Nothing was downloaded.");
                 }
 #endif
             }
@@ -308,7 +308,7 @@ static bool download(const UcRelease *r, const char *part, volatile float *progr
         if (have > r->zip_size) remove(part), have = 0;
         if (have == r->zip_size) return true;
         char *const argv[] = {"curl", "-sS", "-L", "--fail", "-C", "-", "--connect-timeout", "15", "--speed-limit", "1024",
-                              "--speed-time", "45", "-A", "SavageWind-SWUpdate", "-o", (char *)part, (char *)r->zip_url, NULL};
+                              "--speed-time", "45", "-A", "Rhoam-SWUpdate", "-o", (char *)part, (char *)r->zip_url, NULL};
         int rc = run(argv, NULL, 0, true, part, 0, r->zip_size, progress, 0.0f, 0.8f);
         if (!rc && file_size(part) == r->zip_size) return true;
         if (rc == 33) {  // (the server can't continue from there: from the start)
@@ -337,7 +337,7 @@ bool appimage_install(const char *work, const UcRelease *r, volatile float *prog
     snprintf(sigf, sizeof sigf, "%s/update.sig", work);
     snprintf(old, sizeof old, "%s.old", self);
     if (access(dir, W_OK))
-        return fail(p, "read_only", "Savage Wind can't write in this folder",
+        return fail(p, "read_only", "Rhoam can't write in this folder",
                     "The system does not allow writing in:\n%s\n\nMove the AppImage somewhere in your home folder and try again.", dir);
     struct statvfs vfs;
     if (statvfs(dir, &vfs) == 0) {
@@ -372,7 +372,7 @@ bool appimage_install(const char *work, const UcRelease *r, volatile float *prog
         from_earlier = false;
     }
     *progress = 0.85f;
-    char *const sig_argv[] = {"curl", "-sS", "-L", "--fail", "--connect-timeout", "15", "--max-time", "45", "-A", "SavageWind-SWUpdate",
+    char *const sig_argv[] = {"curl", "-sS", "-L", "--fail", "--connect-timeout", "15", "--max-time", "45", "-A", "Rhoam-SWUpdate",
                               "-o", sigf, (char *)r->sig_url, NULL};
     int rc = run(sig_argv, NULL, 60, true, NULL, 0, 0, NULL, 0, 0);
     if (rc) {
@@ -391,7 +391,7 @@ bool appimage_install(const char *work, const UcRelease *r, volatile float *prog
     if (!sig_read || !signature_ok(hash, sig)) {
         remove(part);
         return fail(p, "bad_signature", "This update did not pass the security check",
-                    "The download is not signed by the Savage Wind team, so it was deleted and NOT installed. Do not look for "
+                    "The download is not signed by the Rhoam team, so it was deleted and NOT installed. Do not look for "
                     "this file elsewhere. Please report this on the project's GitHub page.");
     }
     fprintf(stderr, "[update] signature ok, sha256 %s\n", hex);
@@ -484,6 +484,6 @@ void appimage_relaunch(UpdateProblem *p) {
     int e = errno;
     free(env);
     fail(p, "relaunch", "The new version is installed but could not be started",
-         "Reason: %s. Close this window and start Savage Wind again.", strerror(e));
+         "Reason: %s. Close this window and start Rhoam again.", strerror(e));
 }
 #endif

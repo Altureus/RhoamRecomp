@@ -1,5 +1,6 @@
 MIT License
 
+Copyright (c) 2026 Altureus and the Rhoam Recomp contributors
 Copyright (c) 2026 Revivedx and the Savage Wind Recomp contributors
 Copyright (c) 2026 Peiikai (LAS Recomp, on which this project is built)
 
@@ -21,6 +22,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-This license covers Savage Wind Recomp's own code and LAS Recomp's code it contains. It does not cover
+This license covers Rhoam Recomp's own code and the Savage Wind Recomp and LAS Recomp code it contains. It does not cover
 The Legend of Zelda: Breath of the Wild or any other Nintendo property (including the code generated from a
 user's copy of the game), nor the third-party components in third_party/, which keep their own licenses.

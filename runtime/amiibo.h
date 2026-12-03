@@ -1,6 +1,6 @@
 // amiibo without figures (runtime/amiibo.c; the reader: runtime/services/nfp.c). The game's NFC reader (nfp:user)
 // reads the player's own figure dumps (.bin, NTAG215) from <data>/amiibo (made on first use; its folders are the
-// series). The figure chosen in Savage Wind's options (the amiibo tab, settings amiibo_reader) is on the reader when
+// series). The figure chosen in Rhoam's options (the amiibo tab, settings amiibo_reader) is on the reader when
 // the game looks for a figure (the amiibo rune): the game's own scan, animation and drops, no window over the game.
 // With the player's amiibo keys there too (key_retail.bin) it also reads what a figure holds: whether it was set up,
 // its nickname and its game data (Wolf Link's hearts). Nothing of a figure, nor any key, is shipped.

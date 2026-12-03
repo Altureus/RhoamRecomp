@@ -21,7 +21,7 @@ constexpr BindingRowLayout binding_row_layout() {
 // Widened to hold the longer label box; the row stays centred (x -300..300).
 constexpr float binding_row_plate_width = 600.f;
 
-// Uniform scale for the Key bindings column header text panes (overridable via SAVAGEWIND_HEADER_SCALE).
+// Uniform scale for the Key bindings column header text panes (overridable via RHOAM_HEADER_SCALE).
 constexpr float binding_row_header_scale = 0.85f;
 
 // Vertical offset of the header text from the header row's centre (layout units, negative = lower, closer to row 1).

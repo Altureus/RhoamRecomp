@@ -1,8 +1,8 @@
-// Savage Wind in the Steam library (runtime/steam_shortcuts.c): two non-Steam game entries, "Savage Wind" (straight
-// into the game, --game) and "Savage Wind Configuration" (--config), written into each Steam user's shortcuts.vdf.
+// Rhoam in the Steam library (runtime/steam_shortcuts.c): two non-Steam game entries, "Rhoam" (straight
+// into the game, --game) and "Rhoam Configuration" (--config), written into each Steam user's shortcuts.vdf.
 // Steam keeps that file in memory and writes it back when it closes, so Steam is closed first and started again after.
 // Entries that are already there (by name) are pointed at this copy instead of added twice; nothing else is changed,
-// and the file before is kept as shortcuts.vdf.savagewind-backup.
+// and the file before is kept as shortcuts.vdf.rhoam-backup.
 #pragma once
 #include <stdbool.h>
 #include <stddef.h>
@@ -31,7 +31,7 @@ uint32_t steam_shortcut_appid(const char *exe, const char *name);
 
 // Everything: find Steam, close it, write, start it again. Runs for a while (waits for Steam): call it on a thread.
 // true: message says what was done; false: why not, for the player.
-bool steam_add_savage_wind(char *message, size_t message_size);
+bool steam_add_rhoam(char *message, size_t message_size);
 bool steam_supported(void);  // a release that can add itself (the Windows folder or an AppImage)
 
 #ifdef __cplusplus

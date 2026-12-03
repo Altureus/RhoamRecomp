@@ -1,5 +1,5 @@
 // Ray tracing, phase 0 (docs/research/ray-tracing.md): what an acceleration structure of BOTW's scene would hold.
-// Measurement only, SAVAGEWIND_RT_SPIKE=<frames between samples> (1: 240). Every period, two consecutive presented
+// Measurement only, RHOAM_RT_SPIKE=<frames between samples> (1: 240). Every period, two consecutive presented
 // frames' scene and shadow draws are recorded (exec.c rt_spike_hook) and compared: how much geometry there is, how much
 // of it is the same mesh with the same vertex shader inputs as a frame before (a bottom-level structure built once),
 // and how much changes (skinned, instanced, displaced by a texture). Throwaway instrumentation: not for main.
@@ -18,7 +18,7 @@ static int period = -1;
 
 int rt_spike_period(void) {
     if (period < 0) {
-        const char *e = getenv("SAVAGEWIND_RT_SPIKE");
+        const char *e = getenv("RHOAM_RT_SPIKE");
         period = e ? atoi(e) : 0;
         if (period == 1) period = 240;
     }

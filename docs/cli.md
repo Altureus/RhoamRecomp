@@ -1,7 +1,7 @@
 # Command line
 
-`savagewind <command>` does what the start screen and Savage Wind Configuration do, without a window, so scripts
-and other launchers can drive Savage Wind. `savagewind help` lists the commands and `savagewind help <command>`
+`rhoam <command>` does what the start screen and Rhoam Configuration do, without a window, so scripts
+and other launchers can drive Rhoam. `rhoam help` lists the commands and `rhoam help <command>`
 explains one. A first argument that isn't a command keeps its old meaning (the game files folder), and `--play`
 (`--skip-launcher` / `--no-launcher`), `--config` and the other flags work as before.
 
@@ -12,16 +12,16 @@ explains one. A first argument that isn't a command keeps its old meaning (the g
 | `status` | Whether the game files are ready, their version, the main build ID and the DLC. | 0 ready |
 | `verify` | Every check in full: the files and their version, every RomFS file and byte, the movies, the game code, and the DLC read through. | 0 all fine |
 | `delete --yes` | Deletes the game files and the game code built from them. Never the saves, settings or shaders. | 0 deleted, or nothing to delete |
-| `settings [list \| get <key> \| set <key> <value>]` | The settings in `savagewind.ini`. A value Savage Wind doesn't take is refused, and the file stays as it was. Changes apply at the next start. | 0 done |
-| `launch-options [list \| available [--all] \| set <NAME> [<value>] \| remove <NAME> \| clear]` (`flags`) | The launch options (Settings > Launch options). The ones Savage Wind reserves for itself are refused with the reason. | 0 done |
+| `settings [list \| get <key> \| set <key> <value>]` | The settings in `rhoam.ini`. A value Rhoam doesn't take is refused, and the file stays as it was. Changes apply at the next start. | 0 done |
+| `launch-options [list \| available [--all] \| set <NAME> [<value>] \| remove <NAME> \| clear]` (`flags`) | The launch options (Settings > Launch options). The ones Rhoam reserves for itself are refused with the reason. | 0 done |
 | `saves [list \| backups \| backup \| use <p> \| create <p> \| restore <backup> --yes]` | Save profiles and backups. `restore` never deletes: the current saves move into the backups first, as a new dated backup. It's refused while the game runs. | 0 done |
 | `paths` | Where the data root, game files, settings, launch options, saves, backups, log and shader cache are. | 0 |
 | `shaders` | Whether the shaders are precompiled, how many, when, and whether for this version and driver. | 0 |
 | `precompile-shaders` | Precompiles every shader. | 0 done |
 | `update` | Asks SW Update whether there's a newer release (releases only). It doesn't install it: Configuration does. | 0 checked |
-| `log [--follow \| --previous]` | Prints `savagewind.log` (or the run before's), or follows it. | 0 |
-| `config` | Opens Savage Wind Configuration. | |
-| `add-to-steam` | Adds Savage Wind to Steam as a non-Steam game. | 0 added |
+| `log [--follow \| --previous]` | Prints `rhoam.log` (or the run before's), or follows it. | 0 |
+| `config` | Opens Rhoam Configuration. | |
+| `add-to-steam` | Adds Rhoam to Steam as a non-Steam game. | 0 added |
 | `completion bash \| zsh \| fish` | Prints a shell completion script. | 0 |
 | `help [<command>]`, `version` | | 0 |
 
@@ -30,7 +30,7 @@ Usage mistakes (a missing `--yes`, an unknown subcommand) exit with 2.
 ## Output
 
 A command writes its own output to stdout, in plain lines (setup's progress messages are in the menu language). The
-log keeps the detail. A command adds to `savagewind.log` instead of starting a new one, so the game's last log
+log keeps the detail. A command adds to `rhoam.log` instead of starting a new one, so the game's last log
 stays. In a terminal the log isn't echoed while a command runs: `--verbose` shows it. `run` and `config` start as
 usual.
 
@@ -59,7 +59,7 @@ or change files.
 `status --json`:
 
 ```
-{"ready":true,"problem":"","game_files":"extracted","version":"1.9.0","main_build_id":"cd57b23fa4bbad65","dlc":"ready","savage_wind":"0.5.3-alpha.5"}
+{"ready":true,"problem":"","game_files":"extracted","version":"1.9.0","main_build_id":"cd57b23fa4bbad65","dlc":"ready","rhoam":"0.5.3-alpha.5"}
 ```
 
 `verify --json`:
@@ -68,7 +68,7 @@ or change files.
 {"ok":true,"version":"1.9.0","files":"","romfs":"","movies":true,"game_code":true,"dlc":"ready","dlc_problem":""}
 ```
 
-`SAVAGEWIND_DATA_ROOT` chooses the data root, as it always has.
+`RHOAM_DATA_ROOT` chooses the data root, as it always has.
 
 ## Testing
 

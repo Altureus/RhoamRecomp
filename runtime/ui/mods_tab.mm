@@ -226,23 +226,23 @@ void mods_tab_draw(bool in_game, bool *want_restart) {
             tr("Override folder: %s\n\nThis folder loads at top priority ahead of enabled mods. Edit or remove it "
                "in Prelaunch > Launch options (or your environment)."),
             env_dir);
-        opt_action("SAVAGEWIND_ROMFS_OVERLAY", "Active", env_desc.c_str(), false);
+        opt_action("RHOAM_ROMFS_OVERLAY", "Active", env_desc.c_str(), false);
     }
 
     opt_section("Mods");
-    // (what Savage Wind takes on for mods and what it doesn't: always the first row)
+    // (what Rhoam takes on for mods and what it doesn't: always the first row)
     opt_disable_next();
     opt_action("About mods", "",
-               "Mods are made by other people, not by Savage Wind. We don't check, test or support them, and we aren't "
+               "Mods are made by other people, not by Rhoam. We don't check, test or support them, and we aren't "
                "responsible for what they do, including if they break the game or your saves. Back up your saves "
                "before trying one, and turn mods off before reporting a bug: a report of a bug a mod causes is closed right "
-               "away. Savage Wind releases never include mods; "
-               "in the future we may suggest some we've found to play well with Savage Wind.",
+               "away. Rhoam releases never include mods; "
+               "in the future we may suggest some we've found to play well with Rhoam.",
                true);
     if (g_list.count == 0 && swmm.empty()) {
         opt_disable_next();
         opt_action("No mods installed", "",
-                   "Put mod folders in the mods folder next to Savage Wind.\n\nSupported layouts:\n"
+                   "Put mod folders in the mods folder next to Rhoam.\n\nSupported layouts:\n"
                    "- mods/<name>/romfs/Actor/... (or Pack, System, etc.)\n- mods/<name>/Actor/... directly\n\n"
                    "Use Open mods folder below, then Refresh mod list.",
                    true);
@@ -311,7 +311,7 @@ void mods_tab_draw(bool in_game, bool *want_restart) {
             size_t cut = std::min(name.find(" ("), name.find(" ["));  // ("Linkle Mod 1.0.1 (packaged, Switch) [...]")
             if (cut != std::string::npos) name.resize(cut);
             std::string desc = swmm[i] + "\n\n" +
-                               tr("Turned on in SWMM+, which deployed it for Savage Wind: Play loads it. To turn it off or "
+                               tr("Turned on in SWMM+, which deployed it for Rhoam: Play loads it. To turn it off or "
                                   "change it, open SWMM+.");
             ImGui::PushID((int)i);
             if (!g_settings.swmm_mods) opt_disable_next();

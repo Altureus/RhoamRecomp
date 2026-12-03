@@ -29,7 +29,7 @@
 // reactive mask 0x82 (blended draws of other archives - post effects, lights, shadows - are full-screen or not in
 // those passes). Logged motion keys are taken as they are. Their libraries are built like the others' (a motion
 // vertex shader's pipeline layout has the push constants: stage_layouts, from the translation's ShaderInfo.mvec).
-// SAVAGEWIND_PRECOMPILE_NO_MVEC=1: none of them.
+// RHOAM_PRECOMPILE_NO_MVEC=1: none of them.
 #include <SDL3/SDL_cpuinfo.h>
 #include <SDL3/SDL_timer.h>
 #include <pthread.h>
@@ -107,7 +107,7 @@ static void *worker(void *arg) {
 
 // Memory: RADV takes up to ~1.3 GB to compile the largest fragment shaders (41 KB of Maxwell code), and a thread per
 // core on the largest at once went past 9.5 GB on a 14 GB laptop (Radeon 660M, 12 threads; at 7 GB the kernel killed
-// it). So each compile reserves an estimate from a budget (a quarter of the RAM; SAVAGEWIND_PRECOMPILE_MEM_MB) and a
+// it). So each compile reserves an estimate from a budget (a quarter of the RAM; RHOAM_PRECOMPILE_MEM_MB) and a
 // thread takes the largest pair left when it fits, else the smallest: the large ones don't end up alone at the end.
 // glibc keeps what the driver frees in each thread's arena (7.1 GB at the end of a quarter of the shaders, 2.7 GB
 // trimmed after the large ones): malloc_trim after those.
@@ -193,11 +193,11 @@ static void *pipe_worker(void *arg) {
 // 21502 of 21503 for good (#359), and Esc could not stop it either - it waited for that thread. So when no compile has
 // finished for PIPE_STALL_S seconds, or setup is stopped, the compiles still running are logged (their shaders) and
 // left to the driver: their threads are detached and the work they can still touch (w) is kept, never freed. Returns
-// whether any was left. SAVAGEWIND_PRECOMPILE_STALL_S=<seconds> (180).
+// whether any was left. RHOAM_PRECOMPILE_STALL_S=<seconds> (180).
 #define PIPE_STALL_S 180
 static bool pipe_watch(Work *w, pthread_t *th, int nt) {
     static int stall_s = -1;
-    if (stall_s < 0) { const char *e = getenv("SAVAGEWIND_PRECOMPILE_STALL_S"); stall_s = e && atoi(e) > 0 ? atoi(e) : PIPE_STALL_S; }
+    if (stall_s < 0) { const char *e = getenv("RHOAM_PRECOMPILE_STALL_S"); stall_s = e && atoi(e) > 0 ? atoi(e) : PIPE_STALL_S; }
     int last = atomic_load(&w->p->done);
     uint64_t last_t = SDL_GetTicksNS();
     for (;;) {
@@ -354,7 +354,7 @@ static int add_mvec_jobs(Jobs *J, const SaSet *set) {
 // ---- the pipeline seed: vk_pipelines.seed, the pipeline list of a playthrough in a form any install can use.
 // The list (exec.c) names shaders by translation id, which depends on the translator build and is unknown until the
 // shader is translated here; the seed names them by the hash of their binary (shader_code_hash, as the shader key
-// log does) and the key, with the pipeline's fixed state as the list holds it. `savagewind --export-pipeline-seed
+// log does) and the key, with the pipeline's fixed state as the list holds it. `rhoam --export-pipeline-seed
 // <file>` writes one from this install's list (a developer's, after playing through the game); the precompilation
 // reads the one in the data root or next to the executable (a shipped file): its keys join the translations to make,
 // and at the end its records join the list, so a fresh install's first boot pre-warms every pipeline the playthrough
@@ -636,7 +636,7 @@ bool shader_precompile_run(ShaderPrecompile *p, const char *romfs) {
     int nseed = 0, nseed_keys = 0;
     uint8_t *seed = seed_find(seed_path, sizeof seed_path) ? seed_read(seed_path, &nseed, &seed_why) : NULL;
     if (seed) nseed_keys = seed_add_jobs(&J, &set, seed, nseed);
-    int nmvec = getenv("SAVAGEWIND_PRECOMPILE_NO_MVEC") ? 0 : add_mvec_jobs(&J, &set);
+    int nmvec = getenv("RHOAM_PRECOMPILE_NO_MVEC") ? 0 : add_mvec_jobs(&J, &set);
     Job *jobs = J.jobs;
     int njobs = J.n;
     free(J.set);
@@ -665,11 +665,11 @@ bool shader_precompile_run(ShaderPrecompile *p, const char *romfs) {
     // into the pipeline cache: the compute pipelines (their whole state is known: the group size); with graphics
     // pipeline libraries (exec.c), every vertex and fragment shader's libraries, into a cache of their own
     // (cache/vk_precompiled.bin, device.c). Without them, whole pipelines only
-    // with SAVAGEWIND_PRECOMPILE_PIPELINES=1, one per program: those take ~0.85 GB of pipeline cache and help less
+    // with RHOAM_PRECOMPILE_PIPELINES=1, one per program: those take ~0.85 GB of pipeline cache and help less
     // (in a walk where the driver had seen nothing: 12.7 -> 8.4 s of compiles on the render thread), since a later
     // draw with other blending, target formats or write masks costs the driver much of a compile again.
-    bool graphics = !g_vk.gpl && getenv("SAVAGEWIND_PRECOMPILE_PIPELINES") != NULL;
-    if (g_vk.dev && !atomic_load(&p->cancel) && !getenv("SAVAGEWIND_PRECOMPILE_NO_PIPELINES")) {
+    bool graphics = !g_vk.gpl && getenv("RHOAM_PRECOMPILE_PIPELINES") != NULL;
+    if (g_vk.dev && !atomic_load(&p->cancel) && !getenv("RHOAM_PRECOMPILE_NO_PIPELINES")) {
         int *first = malloc(sizeof *first * (size_t)(set.nshaders ? set.nshaders : 1));  // shader -> its predicted job
         for (int i = 0; i < set.nshaders; i++) first[i] = -1;
         for (int i = 0; i < njobs; i++)
@@ -707,7 +707,7 @@ bool shader_precompile_run(ShaderPrecompile *p, const char *romfs) {
         pw->next_big = 0;
         pw->next_small = nu - 1;
         pw->used_mb = 0;
-        const char *mem = getenv("SAVAGEWIND_PRECOMPILE_MEM_MB");
+        const char *mem = getenv("RHOAM_PRECOMPILE_MEM_MB");
         pw->budget_mb = mem && atoll(mem) > 0 ? atoll(mem) : (int64_t)SDL_GetSystemRAM() / 4;
         pthread_mutex_init(&pw->lock, NULL);
         pthread_cond_init(&pw->cond, NULL);
