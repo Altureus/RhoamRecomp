@@ -194,7 +194,7 @@ const char *const k_aniso[] = {"Off", "2x", "4x", "8x", "16x"};  // (settings an
 const char *const k_tex_lod[] = {"Default", "Sharp", "Sharper", "Ultra"};  // (settings tex_lod_bias 0..3)
 const char *const k_grass_dist[] = {"Follow draw distance", "Potato", "Original", "Medium", "High"};
 // (shown with Potato first, the nearest: k_drawdist_order maps a row index to settings.h DRAWDIST_*)
-const char *const k_drawdist[] = {"Original", "High", "Savage", "Potato"};  // (settings.h DRAWDIST_*; the ini: medium, high)
+const char *const k_drawdist[] = {"Original", "High", "Extreme", "Potato"};  // (settings.h DRAWDIST_*; the ini: medium, high)
 const int k_drawdist_order[] = {DRAWDIST_POTATO, DRAWDIST_ORIGINAL, DRAWDIST_MEDIUM, DRAWDIST_HIGH};
 constexpr int k_haze[] = HAZE_CHOICES;
 // Accessibility > Weapon wear: percent of the game's wear, a name and the factor shown beside it
@@ -212,7 +212,7 @@ static_assert(k_cvd_strength[9] == COLOUR_VISION_STRENGTH_DEFAULT);
 const char *const k_wear_name[] = {"Fairy", NULL, NULL, NULL, NULL, NULL, "Peter Pan", "Hylian", "Hero", "Master", "Legend", "Dude, are you ok?"};
 const char *const k_wear_times[] = {"0x", "0.12x", "0.17x", "0.2x", "0.25x", "0.33x", "0.5x", "1x", "1.5x", "2x", "2.5x", "3x"};  // percent (Video > Haze)
 // (shown with Potato first, the smallest: k_shadow_order maps a row index to settings.h SHADOW_*)
-const char *const k_shadow[] = {"Console (896)", "High (2048)", "Ultra (4096)", "Savage (8192)", "Potato (448)"};  // (SHADOW_*)
+const char *const k_shadow[] = {"Console (896)", "High (2048)", "Ultra (4096)", "Extreme (8192)", "Potato (448)"};  // (SHADOW_*)
 const int k_shadow_order[] = {SHADOW_POTATO, SHADOW_CONSOLE, SHADOW_HIGH, SHADOW_ULTRA, SHADOW_EXTREME};
 const char *const k_text[] = {"Off", "2x", "4x"};  // (sharper_text / 2)
 const char *const k_text_speed[TEXT_SPEED_COUNT] = {"Normal", "Fast", "Instant"};
@@ -416,7 +416,7 @@ void build_items(void) {
     // Video (fullscreen and the window size are applied by the window loop: menu.mm)
     // Graphics preset (settings.c k_gpreset): sets rows of the Advanced page; "Custom"
     // (settings matching no preset) is shown, never picked
-    Item gp = choice(P_VIDEO, "Graphics preset", "Potato: for weak PCs. Original: as on the console. High and Savage: further and sharper. RT: with ray tracing.",
+    Item gp = choice(P_VIDEO, "Graphics preset", "Potato: for weak PCs. Original: as on the console. High and Extreme: further and sharper. RT: with ray tracing.",
                      [](const Item &) { return graphics_preset_count() + 1; },
                      [](const Item &, int x) { return tr(x < graphics_preset_count() ? g_gpreset_names[graphics_preset_id(x)] : "Custom"); },
                      [](const Item &) {
@@ -1092,7 +1092,7 @@ void build_items(void) {
                        [](const Item &) { return (int)g_settings.async_shaders; },
                        [](const Item &, int x) { g_settings.async_shaders = x; }, 0));
     // shadow resolution (its own block)
-    v.push_back(choice(P_VIDEO_ADV, "Shadow resolution", "Sharper sun shadows. Savage can cut the frame rate to a third in forests, even on a fast GPU.",
+    v.push_back(choice(P_VIDEO_ADV, "Shadow resolution", "Sharper sun shadows. Extreme can cut the frame rate to a third in forests, even on a fast GPU.",
                        [](const Item &) { return N(k_shadow); }, [](const Item &, int x) { return tr(k_shadow[k_shadow_order[x]]); },
                        [](const Item &) {
                            for (int i = 0; i < SHADOW_COUNT; i++)

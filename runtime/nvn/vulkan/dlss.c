@@ -544,7 +544,7 @@ static void dlss_run(void *arg) {
 
 // NGX records into cb itself and may wait for the device: like FSR 3, the recorder thread makes the calls, in their
 // turn among the commands queued before. Draining the recorder and calling NGX on the queue thread instead cost that
-// thread, where it limits the frame rate, the whole recorder backlog each frame (RTX 3060, 1080p Savage: DLSS 3-6 fps
+// thread, where it limits the frame rate, the whole recorder backlog each frame (RTX 3060, 1080p Extreme: DLSS 3-6 fps
 // under FSR 3). Whether it worked is known a frame late: a failure leaves this frame's output undefined and the
 // caller falls back from the next one.
 bool vk_dlss_apply(VkCommandBuffer cb, TexBackend *color, TexBackend *depth, TexBackend *motion, TexBackend *bias,
