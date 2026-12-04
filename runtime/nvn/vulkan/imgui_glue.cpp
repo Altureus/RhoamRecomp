@@ -55,7 +55,7 @@ extern "C" void vk_imgui_backend_shutdown(void) {
 
 // A static RGBA8 image for ImGui (the start screen's picture, runtime/ui/splash.mm). Returns the ImTextureID; 0 when it
 // couldn't be made. vk_imgui_texture_free gives it back (before the backend shuts down: its descriptor is the backend's).
-struct ImGuiTex { uint64_t id; VkImage img; VkImageView view; VmaAllocation mem; };
+struct ImGuiTex { uint64_t id; VkImage img; VkImageView view; VmaAllocation mem; int w, h; };
 static std::vector<ImGuiTex> g_textures;
 
 extern "C" uint64_t vk_imgui_texture_rgba(const void *rgba, int w, int h) {
@@ -91,8 +91,28 @@ extern "C" uint64_t vk_imgui_texture_rgba(const void *rgba, int w, int h) {
     if (vkCreateImageView(g_vk.dev, &vi, NULL, &view) != VK_SUCCESS) return 0;
     uint64_t id = (uint64_t)ImGui_ImplVulkan_AddTexture(vk_default_sampler(true), view, VK_IMAGE_LAYOUT_GENERAL);
     if (!id) { vkDestroyImageView(g_vk.dev, view, NULL); return 0; }  // (no descriptor left: rare, the image is left)
-    g_textures.push_back({id, img, view, mem});
+    g_textures.push_back({id, img, view, mem, w, h});
     return id;
+}
+
+// New pixels for a texture made above, of its size (a video's frames: runtime/ui/splash.mm). The copy goes into the
+// pending submission's upload commands, before its draws; the caller makes sure no earlier submission can still read
+// the texture (vk_wait_seq). false: no such texture, or another size.
+extern "C" bool vk_imgui_texture_update(uint64_t id, const void *rgba, int w, int h) {
+    for (const ImGuiTex &t : g_textures) {
+        if (t.id != id) continue;
+        if (t.w != w || t.h != h) return false;
+        VkCommandBuffer cb = vk_upload_cmd();
+        VkSpan s = vk_transient_copy(rgba, (uint64_t)w * h * 4, 16);
+        VkBufferImageCopy rg = {};
+        rg.bufferOffset = s.off;
+        rg.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        rg.imageExtent = {(uint32_t)w, (uint32_t)h, 1};
+        rec_CmdCopyBufferToImage(cb, s.buf, t.img, VK_IMAGE_LAYOUT_GENERAL, 1, &rg);
+        rec_drain();  // (as above: ImGui records into the frame's buffer next)
+        return true;
+    }
+    return false;
 }
 
 extern "C" void vk_imgui_texture_free(uint64_t id) {
