@@ -332,11 +332,11 @@ float draw_distance_factor(void);  // the setting's factor on the game's distanc
 // Video > Graphics preset: the Advanced options' draw distance, shadows, bloom, depth of field, dynamic resolution,
 // anisotropic filtering, anti-aliasing, the game's FXAA, upscaler, asynchronous shaders and render scale at once
 // (settings.c k_gpreset). Potato: for weak PCs, the effects off; Original: as on the console (the defaults); High;
-// Savage. Console RT, High RT, Savage RT: Original, High and Savage with ray tracing, offered only on a graphics card
+// Extreme. Console RT, High RT, Extreme RT: Original, High and Extreme with ray tracing, offered only on a graphics card
 // that has it (nvn/vulkan/raytrace.h rtr_supported). PC Handheld: only on one (settings_handheld), taken by itself the
 // first time the game starts there.
-enum { GPRESET_POTATO, GPRESET_ORIGINAL, GPRESET_HIGH, GPRESET_SAVAGE, GPRESET_CONSOLE_RT, GPRESET_HIGH_RT,
-       GPRESET_SAVAGE_RT, GPRESET_HANDHELD, GPRESET_COUNT };
+enum { GPRESET_POTATO, GPRESET_ORIGINAL, GPRESET_HIGH, GPRESET_EXTREME, GPRESET_CONSOLE_RT, GPRESET_HIGH_RT,
+       GPRESET_EXTREME_RT, GPRESET_HANDHELD, GPRESET_COUNT };
 extern const char *const g_gpreset_names[GPRESET_COUNT];
 int graphics_preset_current(void);  // the offered preset the settings match, or -1 (Custom)
 void graphics_preset_apply(int preset);
