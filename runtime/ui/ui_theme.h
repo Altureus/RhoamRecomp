@@ -109,11 +109,23 @@ struct UiImage {
 UiImage ui_wordmark(void);
 UiImage ui_image(const char *file);  // (another of these pictures: docs/media/<file>, shipped beside the program)
 void ui_wordmark_free(void);         // (all of this context's pictures)
+// The name's pictures (docs/media/wordmark*.png) are in Savage Wind's title lettering, Chequered Ink's The Wild Breath
+// of Zelda (docs/third-party.md). Its capitals hang below the line, so the small capitals are 0.60 of a picture's
+// height, their middle 0.40 from its top. A header's wordmark: 15.2 units of small capitals, as tall as the earlier
+// placeholder lettering's (user), their middle on the header's.
+#define UI_WORDMARK_SMALL_CAPS 0.60f
+#define UI_WORDMARK_MIDDLE 0.40f
+inline float ui_wordmark_header_h(float u) { return 15.2f * u / UI_WORDMARK_SMALL_CAPS; }
 // A subtitle beside the wordmark drawn at wordmark_at, wordmark_h tall: the picture file (the same lettering, e.g.
-// "Configuration": docs/media/wordmark_config.png) on the wordmark's baseline in col; without it, text in the body font
+// "Configuration": docs/media/wordmark_config.png) level with the wordmark's small capitals, in col; without it, text
+// in the body font
 void ui_draw_subtitle(ImDrawList *dl, ImVec2 wordmark_at, float wordmark_h, const char *file, const char *text, ImU32 col);
-// The wordmark h tall at p (shadow: a soft shadow under it, over a picture)
-void ui_draw_wordmark(ImDrawList *dl, ImVec2 p, float h, bool shadow);
+// The wordmark h tall at p (shadow: a soft shadow under it, over a picture). file: another picture of the name to draw
+// instead when there is one (Configuration's Home banner: wordmark_banner.png, a size for it)
+void ui_draw_wordmark(ImDrawList *dl, ImVec2 p, float h, bool shadow, const char *file = nullptr);
+// A soft shadow of the picture tex for a picture drawn at p, size big: down and right of it, col's alpha for each of
+// the 17 faint copies it is made of (9: ~45 % dark inside)
+void ui_draw_soft_shadow(ImDrawList *dl, ImTextureID tex, ImVec2 p, ImVec2 size, ImU32 col);
 
 // ---- widgets (all sized in layout units u)
 // A button: kind 0 secondary (dark), 1 primary (accent), 2 danger (red outline); icon (or NULL) before the label.

@@ -189,21 +189,24 @@ void ui_wordmark_free(void) {
 
 void ui_draw_subtitle(ImDrawList *dl, ImVec2 wordmark_at, float wordmark_h, const char *file, const char *text, ImU32 col) {
     UiImage wm = ui_wordmark(), sub = file && *file ? ui_image(file) : UiImage();
-    float x = wordmark_at.x + (wm.tex ? wordmark_h * wm.w / wm.h : 120 * wordmark_h / 20) + wordmark_h * 0.45f;
-    if (!wm.tex || !sub.tex) {  // (no pictures: the text in the body font, centred on the wordmark)
+    // after a gap of 0.6 of the small capitals' height, level with their middle
+    float x = wordmark_at.x + (wm.tex ? wordmark_h * wm.w / wm.h : 120 * wordmark_h / 20) +
+              wordmark_h * UI_WORDMARK_SMALL_CAPS * 0.6f;
+    float mid = wordmark_at.y + wordmark_h * UI_WORDMARK_MIDDLE;
+    if (!wm.tex || !sub.tex) {  // (no pictures: the text in the body font)
         float fs = ImGui::GetFontSize() * 13 / 14;
-        dl->AddText(ImGui::GetFont(), fs, ImVec2(x, wordmark_at.y + (wordmark_h - fs) * 0.5f), col, text);
+        dl->AddText(ImGui::GetFont(), fs, ImVec2(x, mid - fs * 0.5f), col, text);
         return;
     }
-    // the same lettering at 0.7 of the wordmark's size, centred on its capitals (both pictures are cropped at the
-    // capitals' top; the wordmark's foot is its W's tail, ~2 % below the baseline). (On the baseline it sat low: user)
-    float k = wordmark_h / wm.h, h = sub.h * k * 0.7f, mid = wordmark_at.y + wordmark_h * 0.975f * 0.5f;
-    float w = h * sub.w / sub.h;
-    dl->AddImage(sub.tex, ImVec2(x, mid - h * 0.5f), ImVec2(x + w, mid + h * 0.5f), ImVec2(0, 0), ImVec2(1, 1), col);
+    // the same lettering at 0.7 of the wordmark's size (the pictures are drawn at one scale); "Configuration"'s C hangs
+    // below the line as the wordmark's R does, so its small capitals' middle is 0.33 from its picture's top
+    float k = wordmark_h / wm.h, h = sub.h * k * 0.7f, w = h * sub.w / sub.h, y = mid - h * 0.333f;
+    dl->AddImage(sub.tex, ImVec2(x, y), ImVec2(x + w, y + h), ImVec2(0, 0), ImVec2(1, 1), col);
 }
 
-void ui_draw_wordmark(ImDrawList *dl, ImVec2 p, float h, bool shadow) {
-    UiImage wm = ui_wordmark();
+void ui_draw_wordmark(ImDrawList *dl, ImVec2 p, float h, bool shadow, const char *file) {
+    UiImage wm = file ? ui_image(file) : UiImage();
+    if (!wm.tex) wm = ui_wordmark();
     if (!wm.tex) {  // (no picture: the name in the bold font)
         ImFont *f = ImGui::GetFont();
         if (shadow) dl->AddText(f, h, ImVec2(p.x + h * 0.04f, p.y + h * 0.06f), IM_COL32(0, 10, 20, 150), "Rhoam");
@@ -211,13 +214,22 @@ void ui_draw_wordmark(ImDrawList *dl, ImVec2 p, float h, bool shadow) {
         return;
     }
     float w = h * wm.w / wm.h;
-    if (shadow)  // a soft shadow: the picture in black, a few times, a little apart
-        for (int i = 0; i < 6; i++) {
-            float a = (float)i / 6 * 6.2831853f, r = h * 0.05f;
-            ImVec2 o(p.x + cosf(a) * r + h * 0.03f, p.y + sinf(a) * r + h * 0.07f);
-            dl->AddImage(wm.tex, o, ImVec2(o.x + w, o.y + h), ImVec2(0, 0), ImVec2(1, 1), IM_COL32(0, 8, 18, 46));
-        }
+    if (shadow) ui_draw_soft_shadow(dl, wm.tex, p, ImVec2(w, h), IM_COL32(0, 10, 20, 9));
     dl->AddImage(wm.tex, p, ImVec2(p.x + w, p.y + h));
+}
+
+void ui_draw_soft_shadow(ImDrawList *dl, ImTextureID tex, ImVec2 p, ImVec2 size, ImU32 col) {
+    // the picture in col, very faint, down and right as the text's shadow above, there and on two small rings around
+    // it: its edge fades out over ~5 % of the height (six stronger copies further apart showed as two shadows under
+    // the sharp lettering; one sharp copy was harsh: user)
+    float h = size.y;
+    ImVec2 c(p.x + h * 0.04f, p.y + h * 0.06f);
+    for (int ring = 0; ring < 3; ring++)
+        for (int i = 0, n = ring ? 8 : 1; i < n; i++) {
+            float a = (i + ring * 0.5f) / n * 6.2831853f, r = h * 0.012f * ring;
+            ImVec2 o(c.x + cosf(a) * r, c.y + sinf(a) * r);
+            dl->AddImage(tex, o, ImVec2(o.x + size.x, o.y + h), ImVec2(0, 0), ImVec2(1, 1), col);
+        }
 }
 
 // ---- widgets
