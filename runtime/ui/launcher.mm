@@ -2483,6 +2483,7 @@ extern "C" void launcher_run(const char *root, int mode) {
     g_pad_ab_swapped = bind_ab_swapped();  // (also when the start screen opens on Settings)
     while (!play) {
         menu_apply_window_requests(win);  // (the Video tab's Fullscreen)
+        winsize_config_track(win);        // (its size and maximised state, kept for the next start)
         if (g_files_deleted) {  // (Settings > Prelaunch deleted them)
             g_files_deleted = false;
             status = check_game_files(g_root);
@@ -2494,7 +2495,10 @@ extern "C" void launcher_run(const char *root, int mode) {
         while (SDL_PollEvent(&e)) {
             if (page == SETTINGS && bind_capture_event(&e)) continue;  // (waiting for a new binding: controls_ui.mm)
             if (!launcher_pad_event(e)) ImGui_ImplSDL3_ProcessEvent(&e);
-            if (e.type == SDL_EVENT_QUIT) exit(0);
+            if (e.type == SDL_EVENT_QUIT) {  // (the window closed: saved as with Quit, the window's size too)
+                settings_save();
+                exit(0);
+            }
             if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
                 pthread_mutex_lock(&g_lock);
                 bool b = g_busy;

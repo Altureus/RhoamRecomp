@@ -335,18 +335,36 @@ void winsize_refresh(void *win) {
     refresh_display(win ? SDL_GetDisplayForWindow((SDL_Window *)win) : target_display());
 }
 
-// Rhoam Configuration (runtime/ui/launcher.mm) is always a window, never fullscreen: 1280 x 800 points, at most
-// 90 % of the display's usable area, never smaller than 960 x 600 (or the display). The game's own Video settings
+// Rhoam Configuration (runtime/ui/launcher.mm) is always a window, never fullscreen. It opens as it was last left
+// (g_settings.config_w / config_h / config_maximised, kept by winsize_config_track and saved in rhoam.ini): that size,
+// maximised again if it was; the first time 1280 x 800 points, at most 90 % of the display's usable area. Never
+// smaller than 960 x 600 points (or the display), never bigger than its usable area. On Windows SDL's window sizes
+// are pixels, so these are times the display's Scale (Settings > Display): 2240 x 1400 at 175 %, the same part of the
+// screen as 1280 x 800 at 100 % (its text follows the window's size: ui_unit). The game's own Video settings
 // (fullscreen, size, monitor) apply once Play is pressed (winsize_config_mode(false), then winsize_apply).
 static bool g_config_mode;
-void winsize_config_mode(bool on) { g_config_mode = on; }
+static bool g_config_opened;  // (config mode just turned on: the next winsize_apply sets the window as it was left)
+void winsize_config_mode(bool on) {
+    if (on && !g_config_mode) g_config_opened = true;
+    g_config_mode = on;
+}
 bool winsize_config_active(void) { return g_config_mode; }
 void winsize_config_size(unsigned display, int *w, int *h, int *min_w, int *min_h) {
     int cw = 1280, ch = 800, mw = 960, mh = 600;
+#ifdef _WIN32
+    float scale = display ? SDL_GetDisplayContentScale((SDL_DisplayID)display) : 0;  // (1.75: 175 %; 0: not known)
+    if (scale > 1.0f && scale <= 4.0f) {
+        cw = (int)lroundf(cw * scale), ch = (int)lroundf(ch * scale);
+        mw = (int)lroundf(mw * scale), mh = (int)lroundf(mh * scale);
+    }
+#endif
+    bool kept = g_settings.config_w > 0 && g_settings.config_h > 0;  // (the size it was left at: SDL's size, not scaled)
+    if (kept) cw = g_settings.config_w, ch = g_settings.config_h;
     SDL_Rect u;
     if (display && SDL_GetDisplayUsableBounds((SDL_DisplayID)display, &u) && u.w > 0 && u.h > 0) {
-        if (cw > u.w * 9 / 10) cw = u.w * 9 / 10;
-        if (ch > u.h * 9 / 10) ch = u.h * 9 / 10;
+        int fit_w = kept ? u.w : u.w * 9 / 10, fit_h = kept ? u.h : u.h * 9 / 10;
+        if (cw > fit_w) cw = fit_w;
+        if (ch > fit_h) ch = fit_h;
         if (mw > u.w) mw = u.w;
         if (mh > u.h) mh = u.h;
     }
@@ -363,20 +381,40 @@ static void config_window(SDL_Window *w) {
         SDL_SetWindowFullscreen(w, false);
         SDL_SyncWindow(w);
     }
-    if (SDL_GetWindowFlags(w) & SDL_WINDOW_MAXIMIZED) SDL_RestoreWindow(w);
     int cw, ch, mw, mh;
     winsize_config_size(d, &cw, &ch, &mw, &mh);
     SDL_SetWindowMinimumSize(w, mw, mh);
+    bool maximised = (SDL_GetWindowFlags(w) & SDL_WINDOW_MAXIMIZED) != 0;
     int now_w = 0, now_h = 0;
     SDL_GetWindowSize(w, &now_w, &now_h);
-    static SDL_Window *sized;  // (sized once per window: the player's own resizing stays)
-    if (sized != w || now_w < mw || now_h < mh) {
+    // (set as it was left when Configuration opens - also back from the game, whose window it was; after that the
+    // player's own resizing and maximising stay, through Video changes too)
+    if (g_config_opened || (!maximised && (now_w < mw || now_h < mh))) {
+        bool want_max = g_config_opened && g_settings.config_maximised;
+        g_config_opened = false;
+        if (maximised) {
+            SDL_RestoreWindow(w);
+            SDL_SyncWindow(w);
+        }
         SDL_SetWindowSize(w, cw, ch);
         if (d) SDL_SetWindowPosition(w, (int)SDL_WINDOWPOS_CENTERED_DISPLAY(d), (int)SDL_WINDOWPOS_CENTERED_DISPLAY(d));
+        if (want_max) SDL_MaximizeWindow(w);  // (a hidden window: maximised when it is shown)
         SDL_SyncWindow(w);
-        sized = w;
-        LOG("[window] Configuration: a %dx%d window (at least %dx%d)\n", cw, ch, mw, mh);
+        LOG("[window] Configuration: a %dx%d window (at least %dx%d)%s\n", cw, ch, mw, mh, want_max ? ", maximised" : "");
     }
+}
+
+void winsize_config_track(void *win) {
+    SDL_Window *w = (SDL_Window *)win;
+    static int test = -1;  // (test windows keep theirs: config_window leaves them as they are)
+    if (test < 0) test = getenv("RHOAM_WINDOW") != NULL;
+    if (!g_config_mode || !w || test) return;
+    SDL_WindowFlags f = SDL_GetWindowFlags(w);
+    if (f & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED | SDL_WINDOW_FULLSCREEN)) return;
+    g_settings.config_maximised = (f & SDL_WINDOW_MAXIMIZED) != 0;
+    int ww = 0, wh = 0;  // (maximised: the size it had before stays, the one it goes back to)
+    if (!g_settings.config_maximised && SDL_GetWindowSize(w, &ww, &wh) && ww > 0 && wh > 0)
+        g_settings.config_w = ww, g_settings.config_h = wh;
 }
 
 void winsize_apply(void *win) {

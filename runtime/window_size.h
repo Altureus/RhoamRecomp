@@ -46,6 +46,9 @@ unsigned winsize_start_display(void);
 // Rhoam Configuration's window (runtime/ui/launcher.mm): while on, winsize_apply makes the window a window of
 // Configuration's size, never fullscreen, whatever Video says; off (Play), the next winsize_apply puts the game's back.
 // winsize_config_size: that size in points on a display (0: no display known), and the smallest it may be resized to.
+// winsize_config_track (main thread, each frame while it is up): its size and maximised state as the player leaves
+// them, into g_settings (rhoam.ini config_window with the next settings_save), so that it opens so the next time.
 void winsize_config_mode(bool on);
 bool winsize_config_active(void);
 void winsize_config_size(unsigned display, int *w, int *h, int *min_w, int *min_h);
+void winsize_config_track(void *sdl_window);

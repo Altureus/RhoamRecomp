@@ -441,6 +441,13 @@ void settings_load(void) {
             if (sscanf(val, "%dx%d", &w, &h) == 2 && w >= 320 && h >= 200 && w <= 16384 && h <= 16384)
                 g_settings.window_w = w, g_settings.window_h = h;
         }
+        else if (!strcmp(key, "config_window")) {  // (WxH in points, or default; then "maximised" if it was)
+            int w = 0, h = 0;
+            g_settings.config_w = g_settings.config_h = 0;
+            if (sscanf(val, "%dx%d", &w, &h) == 2 && w >= 320 && h >= 200 && w <= 16384 && h <= 16384)
+                g_settings.config_w = w, g_settings.config_h = h;
+            g_settings.config_maximised = strstr(val, "maximi") != NULL;  // (maximised / maximized)
+        }
         else if (!strcmp(key, "antialias"))  // ("fxaa": SMAA now; "taa": Vulkan only)
             g_settings.antialias = !strcmp(val, "off") ? AA_OFF : !strcmp(val, "taa") ? AA_TAA_OR_SMAA : AA_SMAA;
         else if (!strcmp(key, "render_scale")) {  // (percent: 50, 75, 100, 125, 150, 200)
@@ -886,6 +893,11 @@ bool settings_save_to(const char *path) {
         fprintf(f, "window_size = %dx%d\n", g_settings.window_w, g_settings.window_h);
     else
         fprintf(f, "window_size = default\n");
+    const char *cmax = g_settings.config_maximised ? " maximised" : "";
+    if (g_settings.config_w > 0 && g_settings.config_h > 0)
+        fprintf(f, "config_window = %dx%d%s\n", g_settings.config_w, g_settings.config_h, cmax);
+    else
+        fprintf(f, "config_window = default%s\n", cmax);
     if (g_settings.fps_display)
         fprintf(f, "frame_rate = display\n");
     else if (g_settings.fps_limit > 0)
