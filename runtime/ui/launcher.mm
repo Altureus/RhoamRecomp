@@ -2248,13 +2248,10 @@ extern "C" void boot_splash_draw(void *cmd, uint32_t w, uint32_t h, float alpha)
             bg->PathLineTo(c);
             bg->PathFillConvex(IM_COL32(4, 10, 6, (int)fminf(a, 255)));
         }
-        float w = ds.x * 0.30f, h = w * wm.h / wm.w;
+        // its small capitals 4.7 % of the width tall, as the earlier placeholder lettering's were (user)
+        float h = ds.x * 0.047f / UI_WORDMARK_SMALL_CAPS, w = h * wm.w / wm.h;
         ImVec2 p(ds.x - w - ds.x * 0.025f, ds.y - h - ds.y * 0.04f);
-        for (int i = 0; i < 6; i++) {  // (its shadow, as ui_draw_wordmark's)
-            float a = (float)i / 6 * 6.2831853f, r = h * 0.05f;
-            ImVec2 o(p.x + cosf(a) * r + h * 0.03f, p.y + sinf(a) * r + h * 0.07f);
-            bg->AddImage(wm.tex, o, ImVec2(o.x + w, o.y + h), ImVec2(0, 0), ImVec2(1, 1), IM_COL32(0, 8, 4, 46));
-        }
+        ui_draw_soft_shadow(bg, wm.tex, p, ImVec2(w, h), IM_COL32(0, 8, 4, 9));
         bg->AddImage(wm.tex, p, ImVec2(p.x + w, p.y + h), ImVec2(0, 0), ImVec2(1, 1), IM_COL32(252, 244, 226, 255));
     } else {  // (no pictures: the name where the start screen had it, gold to orange)
         left_shade(bg, ds);
@@ -2483,6 +2480,7 @@ extern "C" void launcher_run(const char *root, int mode) {
     g_pad_ab_swapped = bind_ab_swapped();  // (also when the start screen opens on Settings)
     while (!play) {
         menu_apply_window_requests(win);  // (the Video tab's Fullscreen)
+        winsize_config_track(win);        // (its size and maximised state, kept for the next start)
         if (g_files_deleted) {  // (Settings > Prelaunch deleted them)
             g_files_deleted = false;
             status = check_game_files(g_root);
@@ -2494,7 +2492,10 @@ extern "C" void launcher_run(const char *root, int mode) {
         while (SDL_PollEvent(&e)) {
             if (page == SETTINGS && bind_capture_event(&e)) continue;  // (waiting for a new binding: controls_ui.mm)
             if (!launcher_pad_event(e)) ImGui_ImplSDL3_ProcessEvent(&e);
-            if (e.type == SDL_EVENT_QUIT) exit(0);
+            if (e.type == SDL_EVENT_QUIT) {  // (the window closed: saved as with Quit, the window's size too)
+                settings_save();
+                exit(0);
+            }
             if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
                 pthread_mutex_lock(&g_lock);
                 bool b = g_busy;
@@ -2621,8 +2622,8 @@ extern "C" void launcher_run(const char *root, int mode) {
             wdl->AddRectFilled(ImVec2(0, 0), ImVec2(ds.x, head), UI_BASE);
             wdl->AddRectFilled(ImVec2(0, ds.y - foot), ds, UI_BASE);
             {   // header: the wordmark, "Configuration", Help and Quit on the right
-                float wm_h = 20 * u, x = 16 * u;
-                ImVec2 wm_at(x, (head - wm_h) * 0.5f);
+                float wm_h = ui_wordmark_header_h(u), x = 16 * u;
+                ImVec2 wm_at(x, head * 0.5f - wm_h * UI_WORDMARK_MIDDLE);
                 ui_draw_wordmark(wdl, wm_at, wm_h, false);
                 // "Configuration" in the same lettering, smaller and dimmer (the program's name: not translated);
                 // the first setup's "Set up" in text
@@ -2673,8 +2674,12 @@ extern "C" void launcher_run(const char *root, int mode) {
                 ImVec2 hp = ImGui::GetCursorScreenPos();
                 float hh = fminf(w * 250 / 720, body_h * 0.3f);
                 splash_draw_rect(ImGui::GetWindowDrawList(), hp, ImVec2(w, hh), (float)ImGui::GetTime(), 10 * u, UI_PANEL);
-                float wmh = fminf(hh * 0.27f, 68 * u);
-                ui_draw_wordmark(ImGui::GetWindowDrawList(), ImVec2(hp.x + 22 * u, hp.y + hh - wmh - 16 * u), wmh, true);
+                float wmh = fminf(hh * 0.27f, 68 * u), foot = 16 * u;
+                // the name's picture at the banner's size (wordmark_banner.png), its small capitals as tall as the earlier
+                // placeholder lettering's (0.76 of its height; user), its capitals' tails ending 8 units up
+                if (ui_image("wordmark_banner.png").tex) wmh *= 0.76f / UI_WORDMARK_SMALL_CAPS, foot = 8 * u;
+                ui_draw_wordmark(ImGui::GetWindowDrawList(), ImVec2(hp.x + 22 * u, hp.y + hh - wmh - foot), wmh, true,
+                                 "wordmark_banner.png");
                 ImGui::Dummy(ImVec2(w, hh));
                 ImGui::Dummy(ImVec2(0, 8 * u));
                 ImGui::SetCursorPosX(x0);

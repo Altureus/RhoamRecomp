@@ -46,6 +46,7 @@ bool rt_is_link(const char *p);
 
 typedef struct SDL_Window SDL_Window;
 bool rt_user_splash(char *out, size_t n);  // the player's splash.jpg / .png in the data root, if any
+bool rt_user_splash_video(char *out, size_t n);  // the player's splash.mp4 / .webm / .mkv / .mov there, if any
 void rt_window_icon(SDL_Window *w);  // the shipped icon.png, if any
 
 #ifdef __cplusplus

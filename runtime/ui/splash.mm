@@ -26,8 +26,12 @@ void *ui_metal_device(void);
 #else
 uint64_t vk_imgui_texture_rgba(const void *rgba, int w, int h);  // runtime/nvn/vulkan/imgui_glue.cpp
 void vk_imgui_texture_free(uint64_t tex);
+bool vk_imgui_texture_update(uint64_t tex, const void *rgba, int w, int h);
+uint64_t vk_pending_seq(void);  // (runtime/nvn/vulkan/vk.h)
+void vk_wait_seq(uint64_t seq);
 #endif
 }
+#include "splash_video.h"
 
 // ------------------------------------------------------------------ the player's picture
 // splash.jpg / .png of the player's first; else, as Settings say (START_PICTURE_*), one of their own screenshots
@@ -197,10 +201,67 @@ static void load(bool own_default) {
     fprintf(stderr, "[splash] %s (%dx%d)%s\n", path, w, h, g_tex ? "" : ": no texture, using the drawn art");
 }
 
-void splash_load(void) { load(false); }
+// ------------------------------------------------------------------ the player's video (Configuration's Home banner)
+// splash.mp4 (rt_user_splash_video; runtime/splash_video.c decodes it) plays in the banner in place of the art or
+// picture, Vulkan only. Two textures of its size: a new frame goes into the one not shown, once every submission
+// before the pending one is done on the GPU (the one shown, the pending submission's, is never written).
+static SplashVideo *g_vid;
+static uint64_t g_vid_tex[2];
+static int g_vid_w, g_vid_h, g_vid_cur = -1;
+static uint64_t g_vid_serial;
+
+static void video_close(void) {
+    svid_close(g_vid);
+    g_vid = NULL;
+#ifndef SW_METAL
+    for (uint64_t &t : g_vid_tex)
+        if (t) vk_imgui_texture_free(t), t = 0;
+#endif
+    g_vid_cur = -1;
+}
+
+static void video_open(void) {
+#ifndef SW_METAL
+    char path[1100];
+    if (!rt_user_splash_video(path, sizeof path) || !(g_vid = svid_open(path, 2560))) return;
+    svid_size(g_vid, &g_vid_w, &g_vid_h);
+    std::vector<unsigned char> black((size_t)g_vid_w * g_vid_h * 4, 0);
+    for (size_t i = 3; i < black.size(); i += 4) black[i] = 255;
+    for (uint64_t &t : g_vid_tex) t = vk_imgui_texture_rgba(black.data(), g_vid_w, g_vid_h);
+    if (!g_vid_tex[0] || !g_vid_tex[1]) {
+        fprintf(stderr, "[splash] video: no texture for it (%dx%d): the banner as before\n", g_vid_w, g_vid_h);
+        video_close();
+        return;
+    }
+    g_vid_cur = -1, g_vid_serial = 0;
+#endif
+}
+
+// The video's newest frame as a texture (0: no frame yet, or no video)
+static ImTextureID video_texture(void) {
+#ifndef SW_METAL
+    if (!g_vid) return 0;
+    uint64_t serial = g_vid_serial;
+    if (const uint8_t *px = svid_frame_begin(g_vid, &serial)) {
+        int next = g_vid_cur < 0 ? 0 : 1 - g_vid_cur;
+        uint64_t pending = vk_pending_seq();
+        if (pending > 1) vk_wait_seq(pending - 1);  // (the frames that drew `next` are done)
+        if (vk_imgui_texture_update(g_vid_tex[next], px, g_vid_w, g_vid_h)) g_vid_cur = next, g_vid_serial = serial;
+        svid_frame_end(g_vid);
+    }
+    if (g_vid_cur >= 0) return (ImTextureID)g_vid_tex[g_vid_cur];
+#endif
+    return 0;
+}
+
+void splash_load(void) {
+    load(false);
+    video_open();  // (Configuration only: the boot picture stays a picture)
+}
 void splash_load_boot(void) { load(true); }
 
 void splash_unload(void) {
+    video_close();
     if (!g_tex) return;
 #ifdef SW_METAL
     g_mtl_tex = nil;
@@ -529,13 +590,16 @@ void splash_draw_rect(ImDrawList *dl, ImVec2 pos, ImVec2 size, float t, float ro
     oy = oy > 0 ? 0 : oy < size.y - virt.y ? size.y - virt.y : oy;
     dl->PushClipRect(pos, ImVec2(pos.x + size.x, pos.y + size.y), true);
     int v0 = dl->VtxBuffer.Size;
-    if (!g_tex) forest_art(dl, virt, t);
-    else {  // (the player's picture fills it, cropped to its shape)
-        float ia = (float)g_tex_w / g_tex_h, da = size.x / size.y;
+    ImTextureID tex = g_tex;
+    int tw = g_tex_w, th = g_tex_h;
+    if (ImTextureID vt = video_texture()) tex = vt, tw = g_vid_w, th = g_vid_h;  // (the player's video, playing)
+    if (!tex) forest_art(dl, virt, t);
+    else {  // (the player's video or picture fills it, cropped to its shape)
+        float ia = (float)tw / th, da = size.x / size.y;
         ImVec2 uv0(0, 0), uv1(1, 1);
         if (ia > da) uv0.x = (1 - da / ia) * 0.5f, uv1.x = 1 - uv0.x;
         else uv0.y = (1 - ia / da) * 0.5f, uv1.y = 1 - uv0.y;
-        dl->AddImage(g_tex, ImVec2(0, -oy), ImVec2(size.x, size.y - oy), uv0, uv1);
+        dl->AddImage(tex, ImVec2(0, -oy), ImVec2(size.x, size.y - oy), uv0, uv1);
     }
     for (int i = v0; i < dl->VtxBuffer.Size; i++) dl->VtxBuffer[i].pos.x += pos.x, dl->VtxBuffer[i].pos.y += pos.y + oy;
     if (rounding > 0)  // (the corners: a ring in the colour behind it, over the square corners)

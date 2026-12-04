@@ -209,6 +209,18 @@ bool rt_user_splash(char *out, size_t n) {
     return false;
 }
 
+// The player's own start screen video (runtime/splash_video.c, Configuration's Home banner): splash.mp4 / .webm /
+// .mkv / .mov in the data root, played silent and looping. Never shipped and never tracked either.
+bool rt_user_splash_video(char *out, size_t n) {
+    static const char *const names[] = {"splash.mp4", "splash.webm", "splash.mkv", "splash.mov"};
+    char p[1100];
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+        snprintf(p, sizeof p, "%s" SEP "%s", g_root, names[i]);
+        if (exists(p)) return (size_t)snprintf(out, n, "%s", p) < n;
+    }
+    return false;
+}
+
 // Window / Dock icon: icon.png shipped next to the exe or in the .app (none for a plain source build).
 void rt_window_icon(SDL_Window *w) {
     char p[1100];

@@ -3442,8 +3442,8 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
         dl->AddRectFilled(wp, ImVec2(wp.x + w, wp.y + head), UI_BASE, r, ImDrawFlags_RoundCornersTop);
         dl->AddRectFilled(ImVec2(wp.x, wp.y + h - foot), ImVec2(wp.x + w, wp.y + h), UI_BASE, r, ImDrawFlags_RoundCornersBottom);
         {   // header: the wordmark, "Settings", the close X
-            float wm_h = 20 * u;
-            ui_draw_wordmark(dl, ImVec2(wp.x + 16 * u, wp.y + (head - wm_h) * 0.5f), wm_h, false);
+            float wm_h = ui_wordmark_header_h(u);
+            ui_draw_wordmark(dl, ImVec2(wp.x + 16 * u, wp.y + head * 0.5f - wm_h * UI_WORDMARK_MIDDLE), wm_h, false);
             UiImage wm = ui_wordmark();
             float x = wp.x + 16 * u + (wm.tex ? wm_h * wm.w / wm.h : 120 * u) + 12 * u;
             float fs = ImGui::GetFontSize() * 13 / 14;

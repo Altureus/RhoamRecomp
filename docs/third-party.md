@@ -41,8 +41,10 @@
 - [Unicode Han Database (Unihan)](https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip) - the readings behind the
   menus' pinyin search, `kMandarin` of `Unihan_Readings.txt` (`runtime/pinyin_data.inc`, `tools/gen_pinyin_table.py`;
   Unicode License v3, `third_party/unihan/LICENSE.txt`).
-- The placeholder wordmarks (`docs/media/wordmark*.png`, `banner.png`) are set in
-  [DejaVu Serif](https://dejavu-fonts.github.io) Bold (Bitstream Vera license); no font file is bundled for them.
+- The wordmarks (`docs/media/wordmark*.png`) are set in Chequered Ink's
+  [The Wild Breath of Zelda](https://www.fontspace.com/the-wild-breath-of-zelda-font-f25653) (freeware: "free to use for
+  anything"), Savage Wind's title lettering; the placeholder `banner.png` in
+  [DejaVu Serif](https://dejavu-fonts.github.io) Bold (Bitstream Vera license). No font file is bundled for them.
 - Colour LUTs from [FreshLUTs](https://freshluts.com), CC0 1.0, renamed: "Rhoam" is
   [CINEMA 3](https://freshluts.com/luts/219) and "Dormant" is [CARIBE](https://freshluts.com/luts/217), both
   uploaded by Andy; "Ember" is [powerful cold](https://freshluts.com/luts/107), uploaded by sagi hershkovich

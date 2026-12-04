@@ -109,6 +109,10 @@ typedef struct {
     int display;
     char display_name[64];
     int window_w, window_h;  // Video > Window size, pixels (0: not chosen; runtime/window_size.c)
+    // Rhoam Configuration's window as it was last left (runtime/window_size.c winsize_config_track): its size in
+    // points when not maximised (0: its default size), and whether it was maximised
+    int config_w, config_h;
+    bool config_maximised;
     int upscaler;        // UPSCALE_*: Off (render at the window's size), or render smaller and scale up
     int upscale_quality; // UPQ_*: the upscaler's mode (how much smaller it renders)
     int antialias;       // AA_*: anti-aliasing of the game image before it is scaled to the window

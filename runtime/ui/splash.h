@@ -2,6 +2,8 @@
 // folder (or a screenshot or the latest save's, as Settings say), else Rhoam's art (a forest clearing with the
 // icon's sword in a stone, drawn, the grass moving). The boot picture, while the game starts, has Rhoam's own
 // picture instead of the art (default_splash.jpg, shipped beside the executable: a blurred, green-tinted field).
+// Configuration's Home banner plays the player's own video instead, when there is one (splash.mp4 / .webm / .mkv /
+// .mov in the data folder: runtime/splash_video.h), silent and looping.
 #pragma once
 #include "imgui.h"
 
