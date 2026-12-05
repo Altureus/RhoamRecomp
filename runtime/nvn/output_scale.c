@@ -46,7 +46,7 @@ bool xess_usable(void);     // (the context made, and not failed this run)
 // FSR 3 and FSR 4 upscaling were held back from 0.5.0 until the motion vectors left the render thread (recording them
 // there cost 1.2 ms a frame: RTX 3060, 1440p Quality, 130 fps native, 104 with FSR 3). Offered again since they are
 // worked out on a thread of their own (vulkan/mvec.c) and the shadow cascades follow the upscaler's factor
-// (shadow_map_size): same PC, Savage preset, 1440p, FSR 3 Quality over native at the Great Plateau 106 / 102,
+// (shadow_map_size): same PC, Extreme preset, 1440p, FSR 3 Quality over native at the Great Plateau 106 / 102,
 // Kakariko 106 / 88, Korok Forest 67 / 40. RHOAM_FSR3=0 hides them again (a settings file with fsr3 or fsr4 then
 // loads as FSR 1 with the same mode).
 bool fsr3_upscaler_enabled(void) {

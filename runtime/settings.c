@@ -1129,7 +1129,7 @@ bool settings_save_to(const char *path) {
 // tracing on. Original is also the defaults above. The effects (Video > Advanced: bloom, depth of field, ambient
 // occlusion, grass, lens flare, light shafts, lamp and torch light, tone mapper) are off in Potato, on in the rest.
 // Ray tracing: Console RT the cheapest (shadows and water reflections, 1 ray, half size, near), High RT about half
-// (with indirect light, 2 rays, medium distance), Savage RT all of it (8 rays, full size, far).
+// (with indirect light, 2 rays, medium distance), Extreme RT all of it (8 rays, full size, far).
 typedef struct {
     int draw_distance, shadow_res;
     bool bloom, depth_of_field, grass, lens_flare;
@@ -1146,36 +1146,36 @@ typedef struct {
                     UPQ_QUALITY, true, RSCALE_100, true, true, true, true, false
 #define GP_HIGH DRAWDIST_MEDIUM, SHADOW_HIGH, true, true, true, true, 3 /* 8x */, AA_SMAA, false, UPSCALE_DEFAULT, \
                 UPQ_QUALITY, false, RSCALE_125, true, true, true, true, false
-#define GP_SAVAGE DRAWDIST_HIGH, SHADOW_EXTREME, true, true, true, true, 4 /* 16x */, AA_TAA_OR_SMAA, false, UPSCALE_DEFAULT, \
+#define GP_EXTREME DRAWDIST_HIGH, SHADOW_EXTREME, true, true, true, true, 4 /* 16x */, AA_TAA_OR_SMAA, false, UPSCALE_DEFAULT, \
                   UPQ_QUALITY, false, RSCALE_100, true, true, true, true, true /* fixed high LOD */
 static const GPreset k_gpreset[GPRESET_COUNT] = {
     {DRAWDIST_POTATO, SHADOW_POTATO, false, false, false, false, 0, AA_OFF, true, UPSCALE_SPATIAL, UPQ_DYNAMIC, true,
      RSCALE_50, false, false, false, false, false, false},
     {GP_ORIGINAL, false},
     {GP_HIGH, false},
-    {GP_SAVAGE, false},
+    {GP_EXTREME, false},
     // (ray tracing: shadows, reflections, opaque, indirect, off-screen; samples 0..3 = 1..8 rays, half/full size,
     //  near/medium/far)
     {GP_ORIGINAL, true, true, true, false, false, false, 0, 0, 0},
     {GP_HIGH, true, true, true, false, true, false, 1, 0, 1},
-    {GP_SAVAGE, true, true, true, true, true, true, 3, 1, 2},
+    {GP_EXTREME, true, true, true, true, true, true, 3, 1, 2},
     {DRAWDIST_ORIGINAL, SHADOW_CONSOLE, true, true, true, true, 1 /* 2x */, AA_OFF, true, UPSCALE_SPATIAL, UPQ_ULTRA, true,
      RSCALE_100, true, true, true, true, false, false},
 };
 #undef GP_ORIGINAL
 #undef GP_HIGH
-#undef GP_SAVAGE
-const char *const g_gpreset_names[GPRESET_COUNT] = {"Potato", "Original", "High", "Savage", "Console RT", "High RT",
-                                                    "Savage RT", "PC Handheld"};
+#undef GP_EXTREME
+const char *const g_gpreset_names[GPRESET_COUNT] = {"Potato", "Original", "High", "Extreme", "Console RT", "High RT",
+                                                    "Extreme RT", "PC Handheld"};
 
 bool rtr_supported(void);  // (nvn/vulkan/raytrace.h: a graphics card with ray tracing)
 
 // The offered presets in their rows' order: the four, the ray-traced three on a card that has it, PC Handheld on one
 static int offered(int *out) {
     int n = 0;
-    for (int i = GPRESET_POTATO; i <= GPRESET_SAVAGE; i++) out[n++] = i;
+    for (int i = GPRESET_POTATO; i <= GPRESET_EXTREME; i++) out[n++] = i;
     if (rtr_supported())
-        for (int i = GPRESET_CONSOLE_RT; i <= GPRESET_SAVAGE_RT; i++) out[n++] = i;
+        for (int i = GPRESET_CONSOLE_RT; i <= GPRESET_EXTREME_RT; i++) out[n++] = i;
     if (settings_handheld()) out[n++] = GPRESET_HANDHELD;
     return n;
 }

@@ -67,14 +67,14 @@ int main(int argc, char **argv) {
     graphics_preset_apply(GPRESET_HIGH);
     assert(g_settings.grass && g_settings.lens_flare && graphics_preset_current() == GPRESET_HIGH);
     assert(g_settings.ambient_occlusion && g_settings.light_shafts && g_settings.local_lights && g_settings.tone_mapper);
-    // Savage: fixed high LOD, the window's size; Savage RT: the same with every ray-traced row at its most
-    graphics_preset_apply(GPRESET_SAVAGE);
+    // Extreme: fixed high LOD, the window's size; Extreme RT: the same with every ray-traced row at its most
+    graphics_preset_apply(GPRESET_EXTREME);
     assert(g_settings.fixed_lod && g_settings.render_scale == RSCALE_100 && !g_settings.rt);
-    assert(graphics_preset_current() == GPRESET_SAVAGE);
-    graphics_preset_apply(GPRESET_SAVAGE_RT);
+    assert(graphics_preset_current() == GPRESET_EXTREME);
+    graphics_preset_apply(GPRESET_EXTREME_RT);
     assert(g_settings.rt && g_settings.rt_opaque && g_settings.rt_indirect && g_settings.rt_offscreen &&
            g_settings.rt_samples == 3 && g_settings.rt_resolution == 1 && g_settings.rt_distance == 2 && g_settings.fixed_lod);
-    assert(graphics_preset_current() == GPRESET_SAVAGE_RT);
+    assert(graphics_preset_current() == GPRESET_EXTREME_RT);
     graphics_preset_apply(GPRESET_CONSOLE_RT);
     assert(g_settings.rt && !g_settings.rt_opaque && !g_settings.rt_indirect && g_settings.rt_samples == 0 &&
            g_settings.draw_distance == DRAWDIST_ORIGINAL && graphics_preset_current() == GPRESET_CONSOLE_RT);
@@ -84,7 +84,7 @@ int main(int argc, char **argv) {
     assert(graphics_preset_count() == 7 && graphics_preset_id(4) == GPRESET_CONSOLE_RT && graphics_preset_id(7) == -1);
     g_rt_card = false;
     // (without ray tracing on the card its rows count for nothing: Console RT reads as Original)
-    assert(graphics_preset_count() == 4 && graphics_preset_row(GPRESET_SAVAGE_RT) == -1 && graphics_preset_current() == GPRESET_ORIGINAL);
+    assert(graphics_preset_count() == 4 && graphics_preset_row(GPRESET_EXTREME_RT) == -1 && graphics_preset_current() == GPRESET_ORIGINAL);
     graphics_preset_apply(GPRESET_HIGH);
     assert(!g_settings.rt && graphics_preset_current() == GPRESET_HIGH);
     g_rt_card = true;

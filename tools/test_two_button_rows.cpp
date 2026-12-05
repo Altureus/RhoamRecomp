@@ -26,7 +26,7 @@ int graphics_preset_count(void) { abort(); }
 bool settings_handheld(void) { return false; }
 bool settings_steam_deck(void) { return false; }
 int fps_choices(const int **list) { static const int l[] = FPS_CHOICES; *list = l; return (int)(sizeof l / sizeof *l); }
-const char *const g_gpreset_names[GPRESET_COUNT] = {"Potato", "Original", "High", "Savage"};
+const char *const g_gpreset_names[GPRESET_COUNT] = {"Potato", "Original", "High", "Extreme"};
 const char *problem_report_make(void) { abort(); }
 void menu_request_window_apply(void) { abort(); }
 void winsize_name(WinSize, const char *, char *, int) { abort(); }

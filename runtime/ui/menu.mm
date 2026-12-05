@@ -830,7 +830,7 @@ static int vram_estimate_mb(void) {
     }
     float px = (rs / 100.0f) * up_scale;
     int rt_mb = (int)lroundf(260.0f * px * px);
-    static const int shadow_mb[SHADOW_COUNT] = {24, 45, 100, 400, 6};  // Console, High, Ultra, Extreme(Savage), Potato
+    static const int shadow_mb[SHADOW_COUNT] = {24, 45, 100, 400, 6};  // Console, High, Ultra, Extreme, Potato
     int sm = g_settings.shadow_res >= 0 && g_settings.shadow_res < SHADOW_COUNT ? shadow_mb[g_settings.shadow_res] : 24;
     int aa_mb = g_settings.antialias == AA_TAA ? 80 : g_settings.antialias == AA_SMAA ? 30 : 0;
     int fg_mb = g_settings.frame_gen ? 150 : 0;
@@ -896,8 +896,8 @@ static void tab_display(void) {
         if (opt_choice("Graphics preset", &cur, names, np + 1, graphics_preset_row(GPRESET_ORIGINAL),
                        "Sets the draw distance, shadows, upscaler, anti-aliasing, texture filtering and the Advanced "
                        "options at once. Potato: for weak PCs (nearer, smaller shadows, FSR 1, the effects off). "
-                       "Original: as on the console. High and Savage: further and sharper, for faster PCs. Console RT, "
-                       "High RT and Savage RT: the same with ray tracing, on graphics cards that have it (from the next "
+                       "Original: as on the console. High and Extreme: further and sharper, for faster PCs. Console RT, "
+                       "High RT and Extreme RT: the same with ray tracing, on graphics cards that have it (from the next "
                        "start).", false))
             graphics_preset_apply(graphics_preset_id(cur));
     }
@@ -1029,7 +1029,7 @@ static void tab_display(void) {
     }
     {   // Draw distance (runtime/draw_distance.c)
         // (Potato first, the nearest: order maps a row to DRAWDIST_*)
-        static const char *const names[DRAWDIST_COUNT] = {"Potato", "Original", "High", "Savage"};  // (ini: medium, high)
+        static const char *const names[DRAWDIST_COUNT] = {"Potato", "Original", "High", "Extreme"};  // (ini: medium, high)
         static const int order[DRAWDIST_COUNT] = {DRAWDIST_POTATO, DRAWDIST_ORIGINAL, DRAWDIST_MEDIUM, DRAWDIST_HIGH};
         int cur = 1;
         for (int i = 0; i < DRAWDIST_COUNT; i++)
@@ -1338,15 +1338,15 @@ static void tab_display(void) {
                "for theirs. Off: every draw waits for its shader, a short stutter the first time an effect appears.");
     // shadow resolution (its own block)
     // (Potato first, the smallest: order maps a row to SHADOW_*)
-    static const char *shadow[] = {"Potato (448)", "Console (896)", "High (2048)", "Ultra (4096)", "Savage (8192)"};
+    static const char *shadow[] = {"Potato (448)", "Console (896)", "High (2048)", "Ultra (4096)", "Extreme (8192)"};
     static const int shadow_order[SHADOW_COUNT] = {SHADOW_POTATO, SHADOW_CONSOLE, SHADOW_HIGH, SHADOW_ULTRA, SHADOW_EXTREME};
     int shadow_row = 1;
     for (int i = 0; i < SHADOW_COUNT; i++)
         if (shadow_order[i] == g_settings.shadow_res) shadow_row = i;
     opt_choice("Shadow resolution", &shadow_row, shadow, SHADOW_COUNT, 1,
                "The size of the maps the sun's shadows are drawn from. Console: the game's own, 896 x 896. High (2048), "
-               "Ultra (4096) and Savage (8192) give sharper shadow edges (Link, trees, buildings) for more GPU time "
-               "and video memory (Ultra: about 100 MB, Savage: about 400 MB). Savage is very heavy where there is a lot "
+               "Ultra (4096) and Extreme (8192) give sharper shadow edges (Link, trees, buildings) for more GPU time "
+               "and video memory (Ultra: about 100 MB, Extreme: about 400 MB). Extreme is very heavy where there is a lot "
                "of foliage: in a forest it can cut the frame rate to a third, even on a fast GPU. Ultra or lower suits "
                "most GPUs. Potato (448): softer edges, for weak GPUs.");
     g_settings.shadow_res = shadow_order[shadow_row];

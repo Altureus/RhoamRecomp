@@ -53,7 +53,7 @@ game.
 - Frame generation with AMD FSR 3 or NVIDIA DLSS (RTX 40 and newer; 3x and 4x on RTX 50)
 - Ray tracing (work in progress, off by default): traced sun shadows, reflections and indirect light, with RT
   presets, on graphics cards that have it
-- Graphics presets from Potato, below console quality, to Savage, far beyond it
+- Graphics presets from Potato, below console quality, to Extreme, far beyond it
 - Longer draw distance, sharper shadows, adjustable field of view, colour grading and HDR
 - Keyboard and mouse with real mouse camera, and any controller, gyro included (Steam Input, DSU servers, handhelds)
 - Button prompts that match your device
