@@ -300,19 +300,19 @@ void mods_tab_draw(bool in_game, bool *want_restart) {
     }
 
     if (!swmm.empty()) {  // (read only here: SWMM+ turns them on and off, and orders them)
-        opt_section("From SWMM+");
-        if (opt_toggle("Load SWMM+'s mods", &g_settings.swmm_mods, true,
-                       "On: Play loads the mods SWMM+ deployed, listed below. Off: the game starts without them, and SWMM+ "
-                       "keeps them. SWMM+ merges them into one folder, so here they go on or off together; one by one, "
-                       "in SWMM+."))
+        opt_section("From Rhoam Mod Manager");
+        if (opt_toggle("Load Rhoam Mod Manager's mods", &g_settings.swmm_mods, true,
+                       "On: Play loads the mods Rhoam Mod Manager deployed, listed below. Off: the game starts without them, and Rhoam Mod Manager "
+                       "keeps them. Rhoam Mod Manager merges them into one folder, so here they go on or off together; one by one, "
+                       "in Rhoam Mod Manager."))
             settings_save();
         for (size_t i = 0; i < swmm.size(); i++) {
             std::string name = swmm[i];
             size_t cut = std::min(name.find(" ("), name.find(" ["));  // ("Linkle Mod 1.0.1 (packaged, Switch) [...]")
             if (cut != std::string::npos) name.resize(cut);
             std::string desc = swmm[i] + "\n\n" +
-                               tr("Turned on in SWMM+, which deployed it for Rhoam: Play loads it. To turn it off or "
-                                  "change it, open SWMM+.");
+                               tr("Turned on in Rhoam Mod Manager, which deployed it for Rhoam: Play loads it. To turn it off or "
+                                  "change it, open Rhoam Mod Manager.");
             ImGui::PushID((int)i);
             if (!g_settings.swmm_mods) opt_disable_next();
             opt_action(fmt("#%d  %s", (int)i + 1, name.c_str()).c_str(), tr(g_settings.swmm_mods ? "On" : "Off"),

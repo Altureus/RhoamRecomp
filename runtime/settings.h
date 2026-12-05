@@ -67,6 +67,9 @@ enum { VSYNC_ON = 0, VSYNC_FAST = 1, VSYNC_ADAPTIVE = 2, VSYNC_OFF = 3, VSYNC_CO
 // Video > HDR: Auto presents in HDR10 while Windows HDR is on for the window's monitor, On always (where the display
 // takes it), Off never (an SDR picture, which Windows shows dim and dull while its HDR is on)
 enum { HDR_AUTO = 0, HDR_ON = 1, HDR_OFF = 2, HDR_COUNT };
+// Where Configuration and the F1 menu show their pages: a rail of icons at the side, tabs under the title, a dock
+// along the bottom (ui/ui_theme.h ui_nav)
+enum { MENU_LAYOUT_SIDE = 0, MENU_LAYOUT_TOP = 1, MENU_LAYOUT_BOTTOM = 2, MENU_LAYOUT_COUNT };
 enum { SPARSE_HEAP_AUTO = 0, SPARSE_HEAP_ON = 1, SPARSE_HEAP_OFF = 2, SPARSE_HEAP_COUNT };
 // Video > Scene copies (vulkan/exec.c resolve_feedback): on graphics cards without Vulkan feedback loops, how often the
 // copy of the 3D image that water, waterfalls, rain and glass refract is made again. Fast: once a frame for each effect
@@ -304,6 +307,7 @@ typedef struct {
     bool toggle_sprint;      // a sprint press while moving keeps sprinting until Link stops (hle/input.c, #1102)
     int menu_text_size;      // overlay text scale, percent (80..150, ui/menu.mm)
     bool menu_remember_pos;  // remember last focused option and scroll position when reopening the F1 overlay
+    int menu_layout;         // MENU_LAYOUT_*: where Configuration and the F1 menu show their pages
     int text_language;   // index in g_text_languages (runtime/language.h), 0: the host's
     int voice_language;  // index in g_voice_languages, 0: the text language's voices
     bool save_backups;   // Saves > Back up at each start: a copy of the save folder as the game starts (runtime/save_backup.c)

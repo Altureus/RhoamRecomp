@@ -14,3 +14,6 @@ void splash_draw(ImDrawList *dl, ImVec2 size, float time);
 // The same in a rectangle at pos (Configuration's Home banner), its corners rounded over the colour behind it
 void splash_draw_rect(ImDrawList *dl, ImVec2 pos, ImVec2 size, float time, float rounding, ImU32 behind);
 bool splash_is_user(void);  // the player's picture is shown (not Rhoam's own picture or art)
+// The width over the height of what splash_draw_rect shows of the player's own - their video, else their picture
+// (0: Rhoam's drawn art): the Home banner takes that shape
+float splash_user_aspect(void);
