@@ -284,7 +284,7 @@ static void notice_draw(const ImGuiIO &io, float scale) {
     float fs = 30 * scale, pad = 14 * scale;
     ImVec2 ts = f->CalcTextSizeA(fs, FLT_MAX, 0, g_notice);
     ImVec2 a(io.DisplaySize.x * 0.5f - ts.x * 0.5f - pad, 28 * scale), b(a.x + ts.x + 2 * pad, a.y + ts.y + pad);
-    dl->AddRectFilled(a, b, IM_COL32(0x13, 0x14, 0x17, 225), 8 * scale);
+    dl->AddRectFilled(a, b, (UI_PANEL & ~IM_COL32_A_MASK) | IM_COL32(0, 0, 0, 225), 8 * scale);
     dl->AddRect(a, b, UI_BORDER, 8 * scale, 0, 1.5f * scale);
     dl->AddText(f, fs, ImVec2(a.x + pad, a.y + pad * 0.5f), UI_TEXT, g_notice);
 }
@@ -1003,6 +1003,12 @@ static void tab_display(void) {
     }
     opt_toggle("Remember menu position", &g_settings.menu_remember_pos, false,
                "Keep the selected option and scroll position when reopening this F1 overlay.");
+    {   // Menu layout: where the pages are listed (runtime/ui/ui_theme.h ui_nav)
+        static const char *const names[MENU_LAYOUT_COUNT] = {"Side rail", "Top tabs", "Bottom dock"};
+        opt_choice("Menu layout", &g_settings.menu_layout, names, MENU_LAYOUT_COUNT, MENU_LAYOUT_SIDE,
+                   "Where Rhoam Configuration and this F1 menu list their pages: a rail of icons at the side, tabs "
+                   "under the title, or a dock along the bottom.");
+    }
     {   // Menu cursor speed
         static const int speeds[] = MENU_SPEED_CHOICES;
         enum { NV = sizeof speeds / sizeof speeds[0] };
@@ -3134,7 +3140,7 @@ static bool shell_body(float scale, bool in_game) {
         int step = ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false) || ImGui::IsKeyPressed(ImGuiKey_E, false) ? 1
                  : ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) || ImGui::IsKeyPressed(ImGuiKey_Q, false) ? -1 : 0;
         if (step) {
-            g_tab = ui_sidebar_step(pages, n, g_tab, step);
+            g_tab = ui_nav_step(pages, n, g_tab, step);
             if (side_focus) focus_page = g_tab;  // (the cursor goes along on the sidebar; in a page, the new page's)
             else enter = true;
         }
@@ -3148,16 +3154,24 @@ static bool shell_body(float scale, bool in_game) {
     if (g_restore_on_open) g_restore_on_open = false, enter = true;  // (Options: remember the position)
     static int focus_side_req = -999;
     if (focus_side_req != -999) focus_page = focus_side_req, focus_side_req = -999;
-    ImVec2 avail = ImGui::GetContentRegionAvail();
-    int before = g_tab;
+    // the pages' navigation where the player has it (Video > Menu layout), as Configuration's: a rail at the side,
+    // tabs above the page, or a dock under it (the window's foot then: its corners are the window's)
+    ImVec2 avail = ImGui::GetContentRegionAvail(), at = ImGui::GetCursorScreenPos();
+    int layout = g_settings.menu_layout;
+    float nav_t = ui_nav_size(layout, pages, n, u, layout == UI_NAV_SIDE ? avail.y : avail.x);
+    ImVec2 nav_at = at, nav_size(avail.x, nav_t), page_at = at, page_size(avail.x, avail.y - nav_t);
+    if (layout == UI_NAV_SIDE) nav_size = ImVec2(nav_t, avail.y), page_at.x += nav_t, page_size = ImVec2(avail.x - nav_t, avail.y);
+    else if (layout == UI_NAV_TOP) page_at.y += nav_t;
+    else nav_at.y += avail.y - nav_t;
     bool activated = false;
-    g_tab = ui_sidebar(pages, n, g_tab, u, ImVec2(176 * u, avail.y), &side_focus, focus_page, &activated);
+    ImGui::SetCursorScreenPos(nav_at);
+    g_tab = ui_nav(layout, pages, n, g_tab, u, nav_size, &side_focus, focus_page, &activated,
+                   layout == UI_NAV_BOTTOM ? ImGui::GetStyle().WindowRounding : 0);
     if (activated && ImGui::GetCurrentContext()->NavCursorVisible) enter = true;
-    (void)before;
     g_had_page_focus = !side_focus;
-    ImGui::SameLine(0, 0);
+    ImGui::SetCursorScreenPos(page_at);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(24 * u, 18 * u));
-    ImGui::BeginChild("##content", ImVec2(0, avail.y), ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_NavFlattened);
+    ImGui::BeginChild("##content", page_size, ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_NavFlattened);
     ImGui::PopStyleVar();
     page_frame(g_tab, scale, in_game, enter);
     bool page_focus = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
@@ -3438,9 +3452,13 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
         ImGui::PushFont(g_menu_font);
         ImDrawList *dl = ImGui::GetWindowDrawList();
         ImVec2 wp = ImGui::GetWindowPos();
-        float head = 42 * u, foot = 28 * u, r = ImGui::GetStyle().WindowRounding;
+        // (where the pages are a dock, it is the window's foot: the hints stand in the header)
+        static_assert(UI_NAV_SIDE == MENU_LAYOUT_SIDE && UI_NAV_TOP == MENU_LAYOUT_TOP && UI_NAV_BOTTOM == MENU_LAYOUT_BOTTOM, "");
+        bool dock = g_settings.menu_layout == UI_NAV_BOTTOM;
+        float head = 42 * u, foot = dock ? 0 : 28 * u, r = ImGui::GetStyle().WindowRounding, head_free = 0;
         dl->AddRectFilled(wp, ImVec2(wp.x + w, wp.y + head), UI_BASE, r, ImDrawFlags_RoundCornersTop);
-        dl->AddRectFilled(ImVec2(wp.x, wp.y + h - foot), ImVec2(wp.x + w, wp.y + h), UI_BASE, r, ImDrawFlags_RoundCornersBottom);
+        if (foot > 0)
+            dl->AddRectFilled(ImVec2(wp.x, wp.y + h - foot), ImVec2(wp.x + w, wp.y + h), UI_BASE, r, ImDrawFlags_RoundCornersBottom);
         {   // header: the wordmark, "Settings", the close X
             float wm_h = ui_wordmark_header_h(u);
             ui_draw_wordmark(dl, ImVec2(wp.x + 16 * u, wp.y + head * 0.5f - wm_h * UI_WORDMARK_MIDDLE), wm_h, false);
@@ -3448,6 +3466,7 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
             float x = wp.x + 16 * u + (wm.tex ? wm_h * wm.w / wm.h : 120 * u) + 12 * u;
             float fs = ImGui::GetFontSize() * 13 / 14;
             dl->AddText(ImGui::GetFont(), fs, ImVec2(x, wp.y + (head - fs) * 0.5f + u), UI_MUTED, tr("Settings"));
+            head_free = x + ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0, tr("Settings")).x + 16 * u;
             float bx = 46 * u;
             ImGui::SetCursorScreenPos(ImVec2(wp.x + w - bx, wp.y));
             ImGui::PushStyleColor(ImGuiCol_NavCursor, ImVec4(0, 0, 0, 0));
@@ -3460,10 +3479,16 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
             dl->AddText(ImVec2((a.x + b.x - xs.x) * 0.5f, (a.y + b.y - xs.y) * 0.5f), UI_TEXT, ICON_XMARK);
             if (close) set_open(false);
         }
-        {   // foot: what the buttons do
+        {   // foot: what the buttons do (the dock's layout: in the header, before the close X)
             float fs = ImGui::GetFontSize() * 12 / 14, y = wp.y + h - foot + (foot - fs) * 0.5f;
             std::string hints = std::string("L / R  ") + tr("Pages") + "      A  " + tr("Choose") + "      B  " + tr("Back");
-            dl->AddText(ImGui::GetFont(), fs, ImVec2(wp.x + 14 * u, y), UI_TEXT_DIM, hints.c_str());
+            if (!dock) dl->AddText(ImGui::GetFont(), fs, ImVec2(wp.x + 14 * u, y), UI_TEXT_DIM, hints.c_str());
+            else {
+                float x1 = wp.x + w - 46 * u - 10 * u, room = fmaxf(40 * u, x1 - head_free);
+                float hw = ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0, hints.c_str()).x;
+                if (hw > room) fs *= room / hw, hw = room;  // (smaller rather than cut off)
+                dl->AddText(ImGui::GetFont(), fs, ImVec2(floorf(x1 - hw), floorf(wp.y + (head - fs) * 0.5f)), UI_TEXT_DIM, hints.c_str());
+            }
         }
         ImGui::SetCursorScreenPos(ImVec2(wp.x, wp.y + head));
         ImGui::BeginChild("##body", ImVec2(w, h - head - foot), ImGuiChildFlags_None, ImGuiWindowFlags_NavFlattened);

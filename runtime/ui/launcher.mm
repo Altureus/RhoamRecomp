@@ -1349,18 +1349,18 @@ static void swmm_question(float s) {
     if (!open) return;
     ImGui::PushFont(g_ui.semibold);
     ImGui::SetWindowFontScale(16.0f / 14);
-    ImGui::TextUnformatted(tr("Open SWMM+?"));
+    ImGui::TextUnformatted(tr("Open Rhoam Mod Manager?"));
     ImGui::SetWindowFontScale(1);
     ImGui::PopFont();
     ImGui::Dummy(ImVec2(0, 4 * u));
     ImGui::PushTextWrapPos(0);
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_TEXT_DIM), "%s",
-                       tr("Rhoam Configuration will close and SWMM+ will open. Add or change your mods there; Play "
+                       tr("Rhoam Configuration will close and Rhoam Mod Manager will open. Add or change your mods there; Play "
                           "here loads them."));
     if (!g_swmm_error.empty()) ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_RED), "%s", g_swmm_error.c_str());
     ImGui::PopTextWrapPos();
     ImGui::Dummy(ImVec2(0, 10 * u));
-    const char *yes = tr("Open SWMM+"), *no = tr("Cancel");
+    const char *yes = tr("Open Rhoam Mod Manager"), *no = tr("Cancel");
     float bw_yes = ImGui::CalcTextSize(yes).x + 32 * u, bw_no = ImGui::CalcTextSize(no).x + 24 * u;
     ImGui::SetCursorPosX(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x - bw_yes - bw_no - 8 * u);
     bool cancel = ui_button(no, UI_BTN_SECONDARY, u, NULL, ImVec2(bw_no, 32 * u));
@@ -1375,7 +1375,7 @@ static void swmm_question(float s) {
             fprintf(stderr, "[launcher] Configuration closes for SWMM+\n");
             exit(0);
         }
-        g_swmm_error = tr("SWMM+ couldn't be started.");
+        g_swmm_error = tr("Rhoam Mod Manager couldn't be started.");
     }
     if (cancel) g_swmm_ask.clear(), g_swmm_error.clear(), ImGui::CloseCurrentPopup();
     ImGui::EndPopup();
@@ -1637,8 +1637,8 @@ static void swmm_install_dialog(float s) {
             else g_swmm_install = SWMM_INSTALL_FAILED;
         }
     }
-    const char *title = g_swmm_install == SWMM_INSTALL_ASK ? tr("Install SWMM+?")
-                      : g_swmm_install == SWMM_INSTALL_RUNNING ? tr("Installing SWMM+...") : tr("SWMM+ couldn't be installed");
+    const char *title = g_swmm_install == SWMM_INSTALL_ASK ? tr("Install Rhoam Mod Manager?")
+                      : g_swmm_install == SWMM_INSTALL_RUNNING ? tr("Installing Rhoam Mod Manager...") : tr("Rhoam Mod Manager couldn't be installed");
     ImGui::PushFont(g_ui.semibold);
     ImGui::SetWindowFontScale(16.0f / 14);
     ImGui::TextUnformatted(title);
@@ -1649,16 +1649,16 @@ static void swmm_install_dialog(float s) {
     ImVec4 dim = ImGui::ColorConvertU32ToFloat4(UI_TEXT_DIM);
     bool cancel = false, go = false, page = false;
     if (g_swmm_install == SWMM_INSTALL_ASK) {
-        ImGui::TextColored(dim, "%s", tr("SWMM+ (Rhoam Mod Manager) is a separate program, made by Rhoam's "
+        ImGui::TextColored(dim, "%s", tr("Rhoam Mod Manager is a separate program, made by Rhoam's "
                                          "creator. It installs BNPs and GameBanana mods, converts Wii U mods and mods made "
                                          "for other Switch versions, and starts the game with them."));
         ImGui::Dummy(ImVec2(0, 4 * u));
         ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_YELLOW), "%s",
                            tr("Mods change the game: they can break it, crash it or damage your saves. Back up your saves "
                               "first. Before you report a bug, turn your mods off: if it still happens, report it to "
-                              "Rhoam; if a mod causes it, report it on SWMM+'s GitHub page."));
+                              "Rhoam; if a mod causes it, report it on Rhoam Mod Manager's GitHub page."));
         ImGui::Dummy(ImVec2(0, 4 * u));
-        ImGui::TextColored(dim, "%s", tr("Rhoam Configuration will download the latest SWMM+ from its GitHub page, "
+        ImGui::TextColored(dim, "%s", tr("Rhoam Configuration will download the latest Rhoam Mod Manager from its GitHub page, "
                                          "install it for your user, set it up for this Rhoam folder, and then open "
                                          "again."));
     } else if (g_swmm_install == SWMM_INSTALL_RUNNING) {
@@ -1668,14 +1668,14 @@ static void swmm_install_dialog(float s) {
         ui_progress(t, ImGui::GetContentRegionAvail().x, u);
     } else {
         ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_RED), "%s",
-                           tr("Check your internet connection and try again, or download SWMM+ from its page. "
+                           tr("Check your internet connection and try again, or download Rhoam Mod Manager from its page. "
                               "swmm-install.log in the Rhoam folder says what went wrong."));
     }
     ImGui::PopTextWrapPos();
     ImGui::Dummy(ImVec2(0, 10 * u));
     if (g_swmm_install != SWMM_INSTALL_RUNNING) {
         bool ask = g_swmm_install == SWMM_INSTALL_ASK;
-        const char *yes = ask ? tr("Install SWMM+") : tr("Download page"), *no = tr("Cancel");
+        const char *yes = ask ? tr("Install Rhoam Mod Manager") : tr("Download page"), *no = tr("Cancel");
         float bw_yes = ImGui::CalcTextSize(yes).x + 44 * u, bw_no = ImGui::CalcTextSize(no).x + 24 * u;
         ImGui::SetCursorPosX(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x - bw_yes - bw_no - 8 * u);
         cancel = ui_button(no, UI_BTN_SECONDARY, u, NULL, ImVec2(bw_no, 32 * u));
@@ -1716,7 +1716,7 @@ static void swmm_card(int id, float scale) {
     ImVec2 p = ImGui::GetCursorScreenPos();
     float box = 48 * u;
     ImDrawList *dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilled(p, ImVec2(p.x + box, p.y + box), exe.empty() ? IM_COL32(0x23, 0x26, 0x2B, 255) : IM_COL32(0x0F, 0x2A, 0x3D, 255),
+    dl->AddRectFilled(p, ImVec2(p.x + box, p.y + box), exe.empty() ? UI_CHIP : UI_ACCENT_TINT,
                       10 * u);
     ImGui::PushFont(g_ui.body);
     ImGui::SetWindowFontScale(1.6f);
@@ -1725,13 +1725,13 @@ static void swmm_card(int id, float scale) {
                 exe.empty() ? UI_TEXT_DIM : UI_ACCENT_LIGHT, ICON_PUZZLE);
     ImGui::SetWindowFontScale(1);
     ImGui::PopFont();
-    const char *btn = exe.empty() ? tr("Install SWMM+") : tr("Open SWMM+");
+    const char *btn = exe.empty() ? tr("Install Rhoam Mod Manager") : tr("Open Rhoam Mod Manager");
     float bw = ImGui::CalcTextSize(btn).x + ImGui::CalcTextSize(ICON_DOWNLOAD).x + 44 * u;
     ImGui::SetCursorScreenPos(ImVec2(p.x + box + 16 * u, p.y));
     ImGui::BeginGroup();
     ImGui::PushFont(g_ui.semibold);
     ImGui::SetWindowFontScale(15.0f / 14);
-    ImGui::TextUnformatted("SWMM+");  // (i18n-skip: its name)
+    ImGui::TextUnformatted("Rhoam Mod Manager");  // (i18n-skip: its name)
     ImGui::SetWindowFontScale(1);
     ImGui::PopFont();
     ImGui::SameLine(0, 10 * u);
@@ -1744,7 +1744,7 @@ static void swmm_card(int id, float scale) {
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_TEXT_DIM), "%s",
                        tr(exe.empty() ? "Not needed: you can put mods in the mods folder by hand. Recommended, because it "
                                         "converts Wii U mods and mods made for other Switch versions, and installs BNPs."
-                                      : "Rhoam Mod Manager: installs BNPs and GameBanana mods, merges them, and starts "
+                                      : "Installs BNPs and GameBanana mods, merges them, and starts "
                                         "the game with them."));
     ImGui::PopTextWrapPos();
     ImGui::EndGroup();
@@ -2417,7 +2417,7 @@ extern "C" void launcher_run(const char *root, int mode) {
     }
 #endif
     if (g_settings.check_updates && !getenv("RHOAM_NO_UPDATE_CHECK")) update_check_start();
-    // RHOAM_LAUNCHER_SHOT=<frame>[:<page>] (test): save build/launcher.png at that frame and exit; page: settings[:<tab>] / askdelete / setup
+    // RHOAM_LAUNCHER_SHOT=<frame>[:<page>] (test): save build/launcher.png at that frame and exit; page: settings[:<tab>] / askdelete / setup / home
     long shot_at = getenv("RHOAM_LAUNCHER_SHOT") ? atol(getenv("RHOAM_LAUNCHER_SHOT")) : 0, frame = 0;
     if (shot_at) {
 #ifdef SW_METAL
@@ -2430,6 +2430,7 @@ extern "C" void launcher_run(const char *root, int mode) {
         if (pg && !strcmp(pg + 1, "swmmask")) g_swmm_ask = swmm_find().empty() ? "(test)" : swmm_find();  // (SWMM+'s question)
         if (pg && !strcmp(pg + 1, "swmminstall") && swmm_find().empty()) g_swmm_install = SWMM_INSTALL_ASK;  // (its question)
         if (pg && !strcmp(pg + 1, "setup")) page = SETUP;
+        if (pg && !strcmp(pg + 1, "home")) page = MAIN;  // (Home, also with no game files: its banner)
         if (pg && !strncmp(pg + 1, "fail", 4)) {  // (the failure messages; FAIL_NOT_YET: a version not supported yet)
             for (const GameVersion &v : VERSIONS)
                 if (!v.supported && g_files_version.empty()) g_files_version = v.name;
@@ -2548,6 +2549,36 @@ extern "C" void launcher_run(const char *root, int mode) {
             // controller presses launcher_pad_event fed in and turns gamepad navigation off: set it again while a
             // controller is connected
             if (SDL_HasGamepad()) io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
+            {   // RHOAM_LAUNCHER_KEYS=<frame>:<key>,... (test): keys pressed on those frames - Left, Right, Up, Down, Enter,
+                // Escape, Q, E (for pictures of the cursor moving through the pages' navigation); and Side, Top, Bottom:
+                // the menu layout changed on that frame, as its option does; and the mouse (Hover@, Click@, below)
+                static const char *keys = getenv("RHOAM_LAUNCHER_KEYS");
+                static long key_frame;
+                static const struct { const char *name; ImGuiKey key; } names[] = {
+                    {"Left", ImGuiKey_LeftArrow}, {"Right", ImGuiKey_RightArrow}, {"Up", ImGuiKey_UpArrow}, {"Down", ImGuiKey_DownArrow},  // (i18n-skip)
+                    {"Enter", ImGuiKey_Enter}, {"Escape", ImGuiKey_Escape}, {"Q", ImGuiKey_Q}, {"E", ImGuiKey_E}};  // (i18n-skip)
+                key_frame++;
+                for (const char *k = keys; k && *k;) {
+                    char *end;
+                    long at = strtol(k, &end, 10);
+                    k = *end == ':' ? end + 1 : end;
+                    size_t len = strcspn(k, ",");
+                    for (const auto &nm : names)
+                        if (strlen(nm.name) == len && !strncmp(nm.name, k, len) && (key_frame == at || key_frame == at + 2))
+                            io.AddKeyEvent(nm.key, key_frame == at);
+                    static const char *const layouts[MENU_LAYOUT_COUNT] = {"Side", "Top", "Bottom"};  // (i18n-skip)
+                    for (int l = 0; l < MENU_LAYOUT_COUNT; l++)
+                        if (key_frame == at && strlen(layouts[l]) == len && !strncmp(layouts[l], k, len)) g_settings.menu_layout = l;
+                    // Hover@<x>x<y> / Click@<x>x<y> (fractions of the window): the mouse there, and its button pressed
+                    if (len > 6 && (!strncmp(k, "Hover@", 6) || !strncmp(k, "Click@", 6))) {  // (i18n-skip)
+                        float fx = 0, fy = 0;
+                        sscanf(k + 6, "%fx%f", &fx, &fy);  // (i18n-skip)
+                        if (key_frame == at) io.AddMousePosEvent(fx * io.DisplaySize.x, fy * io.DisplaySize.y);
+                        if (*k == 'C' && (key_frame == at + 1 || key_frame == at + 3)) io.AddMouseButtonEvent(0, key_frame == at + 1);
+                    }
+                    k += len + (k[len] == ',');
+                }
+            }
             ImGui::NewFrame();
 
             ImVec2 ds = io.DisplaySize;
@@ -2603,7 +2634,7 @@ extern "C" void launcher_run(const char *root, int mode) {
             if (!popup_open && !typing && !lock) {  // L / R (Q / E): the page before / after
                 int step = ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false) || ImGui::IsKeyPressed(ImGuiKey_E, false) ? 1
                          : ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) || ImGui::IsKeyPressed(ImGuiKey_Q, false) ? -1 : 0;
-                if (step) nav = ui_sidebar_step(pages, npages, nav, step), focus_side = nav;
+                if (step) nav = ui_nav_step(pages, npages, nav, step), focus_side = nav;
             }
             static int focus_side_req = -999;
             if (focus_side_req != -999) focus_side = focus_side_req, focus_side_req = -999;
@@ -2618,17 +2649,27 @@ extern "C" void launcher_run(const char *root, int mode) {
             ImGui::SetScrollX(0);  // (the frame never scrolls; a stray nav move mustn't shift it)
             ImGui::SetScrollY(0);
             ImDrawList *wdl = ImGui::GetWindowDrawList();
-            float head = 42 * u, foot = 28 * u, side = 188 * u, body_h = ds.y - head - foot;
+            // the pages' navigation where the player has it (Video > Menu layout): a rail at the side; tabs under the
+            // header; or a dock along the bottom, which takes the status bar's place (its line stands in the header)
+            static_assert(UI_NAV_SIDE == MENU_LAYOUT_SIDE && UI_NAV_TOP == MENU_LAYOUT_TOP && UI_NAV_BOTTOM == MENU_LAYOUT_BOTTOM, "");
+            int layout = g_settings.menu_layout;
+            bool dock = layout == UI_NAV_BOTTOM;
+            float head = 42 * u, foot = dock ? 0 : 28 * u;
+            float nav_t = ui_nav_size(layout, pages, npages, u, layout == UI_NAV_SIDE ? ds.y - head - foot : ds.x);
+            ImVec2 nav_at(0, dock ? ds.y - nav_t : head), nav_size(ds.x, nav_t);
+            ImVec2 page_at(0, layout == UI_NAV_TOP ? head + nav_t : head), page_size(ds.x, ds.y - head - foot - nav_t);
+            if (layout == UI_NAV_SIDE) nav_size = ImVec2(nav_t, ds.y - head - foot), page_at.x = nav_t, page_size = ImVec2(ds.x - nav_t, nav_size.y);
+            float body_h = page_size.y, head_free = 0;  // (head_free: where the header's room starts, after the name)
             wdl->AddRectFilled(ImVec2(0, 0), ImVec2(ds.x, head), UI_BASE);
-            wdl->AddRectFilled(ImVec2(0, ds.y - foot), ds, UI_BASE);
+            if (foot > 0) wdl->AddRectFilled(ImVec2(0, ds.y - foot), ds, UI_BASE);
             {   // header: the wordmark, "Configuration", Help and Quit on the right
                 float wm_h = ui_wordmark_header_h(u), x = 16 * u;
                 ImVec2 wm_at(x, head * 0.5f - wm_h * UI_WORDMARK_MIDDLE);
                 ui_draw_wordmark(wdl, wm_at, wm_h, false);
                 // "Configuration" in the same lettering, smaller and dimmer (the program's name: not translated);
                 // the first setup's "Set up" in text
-                if (g_setup_only) ui_draw_subtitle(wdl, wm_at, wm_h, "", tr("Set up"), UI_MUTED);
-                else ui_draw_subtitle(wdl, wm_at, wm_h, "wordmark_config.png", "Configuration", UI_TEXT_DIM);  // (i18n-skip)
+                if (g_setup_only) head_free = ui_draw_subtitle(wdl, wm_at, wm_h, "", tr("Set up"), UI_MUTED);
+                else head_free = ui_draw_subtitle(wdl, wm_at, wm_h, "wordmark_config.png", "Configuration", UI_TEXT_DIM);  // (i18n-skip)
                 float bx = 46 * u;
                 ImGui::SetCursorScreenPos(ImVec2(ds.x - bx - 110 * u, (head - 30 * u) * 0.5f));
                 if (ui_button(tr("Help"), UI_BTN_SECONDARY, u, ICON_QUESTION, ImVec2(100 * u, 30 * u)))
@@ -2647,10 +2688,10 @@ extern "C" void launcher_run(const char *root, int mode) {
                     exit(0);
                 }
             }
-            // the sidebar
-            ImGui::SetCursorScreenPos(ImVec2(0, head));
+            // the pages' navigation
+            ImGui::SetCursorScreenPos(nav_at);
             bool side_focus = false, activated = false;
-            int side_pick = ui_sidebar(pages, npages, nav, u, ImVec2(side, body_h), &side_focus, focus_side, &activated);
+            int side_pick = ui_nav(layout, pages, npages, nav, u, nav_size, &side_focus, focus_side, &activated);
             if (activated && ImGui::GetCurrentContext()->NavCursorVisible) enter = true;
             if (side_pick != nav) {
                 if (nav == NAV_FILES) g_confirm_delete = g_confirm_setup = false;
@@ -2661,36 +2702,59 @@ extern "C" void launcher_run(const char *root, int mode) {
             page = nav == NAV_HOME ? MAIN : nav == NAV_FILES ? SETUP : SETTINGS;
             last_page = page;
             // the page
-            ImGui::SetCursorScreenPos(ImVec2(side, head));
+            ImGui::SetCursorScreenPos(page_at);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(32 * u, 24 * u));
-            ImGui::BeginChild("##content", ImVec2(ds.x - side, body_h), ImGuiChildFlags_AlwaysUseWindowPadding,
+            ImGui::BeginChild("##content", page_size, ImGuiChildFlags_AlwaysUseWindowPadding,
                               ImGuiWindowFlags_NavFlattened);
             ImGui::PopStyleVar();
             bool content_focus = false;
             if (nav == NAV_HOME) {
                 // ---- Home: the banner, Play, and how things stand
-                float cw = ImGui::GetContentRegionAvail().x, w = fminf(cw, 760 * u), x0 = ImGui::GetCursorPosX() + (cw - w) * 0.5f;
-                ImGui::SetCursorPosX(x0);
-                ImVec2 hp = ImGui::GetCursorScreenPos();
-                float hh = fminf(w * 250 / 720, body_h * 0.3f);
-                splash_draw_rect(ImGui::GetWindowDrawList(), hp, ImVec2(w, hh), (float)ImGui::GetTime(), 10 * u, UI_PANEL);
+                // (the page is wider where the pages aren't in a column beside it)
+                float cw = ImGui::GetContentRegionAvail().x, w = fminf(cw, (layout == UI_NAV_SIDE ? 880 : 1040) * u);
+                float x0 = ImGui::GetCursorPosX() + (cw - w) * 0.5f;
+                // The banner runs across the whole page: from the navigation to the window's edge and from the header
+                // down, square, a line of the accent under it (the page's padding starts below it). The player's own
+                // video or picture is shown whole, as tall as its shape makes it - at most 0.42 of the page, then
+                // cropped top and bottom alike; Rhoam's drawn art keeps the shape it had (720 : 250).
+                ImGuiWindow *hwin = ImGui::GetCurrentWindow();
+                ImDrawList *hdl = ImGui::GetWindowDrawList();
+                float bw = hwin->Size.x - hwin->ScrollbarSizes.x, ua = splash_user_aspect();
+                float hh = floorf(fminf(ua > 0 ? bw / ua : bw * 250 / 720, body_h * 0.42f)), line = fmaxf(1, floorf(1.5f * u));
+                ImVec2 hp(hwin->Pos.x, hwin->Pos.y - ImGui::GetScrollY());
+                hdl->PushClipRect(hwin->Pos, ImVec2(hwin->Pos.x + bw, hwin->Pos.y + hwin->Size.y), false);
+                splash_draw_rect(hdl, hp, ImVec2(bw, hh), (float)ImGui::GetTime(), 0, UI_PANEL);
+                hdl->AddRectFilled(ImVec2(hp.x, hp.y + hh), ImVec2(hp.x + bw, hp.y + hh + line), UI_ACCENT);
                 float wmh = fminf(hh * 0.27f, 68 * u), foot = 16 * u;
                 // the name's picture at the banner's size (wordmark_banner.png), its small capitals as tall as the earlier
                 // placeholder lettering's (0.76 of its height; user), its capitals' tails ending 8 units up
                 if (ui_image("wordmark_banner.png").tex) wmh *= 0.76f / UI_WORDMARK_SMALL_CAPS, foot = 8 * u;
-                ui_draw_wordmark(ImGui::GetWindowDrawList(), ImVec2(hp.x + 22 * u, hp.y + hh - wmh - foot), wmh, true,
-                                 "wordmark_banner.png");
-                ImGui::Dummy(ImVec2(w, hh));
-                ImGui::Dummy(ImVec2(0, 8 * u));
+                // (the name stands at the page's left margin, over the banner)
+                ui_draw_wordmark(hdl, ImVec2(hp.x + x0, hp.y + hh - wmh - foot), wmh, true, "wordmark_banner.png");
+                hdl->PopClipRect();
+                ImGui::SetCursorPos(ImVec2(0, 0));
+                ImGui::Dummy(ImVec2(1, hh + line));
+                ImGui::Dummy(ImVec2(0, 2 * u));
+                std::string swmm = swmm_find();
+                // Play and the mod manager's button: side by side over the tiles; where the pages are a dock, in a
+                // column of their own beside them (as wide as the wider button needs)
+                bool column = dock;
+                const char *mm_label = tr(swmm.empty() ? "Install Rhoam Mod Manager" : "Open Rhoam Mod Manager");
+                float col_w = 0, col_end = 0, under_banner = ImGui::GetCursorPosY();
+                if (column) {
+                    float mm_w = ImGui::CalcTextSize((std::string(ICON_PUZZLE "  ") + mm_label).c_str()).x + 28 * u;
+                    col_w = floorf(fminf(fmaxf(240 * u, mm_w), w * 0.45f));
+                }
+                ImVec2 mm_size(col_w, (column ? 40 : 44) * u);
                 ImGui::SetCursorPosX(x0);
                 bool ready = status.empty() && !busy;
                 ImGui::PushFont(g_ui.semibold);
-                ImGui::SetWindowFontScale(16.0f / 14);
+                ImGui::SetWindowFontScale((column ? 18.0f : 16.0f) / 14);  // (bigger on the column's taller button)
                 // (the controller's cursor starts on Play. SetKeyboardFocusHere alone leaves ImGui's nav cursor hidden, and
                 //  A / Enter press the selected item only while it shows: Play looked selected but did nothing until a
                 //  d-pad move)
                 if (!play_selected) ImGui::SetKeyboardFocusHere(), ImGui::SetNavCursorVisible(true), play_selected = true;
-                bool pressed = ui_button(tr("Play"), UI_BTN_PRIMARY, u, ICON_PLAY, ImVec2(0, 44 * u), ready);
+                bool pressed = ui_button(tr("Play"), UI_BTN_PRIMARY, u, ICON_PLAY, ImVec2(col_w, (column ? 60 : 44) * u), ready);
                 {   // RHOAM_LAUNCHER_PRESS_PLAY=<frame> (test): Play pressed on that frame of the Home page
                     static long press_at = getenv("RHOAM_LAUNCHER_PRESS_PLAY") ? atol(getenv("RHOAM_LAUNCHER_PRESS_PLAY")) : 0, home_frames;
                     if (press_at && ready && ++home_frames == press_at) pressed = true;
@@ -2703,59 +2767,112 @@ extern "C" void launcher_run(const char *root, int mode) {
                     if (!g_settings.menu_tip_seen) tip_then_play = true;
                     else play = true;
                 }
-                ImGui::SameLine(0, 10 * u);
-                std::string swmm = swmm_find();
+                if (column) ImGui::SetCursorPosX(x0);
+                else ImGui::SameLine(0, 10 * u);
                 if (!swmm.empty()) {
-                    if (ui_button(tr("Open SWMM+"), UI_BTN_SECONDARY, u, ICON_PUZZLE, ImVec2(0, 44 * u)))
+                    if (ui_button(tr("Open Rhoam Mod Manager"), UI_BTN_SECONDARY, u, ICON_PUZZLE, mm_size))
                         g_swmm_ask = swmm;  // (asked first: Configuration closes)
-                } else if (ui_button(tr("Install SWMM+"), UI_BTN_SECONDARY, u, ICON_DOWNLOAD, ImVec2(0, 44 * u)))
+                } else if (ui_button(tr("Install Rhoam Mod Manager"), UI_BTN_SECONDARY, u, ICON_DOWNLOAD, mm_size))
                     swmm_install_ask();
                 {
                     const char *note = tr("F1 in game opens the same settings");
                     float nw = ImGui::CalcTextSize(note).x * 12 / 14;
-                    ImGui::SameLine(x0 + w - nw);
-                    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 14 * u);
+                    if (column) {  // (under the two buttons, in their column)
+                        ImGui::Dummy(ImVec2(0, 2 * u));
+                        ImGui::SetCursorPosX(x0 + fmaxf(0, (col_w - nw) * 0.5f));
+                    } else {
+                        ImGui::SameLine(x0 + w - nw);
+                        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 14 * u);
+                    }
                     ImGui::SetWindowFontScale(12.0f / 14);
+                    if (column) ImGui::PushTextWrapPos(x0 + col_w);  // (a long language's: on two lines in the column)
                     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_MUTED), "%s", note);
+                    if (column) ImGui::PopTextWrapPos();
                     ImGui::SetWindowFontScale(1);
+                    col_end = ImGui::GetCursorPosY();
                 }
-                ImGui::Dummy(ImVec2(0, 10 * u));
-                ImGui::SetCursorPosX(x0);
-                ui_card_begin("##state", u, w);
-                float inner = ImGui::GetContentRegionAvail().x;
-                int rows = 0;
-                // one line: an icon in its colour, the title and a muted line under it, a button on the right
+                if (!column) ImGui::Dummy(ImVec2(0, 4 * u));  // (closer than it was: the taller banner's height, given back)
+                // How things stand, as tiles: an icon in its colour on a chip, the title and a muted line under it, a
+                // button. Two to a row; where the pages are tabs, all in one row while they are four or fewer, the
+                // button under the text. A row is as tall as its tallest tile was the frame before (a tile's height is
+                // known once its text is laid out), so the first frame's are an estimate.
+                static float row_h[8];
+                static int tiles_before = 4;
+                float gap = 10 * u, pad = 12 * u, chip = 30 * u;
+                ImVec2 grid(column ? x0 + col_w + 14 * u : x0, column ? under_banner : ImGui::GetCursorPosY());
+                float grid_w = x0 + w - grid.x;
+                int cols = layout == UI_NAV_TOP ? (tiles_before <= 4 ? tiles_before : 3) : 2;
+                while (cols > 1 && (grid_w - (cols - 1) * gap) / cols < 190 * u) cols--;  // (a narrow window: fewer to a row)
+                bool stacked = layout == UI_NAV_TOP && cols > 2;
+                float tile_w = floorf((grid_w - (cols - 1) * gap) / cols), need[8] = {};
+                int rows = 0;  // (the tiles so far)
+                auto row_top = [&](int r) {
+                    float y = grid.y;
+                    for (int i = 0; i < r && i < 8; i++) y += (row_h[i] > 0 ? row_h[i] : 84 * u) + gap;
+                    return y;
+                };
                 auto state_row = [&](const char *icon, ImU32 icol, const std::string &title, const std::string &sub,
                                      const char *btn, int kind) -> bool {
-                    if (rows++) {
-                        ImVec2 p = ImGui::GetCursorScreenPos();
-                        ImGui::GetWindowDrawList()->AddLine(ImVec2(p.x - 16 * u, p.y), ImVec2(p.x + inner + 16 * u, p.y), UI_BORDER);
-                        ImGui::Dummy(ImVec2(0, 8 * u));
-                    }
+                    int at = rows++, r = at / cols < 8 ? at / cols : 7;
+                    float th = row_h[r] > 0 ? row_h[r] : 84 * u;
+                    ImVec2 o(grid.x + (at % cols) * (tile_w + gap), row_top(r));
+                    ImGui::SetCursorPos(o);
+                    ImVec2 a = ImGui::GetCursorScreenPos();
+                    ImDrawList *dl = ImGui::GetWindowDrawList();
+                    dl->AddRectFilled(a, ImVec2(a.x + tile_w, a.y + th), UI_RAISED, 8 * u);
+                    dl->AddRect(a, ImVec2(a.x + tile_w, a.y + th), UI_BORDER, 8 * u, 0, 1.0f);
+                    dl->AddRectFilled(ImVec2(a.x + pad, a.y + pad), ImVec2(a.x + pad + chip, a.y + pad + chip), UI_CHIP, 6 * u);
+                    ImVec2 is = ImGui::CalcTextSize(icon);
+                    dl->AddText(ImVec2(floorf(a.x + pad + (chip - is.x) * 0.5f), floorf(a.y + pad + (chip - is.y) * 0.5f)), icol, icon);
                     ImGui::PushID(title.c_str());
-                    float y0 = ImGui::GetCursorPosY();
-                    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(icol), "%s", icon);
-                    ImGui::SameLine(0, 12 * u);
-                    float bw = btn ? ImGui::CalcTextSize(tr(btn)).x + 30 * u : 0;
-                    ImGui::BeginGroup();
-                    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + inner - bw - 60 * u);
-                    ImGui::TextUnformatted(title.c_str());
-                    if (!sub.empty()) {
-                        ImGui::SetWindowFontScale(12.0f / 14);
-                        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_MUTED), "%s", sub.c_str());
-                        ImGui::SetWindowFontScale(1);
-                    }
-                    ImGui::PopTextWrapPos();
-                    ImGui::EndGroup();
+                    float bw = btn ? ImGui::CalcTextSize(tr(btn)).x + 30 * u : 0, tx = o.x + pad + chip + 10 * u, used;
                     bool hit = false;
-                    if (btn) {
-                        float y1 = ImGui::GetCursorPosY();
-                        ImGui::SameLine(ImGui::GetStyle().WindowPadding.x + inner - bw);
-                        ImGui::SetCursorPosY(y0 + fmaxf(0, (y1 - y0 - 30 * u - ImGui::GetStyle().ItemSpacing.y) * 0.5f));
-                        hit = ui_button(tr(btn), kind, u, NULL, ImVec2(bw, 30 * u), !busy);
-                        ImGui::SetCursorPosY(fmaxf(y1, ImGui::GetCursorPosY()));
+                    auto muted = [&](float wrap) {
+                        ImGui::SetWindowFontScale(12.0f / 14);
+                        ImGui::PushTextWrapPos(wrap);
+                        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(UI_MUTED), "%s", sub.c_str());
+                        ImGui::PopTextWrapPos();
+                        ImGui::SetWindowFontScale(1);
+                    };
+                    if (!stacked) {  // the text beside the chip, the button at the right, in the middle of the tile
+                        // (a long button in a narrow tile - a long language's, beside the dock layout's column -
+                        //  would leave the text a sliver: the button goes under the text there)
+                        bool under = btn && tile_w - 2 * pad - chip - 20 * u - bw < 110 * u;
+                        float wrap = o.x + tile_w - pad - (btn && !under ? bw + 10 * u : 0);
+                        ImGui::SetCursorPos(ImVec2(tx, o.y + pad));
+                        ImGui::BeginGroup();
+                        ImGui::PushTextWrapPos(wrap);
+                        ImGui::TextUnformatted(title.c_str());
+                        ImGui::PopTextWrapPos();
+                        if (!sub.empty()) muted(wrap);
+                        ImGui::EndGroup();
+                        float text_h = ImGui::GetItemRectSize().y;
+                        used = fmaxf(chip, text_h + (under ? 38 * u : 0)) + 2 * pad;
+                        if (btn) {
+                            if (under) ImGui::SetCursorPos(ImVec2(tx, o.y + pad + text_h + 8 * u));
+                            else ImGui::SetCursorPos(ImVec2(o.x + tile_w - pad - bw, o.y + floorf((th - 30 * u) * 0.5f)));
+                            hit = ui_button(tr(btn), kind, u, NULL, ImVec2(bw, 30 * u), !busy);
+                        }
+                    } else {  // the title beside the chip, the line under them, the button at the tile's foot
+                        float wrap = o.x + tile_w - pad;
+                        float title_h = ImGui::CalcTextSize(title.c_str(), NULL, false, wrap - tx).y;
+                        ImGui::SetCursorPos(ImVec2(tx, o.y + pad + fmaxf(0, floorf((chip - title_h) * 0.5f))));
+                        ImGui::PushTextWrapPos(wrap);
+                        ImGui::TextUnformatted(title.c_str());
+                        ImGui::PopTextWrapPos();
+                        float y = o.y + pad + fmaxf(chip, title_h) + 8 * u;
+                        if (!sub.empty()) {
+                            ImGui::SetCursorPos(ImVec2(o.x + pad, y));
+                            muted(wrap);
+                            y += ImGui::GetItemRectSize().y;
+                        }
+                        used = y - o.y + pad + (btn ? 40 * u : 0);
+                        if (btn) {
+                            ImGui::SetCursorPos(ImVec2(o.x + pad, o.y + th - pad - 30 * u));
+                            hit = ui_button(tr(btn), kind, u, NULL, ImVec2(bw, 30 * u), !busy);
+                        }
                     }
-                    ImGui::Dummy(ImVec2(0, 2 * u));
+                    need[r] = fmaxf(need[r], ceilf(used));
                     ImGui::PopID();
                     return hit;
                 };
@@ -2834,13 +2951,13 @@ extern "C" void launcher_run(const char *root, int mode) {
                     int on = mods_enabled_count() + (int)sm.names.size();
                     char t[96];
                     if (on) snprintf(t, sizeof t, tr(on == 1 ? "1 mod on" : "%d mods on"), on);
-                    std::string sub = tr("Mods from the Mods page, or BNPs through SWMM+");
+                    std::string sub = tr("Mods from the Mods page, or BNPs through Rhoam Mod Manager");
                     if (!sm.names.empty()) {
                         std::string names;
                         for (size_t i = 0; i < sm.names.size() && i < 3; i++) names += (i ? ", " : "") + sm.names[i];
                         if (sm.names.size() > 3) names += " +" + std::to_string(sm.names.size() - 3);
                         char b[600];
-                        snprintf(b, sizeof b, tr("From SWMM+: %s. Play loads them."), names.c_str());
+                        snprintf(b, sizeof b, tr("From Rhoam Mod Manager: %s. Play loads them."), names.c_str());
                         sub = b;
                     }
                     if (state_row(ICON_PUZZLE, UI_TEXT_DIM, on ? t : tr("No mods on"), sub.c_str(), "Mods", UI_BTN_SECONDARY))
@@ -2855,7 +2972,13 @@ extern "C" void launcher_run(const char *root, int mode) {
                                   cheats ? "Disable cheats" : "Enable cheats", cheats ? UI_BTN_SECONDARY : UI_BTN_PRIMARY))
                         launch_flags_set_dev(!cheats);
                 }
-                ui_card_end();
+                {   // the rows' heights for the next frame, and the page's end under the tiles (or the buttons' column)
+                    int nrows = (rows + cols - 1) / cols;
+                    for (int r = 0; r < 8; r++) row_h[r] = r < nrows ? need[r] : 0;
+                    tiles_before = rows;
+                    ImGui::SetCursorPos(ImVec2(x0, fmaxf(row_top(nrows) - gap, col_end)));
+                    ImGui::Dummy(ImVec2(w, 0));
+                }
                 content_focus = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
             } else if (nav == NAV_GENERAL) {
                 ui_page_title(tr("General"), tr("The problem report, the game's own fonts and launch options"), u, g_ui);
@@ -3292,6 +3415,7 @@ extern "C" void launcher_run(const char *root, int mode) {
                 }
             }
             {   // the status bar: how things stand on the left; the game, its DLC, mods and this version on the right
+                // (where the pages are a dock there is no bar: the same line stands in the header, before Help)
                 pthread_mutex_lock(&g_lock);
                 std::string job_now = g_job;
                 pthread_mutex_unlock(&g_lock);
@@ -3302,8 +3426,10 @@ extern "C" void launcher_run(const char *root, int mode) {
                 std::string text = tr("Ready");
                 if (busy) icon = ICON_ROTATE, icol = UI_BLUE, text = job_now.empty() ? tr("Working...") : trv(job_now);
                 else if (!status.empty()) icon = ICON_WARNING, icol = UI_YELLOW, text = trv(status);
-                wdl->AddText(font, fs, ImVec2(12 * u, y), icol, icon);
-                wdl->AddText(font, fs, ImVec2(12 * u + fs * 1.6f, y), UI_TEXT_DIM, text.c_str());
+                if (!dock) {
+                    wdl->AddText(font, fs, ImVec2(12 * u, y), icol, icon);
+                    wdl->AddText(font, fs, ImVec2(12 * u + fs * 1.6f, y), UI_TEXT_DIM, text.c_str());
+                }
                 std::string right;
                 auto add = [&](const std::string &part) { right += (right.empty() ? "" : "   \xc2\xb7   ") + part; };  // (i18n-skip)
                 if (status.empty()) add(trv("Game %s"));
@@ -3316,7 +3442,30 @@ extern "C" void launcher_run(const char *root, int mode) {
                 }
                 add(std::string("Rhoam ") + RHOAM_VERSION);  // (i18n-skip)
                 float rw = font->CalcTextSizeA(fs, FLT_MAX, 0, right.c_str()).x;
-                wdl->AddText(font, fs, ImVec2(ds.x - 14 * u - rw, y), UI_TEXT_DIM, right.c_str());
+                if (!dock) wdl->AddText(font, fs, ImVec2(ds.x - 14 * u - rw, y), UI_TEXT_DIM, right.c_str());
+                else {
+                    // one line ending before Help; in a header too narrow for that, how things stand above the rest,
+                    // each drawn smaller if it still doesn't fit (nothing is cut off)
+                    float x1 = ds.x - 46 * u - 110 * u - 14 * u, room = fmaxf(40 * u, x1 - head_free - 16 * u);
+                    float tw = font->CalcTextSizeA(fs, FLT_MAX, 0, text.c_str()).x;
+                    float dot = font->CalcTextSizeA(fs, FLT_MAX, 0, "   \xc2\xb7   ").x;  // (i18n-skip)
+                    auto line = [&](float size, float ly, bool with_icon, const std::string &t) {
+                        float lw = font->CalcTextSizeA(size, FLT_MAX, 0, t.c_str()).x + (with_icon ? size * 1.6f : 0);
+                        if (lw > room) size *= room / lw, lw = room;
+                        float x = floorf(x1 - lw);
+                        if (with_icon) wdl->AddText(font, size, ImVec2(x, floorf(ly)), icol, icon), x += size * 1.6f;
+                        wdl->AddText(font, size, ImVec2(x, floorf(ly)), UI_TEXT_DIM, t.c_str());
+                    };
+                    if (fs * 1.6f + tw + dot + rw <= room) {
+                        float x = floorf(x1 - rw - dot - tw - fs * 1.6f), hy = floorf((head - fs) * 0.5f);
+                        wdl->AddText(font, fs, ImVec2(x, hy), icol, icon);
+                        wdl->AddText(font, fs, ImVec2(x + fs * 1.6f, hy), UI_TEXT_DIM, (text + "   \xc2\xb7   " + right).c_str());  // (i18n-skip)
+                    } else {
+                        float small = 11 * u;
+                        line(small, head * 0.5f - small - 1.5f * u, true, text);
+                        line(small, head * 0.5f + 1.5f * u, false, right);
+                    }
+                }
             }
 
             // the first start's note on where the settings are: after Play, or in setup mode once the game files are

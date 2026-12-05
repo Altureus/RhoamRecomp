@@ -194,10 +194,10 @@ static int row(const char *label, const std::string &value, bool changed, const 
     }
     if (toggle >= 0) {  // a switch, as SWMM+'s: the accent with the knob right when on, grey with it left when off
         float tw = U(38), th = U(20), x0 = right - tw;
-        ImU32 track = toggle ? (off ? IM_COL32(0x1C, 0x3A, 0x55, 255) : UI_ACCENT) : UI_TRACK;
+        ImU32 track = toggle ? (off ? UI_ACCENT_DIM : UI_ACCENT) : UI_TRACK;
         dl->AddRectFilled(ImVec2(x0, cy - th * 0.5f), ImVec2(right, cy + th * 0.5f), track, th * 0.5f);
         float kr = th * 0.5f - U(3), kx = toggle ? right - th * 0.5f : x0 + th * 0.5f;
-        dl->AddCircleFilled(ImVec2(kx, cy), kr, toggle ? (off ? UI_TEXT_DIM : IM_COL32_WHITE) : (off ? UI_FAINT : UI_TEXT_DIM));
+        dl->AddCircleFilled(ImVec2(kx, cy), kr, toggle ? (off ? UI_TEXT_DIM : UI_ON_ACCENT) : (off ? UI_FAINT : UI_TEXT_DIM));
         right = x0 - U(10);
         if (!value.empty()) {  // (the switch's own word beside it: On / Off, translated)
             float vw = ImGui::CalcTextSize(value.c_str()).x;
@@ -390,8 +390,8 @@ bool opt_radio(const char *label, bool selected, const char *desc) {
     float r = ImGui::GetFontSize() * 0.36f, cx = b.x - U(12) - r, cy = (a.y + b.y) * 0.5f;
     ImDrawList *dl = ImGui::GetWindowDrawList();
     if (selected) {  // (SWMM+'s radio: the accent ring with a white dot)
-        dl->AddCircleFilled(ImVec2(cx, cy), r, off ? IM_COL32(0x1C, 0x3A, 0x55, 255) : UI_ACCENT);
-        dl->AddCircleFilled(ImVec2(cx, cy), r * 0.42f, off ? UI_TEXT_DIM : IM_COL32_WHITE);
+        dl->AddCircleFilled(ImVec2(cx, cy), r, off ? UI_ACCENT_DIM : UI_ACCENT);
+        dl->AddCircleFilled(ImVec2(cx, cy), r * 0.42f, off ? UI_TEXT_DIM : UI_ON_ACCENT);
     } else {
         dl->AddCircleFilled(ImVec2(cx, cy), r, UI_CONTROL);
         dl->AddCircle(ImVec2(cx, cy), r, off ? UI_FAINT : UI_MUTED, 0, fmaxf(1.0f, U(1.2f)));

@@ -609,6 +609,12 @@ void splash_draw_rect(ImDrawList *dl, ImVec2 pos, ImVec2 size, float t, float ro
     dl->PopClipRect();
 }
 
+float splash_user_aspect(void) {
+    if (g_vid && g_vid_h > 0) return (float)g_vid_w / g_vid_h;
+    if (g_tex && !g_tex_default && g_tex_h > 0) return (float)g_tex_w / g_tex_h;
+    return 0;
+}
+
 void splash_draw(ImDrawList *dl, ImVec2 sz, float t) {
     if (!g_tex) { forest_art(dl, sz, t); return; }
     // the picture fills the window (cropped to its shape, centred)

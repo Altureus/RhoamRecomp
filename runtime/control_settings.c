@@ -77,7 +77,7 @@ static const Setting settings[] = {
     I(game_speed, 50, 200, NULL),
     I(text_language, 0, 0, NULL), I(voice_language, 0, 0, NULL), B(save_backups), B(stick_cam_on), I(stick_cam_x, STICK_CAM_MIN, STICK_CAM_MAX, NULL),
     I(stick_cam_y, STICK_CAM_MIN, STICK_CAM_MAX, NULL), B(toggle_zl), B(toggle_zr), B(toggle_sprint), I(menu_text_size, 80, 150, NULL),
-    B(menu_remember_pos), B(auto_continue), B(menu_tip_seen), B(camera_keep_stealth),
+    B(menu_remember_pos), I(menu_layout, 0, MENU_LAYOUT_COUNT - 1, "side|top|bottom"), B(auto_continue), B(menu_tip_seen), B(camera_keep_stealth),
 };
 #undef B
 #undef I
